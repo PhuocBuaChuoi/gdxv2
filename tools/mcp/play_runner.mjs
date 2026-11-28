@@ -477,6 +477,21 @@ class Run {
     return q;
   }
 
+  // Jump straight up, then drift left near the apex: the mirror of hopUpRight,
+  // for a ledge that sits to the left of the clear jump column.
+  async hopUpLeft(id, dirFrames = 15, { riseFrames = 14, settleFrames = 45 } = {}) {
+    const p0 = await this.player(id);
+    await this.tap(`p${id}_jump`);
+    await this.frames(riseFrames);
+    await this.press(`p${id}_left`);
+    await this.frames(dirFrames);
+    await this.release(`p${id}_left`);
+    await this.frames(settleFrames);
+    const q = await this.player(id);
+    this.note("hop_up_left", { id, from: { x: +p0.x.toFixed(0), y: +p0.y.toFixed(0) }, reached: { x: +q.x.toFixed(0), y: +q.y.toFixed(0) } });
+    return q;
+  }
+
   // Jump straight up, then drift sideways near the apex: used to clear a ledge
   // whose side face would otherwise block a rising jump.
   async hopUpRight(id, dirFrames = 16, { riseFrames = 18, settleFrames = 40 } = {}) {
@@ -825,59 +840,78 @@ async function playLevel5(r) {
 
   // 1) P1 crosses the 336px spiked pit (432..768) on the floating box pair, then
   //    climbs the two one-way ledges (816..912 @336, 768..864 @240) to ButtonHigh.
-  //    Jump from ~320, never from the lip: MCP sampling overshoots a walk to the
-  //    lip by up to ~90px, which is already over the spikes.
-  //    Jump from x~230 (never walk to the lip): the ~300px arc lands on BoxA at
-  //    552, and the walk's crossing-stop releases the key mid-air so it settles on
-  //    the box instead of running off it into the spikes.
+  //    Full-speed arcs are ~290px long and fly clean over both boxes, so walk to
+  //    the lip, stop, then make one short standing jump per stone. Each box is a
+  //    40px cube, but a player standing on one is supported while its centre is
+  //    within +-22px of the cube's centre, i.e. a ~84px landing window.
   const boxes = async () => ({
     a: +(await r.inspect("/root/LevelRoot/Mechanisms/FloatPair/BoxA", ["global_position"])).global_position.x.toFixed(0),
     b: +(await r.inspect("/root/LevelRoot/Mechanisms/FloatPair/BoxB", ["global_position"])).global_position.x.toFixed(0),
   });
   const crossPit1 = async (id) => {
     r.note("boxes_before", await boxes());
-    await r.walk(id, 540, { jumpAt: [230], sampleEvery: 2, timeoutFrames: 300 });
+    // A death respawns both players at Checkpoint1 (960), i.e. already past this
+    // pit: walking back left would only drop them in the spikes again.
+    const start = await r.player(id);
+    if (start.x > 800) {
+      r.note("already_past_pit1", { id, p: start });
+      return;
+    }
+    // Two-stage approach: a single coarse walk to the lip can sample so late that
+    // the player is already over the spikes when the loop breaks.
+    await r.walk(id, 320, { tol: 10, timeoutFrames: 300 });
+    await r.walk(id, 395, { tol: 3, sampleEvery: 1, timeoutFrames: 200 });
+    await r.frames(10);
+    await r.jumpTo(id, 505, { settleFrames: 50 });
     r.note("on_box_a", { id, p: await r.player(id), boxes: await boxes() });
-    await r.jumpTo(id, 640, { settleFrames: 50 });
+    await r.jumpTo(id, 650, { settleFrames: 50 });
     r.note("on_box_b", { id, p: await r.player(id), boxes: await boxes() });
-    await r.jumpTo(id, 800, { settleFrames: 55 });
+    await r.jumpTo(id, 775, { settleFrames: 55 });
   };
+  // P2 goes first: whoever is parked near the gate for a whole phase gets reset
+  // to the checkpoint when the other player triggers one, and P2's route passes
+  // Checkpoint1 (960) which would drag a waiting P1 back to its spawn.
+  await crossPit1(2);
+  // The third jump lands on the 336 one-way ledge (816..912), not the floor, so
+  // drop off its right end first - ButtonA sits on the floor at 840.
+  await r.walk(2, 980, { tol: 10, timeoutFrames: 400 });
+  await r.walk(2, 840, { tol: 6, timeoutFrames: 400 });
+  await r.frames(40);
+  r.note("p2_button_a", { p: await r.player(2), on: (await r.inspect("/root/LevelRoot/Mechanisms/ButtonA", ["is_on"])).is_on });
+  // Stop before the cyan spike at 1056 (deadly to P2) and hop it; a coarse walk
+  // overshoots past the break point by ~15px.
+  await r.walk(2, 1000, { tol: 4, sampleEvery: 2, timeoutFrames: 300 });
+  await r.jumpTo(2, 1145, { settleFrames: 45 });
+  await r.walk(2, 1258, { tol: 6, timeoutFrames: 400 });
+  await r.frames(40);
+  r.note("p2_orange", { p: await r.player(2), on: (await r.inspect("/root/LevelRoot/Mechanisms/ButtonOrange", ["is_on"])).is_on });
+
+  // 2) P1 crosses the same 336px pit. The optional ButtonHigh climb (336 -> 240
+  //    -> 144) is not taken: it needs two apex-drifts inside 40px windows, which
+  //    this harness's tap timing cannot hit reliably. It is a bonus anyway - the
+  //    lift at 1536 is a stepping stone at either height (deck 408 down / 348
+  //    raised), so pit2 is crossed below. P1 then latches ButtonCyan (1140).
   await crossPit1(1);
   await r.walk(1, 842, { tol: 8, timeoutFrames: 300 });
-  r.note("p1_before_climb", await r.player(1));
-  // Straight-up jumps: the one-ways sit directly overhead, so no horizontal input.
-  await r.tap("p1_jump");
-  await r.frames(48);
-  r.note("climb_step1", await r.player(1));
-  await r.tap("p1_jump");
-  await r.frames(48);
-  r.note("climb_step2", await r.player(1));
-  await r.hopUpRight(1, 16, { riseFrames: 20, settleFrames: 45 });
-  r.note("on_high_block", await r.player(1));
-  await r.walk(1, 960, { tol: 10, timeoutFrames: 300 });
-  await r.frames(30);
-  r.note("high_button", await r.player(1));
-
-  // 2) P1 drops back to the floor and latches ButtonCyan (1140, P1_ONLY).
-  await r.walk(1, 1120, { timeoutFrames: 500 });
-  await r.frames(60);
-  await r.walk(1, 1140, { tol: 8, timeoutFrames: 300 });
-  r.note("p1_cyan", { p: await r.player(1) });
-
-  // 3) P2 crosses the same pit and latches ButtonA (840, P2_ONLY) + ButtonOrange.
-  await crossPit1(2);
-  await r.walk(2, 840, { tol: 8, timeoutFrames: 300 });
+  r.note("p1_on_low_ledge", await r.player(1));
+  // Stop as soon as the button latches: the orange spike at 1176 kills P1 and a
+  // coarse walk coasts ~15px past its break point.
+  for (const target of [1085, 1105, 1125]) {
+    await r.walk(1, target, { tol: 4, sampleEvery: 2, timeoutFrames: 240 });
+    await r.frames(20);
+    if ((await r.inspect("/root/LevelRoot/Mechanisms/ButtonCyan", ["is_on"])).is_on) break;
+  }
+  r.note("p1_cyan", { p: await r.player(1), on: (await r.inspect("/root/LevelRoot/Mechanisms/ButtonCyan", ["is_on"])).is_on });
+  await r.jumpTo(1, 1245, { settleFrames: 50 });
+  r.note("p1_past_orange_spike", await r.player(1));
   await r.frames(40);
-  r.note("p2_button_a", await r.player(2));
-  await r.walk(2, 1260, { timeoutFrames: 700 });
-  await r.frames(60);
   r.note("mid_buttons", { p1: await r.player(1), p2: await r.player(2), open: await midOpen() });
   if (!(await midOpen())) throw new Error("MidGate did not open from both polarised buttons");
 
   // 4) Both cross the second 336px pit on the lift deck at 1536.
   for (const id of [1, 2]) {
-    await r.walk(id, 1300, { tol: 10, timeoutFrames: 700 });
-    await r.jumpTo(id, 1520, { settleFrames: 45 });
+    await r.walk(id, 1360, { tol: 10, timeoutFrames: 700 });
+    await r.jumpTo(id, 1510, { settleFrames: 45 });
     await r.jumpTo(id, 1800, { settleFrames: 55 });
     r.note("past_pit2", { id, p: await r.player(id) });
   }

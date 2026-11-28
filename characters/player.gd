@@ -313,6 +313,11 @@ func _push_blocks() -> void:
 
 func _push_box(body: RigidBody2D, dir: float) -> void:
 	"""T6.09 - gan luc day lien tuc khi ap sat (0 = ngat)."""
+	if dir != 0.0:
+		# constant_force KHONG danh thuc mot RigidBody2D dang ngu, va vat dang ngu
+		# thi bo qua luc: khoi chi can ngu mot nhip giua luc day la dung yen vinh
+		# vien du nguoi choi van ti vao no.
+		body.sleeping = false
 	body.constant_force = Vector2(dir * PUSH_FORCE, 0.0)
 	if dir != 0.0:
 		_forced_push_target = body

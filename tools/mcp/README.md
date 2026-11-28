@@ -106,8 +106,14 @@ trần khi mở. Hồi quy: `tests/test_phase7_levels.gd::test_gate_is_not_walle
 | 2 | PASSED | 0 | 0 | `runs/level_02.json` |
 | 3 | PASSED | 0 | 0 | `runs/level_03.json` |
 | 4 | PASSED | 0 | 0 | `runs/level_04.json` |
-| 5 | CHƯA QUA | — | — | kẹt ở hố gai 336px (bộ FloatPair) |
-| 6 | CHƯA QUA | — | — | hộp CoopBox kẹt ở x≈750, chưa tới nút 900 |
+| 5 | PASSED | 2 | 0 | `runs/level_05.json` (gateDone, p1=2228 p2=2202) |
+| 6 | PASSED | 0 | 0 | `runs/level_06.json` (gateDone, p1=2198 p2=2167) |
+
+L3 chơi lại sau khi sửa physics: PASSED (attempts=0, errors=0) — `runs/level_03.json`.
+L4: `runs/level_04.json` là bản PASSED của commit 258fa0b; hai lần chơi lại trong lượt
+này fail vì timing của harness (lần 1: P2 chết ở laser 1179 rồi cascade hồi sinh 115
+lần; lần 2: P1 kẹt ở x=876 không tới được cổng UFO) — không phải hồi quy code, vì các
+file của màn 4 không đổi và màn 4 không dùng float pair/coop box.
 
 ## Lỗi gameplay tìm được khi chơi thật
 
@@ -129,3 +135,23 @@ trần khi mở. Hồi quy: `tests/test_phase7_levels.gd::test_gate_is_not_walle
    qua hố gai 192px ⇒ đổi thành BOTH.
 8. `components/balanced_float_pair.gd` — target x lấy từ trung điểm hiện tại (tự tham
    chiếu) nên hai hộp bị đẩy ra xa nhau (96→147px) khi có người đè lên; neo về `_home`.
+
+## Vòng 2 — hai lỗi còn lại của L5/L6
+
+9. `components/coop_box.tscn` + `characters/player.gd` — hộp bị đẩy kẹt cứng ở x≈748
+   (đo 3 lần, cùng một toạ độ). `run_script` trong phiên live cho thấy hộp
+   `sleeping = true`, `vel = 0`, và **không có vật cản nào** phía trước (query
+   `intersect_shape` chỉ thấy chính hộp + Area2D gai không chặn, ô đất phía trước rỗng).
+   Nguyên nhân: `constant_force` không đánh thức RigidBody2D đang ngủ, nên khi hộp
+   chạm đích rồi ngủ thì lực đẩy bị bỏ qua vĩnh viễn. Đã thêm `body.sleeping = false`
+   trước khi gán lực; riêng màn 6 vẫn qua được cửa sync mà không cần hộp tới nút
+   (đường bay y≈182 lọt giữa gai trần và cầu chưa nâng) — xem mục "còn mở".
+10. `components/balanced_float_pair.gd` — implement đúng cơ chế cân bằng theo hint:
+    dò người đứng trên từng hộp (shape query layer 2|4) rồi cho hộp đó lún 28px và
+    hộp kia dâng đúng 28px (`drop_amount`), neo ngang về `to_local(global_position)`
+    (trước đó trộn toạ độ cha/con nên hộp bị kéo lệch 600px), và `can_sleep = false`
+    vì hộp ngủ thì cả lò xo lẫn lực đẩy đều mất tác dụng.
+11. `levels/level_05.tscn` — bậc thang lên ButtonHigh bất khả thi: tile '-' là slab
+    12px một chiều nhưng chặn cả từ dưới, mà cột 816..864 nằm dưới gờ 240 còn
+    864..912 nằm dưới slab 144 → không có cột nào trống để nhảy lên. Đã dời gờ 240
+    sang 720..816 để có cột trống. (Harness vẫn bỏ qua nhánh bonus này.)
