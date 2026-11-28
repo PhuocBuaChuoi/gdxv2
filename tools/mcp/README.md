@@ -155,3 +155,22 @@ file của màn 4 không đổi và màn 4 không dùng float pair/coop box.
     12px một chiều nhưng chặn cả từ dưới, mà cột 816..864 nằm dưới gờ 240 còn
     864..912 nằm dưới slab 144 → không có cột nào trống để nhảy lên. Đã dời gờ 240
     sang 720..816 để có cột trống. (Harness vẫn bỏ qua nhánh bonus này.)
+
+## Vòng 3 — cơ chế đẩy hộp của màn 6 (đã sửa, đã chứng minh)
+
+12. `characters/player.gd` — đẩy hộp không hề có tác dụng dù lực 700N. Chẩn đoán live
+    bằng `run_script` tại chỗ hộp đứng yên: `freeze=false`, không có vật cản nào theo
+    đúng mask của hộp (`intersect_shape` rỗng), `sleeping` đã tắt, nhưng quét 30 frame
+    lực vẫn 0px dịch chuyển; trong khi một `apply_central_impulse(200)` đẩy nó đi 32px.
+    Tức `constant_force` và `apply_central_force` không được tích phân ở đây, còn đường
+    impulse thì có. Sửa: giữ `constant_force` (hợp đồng của test T6.09) và **thêm
+    `apply_central_impulse(F * mass * delta)` mỗi frame** — vẫn là F*dt của một lực đẩy
+    thật, không tăng lực, không teleport.
+13. `characters/player.gd::_probe_pushable_blocks` — người chơi dừng cách hộp ~0.1-2px
+    nên `get_slide_collision()` không còn báo hộp và lực đẩy tắt hẳn. Thêm dải dò mỏng
+    8x36px ngay trước mặt (mask layer hộp) để vẫn đánh thức + đẩy hộp khi đang giữ hướng.
+
+Bằng chứng live (`tools/mcp/runs/level_06.json`, step `floor_button`):
+hộp **680 → 901.1**, `is_on = true`, P2 đứng ở 794-823 (ngoài bàn nút 864..936), tức
+chỉ có hộp giữ nút sàn. Nút là HOLD nên trước đó không thể "ăn may": nếu hộp trượt khỏi
+864..936 thì `is_on` sai ngay và run fail.

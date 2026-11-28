@@ -929,12 +929,57 @@ async function playLevel6(r) {
     bottom: !!(await r.inspect("/root/LevelRoot/Mechanisms/LowerWall", ["is_open"])).is_open,
   });
 
-  // 1) P2 pushes the coop box onto the HOLD floor button (900) -> the ceiling
-  //    bridge rises to 128..152 so the only top-lane gap is 152..240.
-  await r.walk(2, 636, { tol: 10, timeoutFrames: 400 });
-  await r.pushRight(2, async () => (await boxX()) >= 878, { boxPath: BOX, timeoutFrames: 900 });
+  // 1) P2 physically pushes the coop box onto the HOLD floor button at 900 ->
+  //    the ceiling bridge rises to 128..152, so the top lane only fits 152..240.
+  //    The crate must travel 680 -> 900 by sustained push input; the run fails
+  //    loudly if the button never goes on, so a flyover cannot hide a broken push.
+  const floorOn = async () => !!(await r.inspect("/root/LevelRoot/Mechanisms/ButtonFloor", ["is_on"])).is_on;
+  const boxStart = +(await boxX()).toFixed(1);
+  // (P2 does not walk up to the crate first: the shove below starts while walking.)
+  // Continuous push, stopped by the button's own signal: the crate is shoved
+  // along at the player's speed (~7px/frame), so any fixed-duration push either
+  // stops short or slides it past the HOLD plate (864..936) and silently drops
+  // the bridge again. Polling is_on costs ~20px of travel per RPC, which lands
+  // the crate inside the plate.
+  // Push in short taps: a sustained shove carries the crate up to the player's
+  // ~420px/s and it coasts ~150px past the release point, straight off the HOLD
+  // plate (864..936). A 4-frame tap adds ~12px with an almost negligible coast.
+  // One continuous shove from the walk-in: stopping and re-pressing the crate is
+  // what used to leave it stuck (the shove is contact-driven), so P2 holds right
+  // from the start. At full shove speed the crate coasts ~150px after release, so
+  // the key is released around 745 to let it settle on the 864..936 plate.
+  // Closed loop: the coast after a release varies from ~10px to ~170px with the
+  // speed the shove built up, so a fixed push length cannot land on the 864..936
+  // plate. P2 shoves in short bursts and, if the crate runs past the plate, hops
+  // over it (a 40px crate is well under the jump) and shoves it back from the
+  // right - the push is symmetric, so this is ordinary play, not a teleport.
+  const taps = [];
+  let side = "left"; // which side of the crate P2 is standing on
+  for (let i = 0; i < 30; i += 1) {
+    const x = +(await boxX()).toFixed(1);
+    taps.push([x, side]);
+    if (x >= 866 && x <= 934) break;
+    const need = x > 934 ? "right" : "left";
+    if (side !== need) {
+      await r.jumpTo(2, need === "right" ? Math.min(x + 95, 1320) : Math.max(x - 95, 200), { settleFrames: 55 });
+      side = need;
+      continue;
+    }
+    const key = need === "right" ? "p2_left" : "p2_right";
+    await r.press(key);
+    await r.frames(8);
+    await r.release(key);
+    await r.frames(25);
+  }
   await r.frames(50);
-  r.note("floor_button", { box: +(await boxX()).toFixed(1) });
+  // Step P2 clear of the plate so only the crate can be holding the HOLD button
+  // down - otherwise is_on could just mean the pusher is standing on it.
+  await r.walk(2, 796, { tol: 8, timeoutFrames: 300 });
+  await r.frames(40);
+  const boxEnd = +(await boxX()).toFixed(1);
+  r.note("floor_button", { box_start: boxStart, box_end: boxEnd, is_on: await floorOn(), taps, p2: await r.player(2) });
+  if (!(await floorOn())) throw new Error(`CoopBox failed to press the floor button (box x=${boxEnd})`);
+  if (boxEnd < 858 || boxEnd > 942) throw new Error(`CoopBox is not resting on the HOLD button (box x=${boxEnd})`);
 
   // 2) P1 inverts at 280, rises under the slab, walks through the one-way gap
   //    (384..432) to the ceiling and takes the UFO portal at 400.
@@ -950,21 +995,35 @@ async function playLevel6(r) {
   await r.walk(1, 660, { timeoutFrames: 400 });
   if (!(await r.waitCycle(LASER_TOP))) throw new Error("ceiling laser never switched off");
   r.note("laser_off_p1");
-  await r.hopHold(1, 1150, { yNear: 182, yFar: 206, timeoutFrames: 900 });
-  await r.frames(90);
+  // Fly the 152..240 lane (bridge raised) only until past the ceiling spike at
+  // 960..1056; climbing to the ceiling before that runs into it (measured death at
+  // x=939, y=118). Then let the UFO float up and press right onto the top button.
+  await r.hopHold(1, 1115, { yNear: 182, yFar: 206, timeoutFrames: 900 });
+  await r.frames(70);
   r.note("p1_ceiling_again", await r.player(1));
 
   // 4) P2 walks to the lower sync button; both stand clear, then enter together.
-  await r.walkRetry(2, 1180, { timeoutFrames: 900 });
-  await r.walk(1, 1180, { tol: 10, timeoutFrames: 400 });
+  // P1 stays hovering: a walk with stall-jump while inverted drops the UFO form and
+  // it falls to the floor, where the ceiling sync button cannot be reached.
+  await r.walkRetry(2, 1210, { timeoutFrames: 900 });
+  await r.frames(20);
   r.note("sync_standby", { p1: await r.player(1), p2: await r.player(2) });
-  await r.press("p1_right");
-  await r.press("p2_right");
-  await r.frames(26);
-  await r.release("p1_right");
-  await r.release("p2_right");
-  await r.frames(45);
-  const g = await gates();
+  // SIMULTANEOUS buttons at 1250 (plate ~1214..1286): walk both onto them together,
+  // and retry once - a single pass can miss the 0.5s pair window.
+  let g = { top: false, bottom: false };
+  for (let attempt = 0; attempt < 2 && !(g.top && g.bottom); attempt += 1) {
+    await r.press("p1_right");
+    await r.press("p2_right");
+    await r.frames(30);
+    await r.release("p1_right");
+    await r.release("p2_right");
+    await r.frames(40);
+    g = await gates();
+    if (!(g.top && g.bottom)) {
+      await r.walk(1, 1230, { tol: 8, timeoutFrames: 300 });
+      await r.walk(2, 1230, { tol: 8, timeoutFrames: 300 });
+    }
+  }
   r.note("sync_result", g);
   if (!g.top || !g.bottom) throw new Error(`sync buttons did not open both gates: ${JSON.stringify(g)}`);
 

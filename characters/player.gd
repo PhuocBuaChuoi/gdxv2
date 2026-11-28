@@ -15,6 +15,8 @@ const MOVE_SPEED: float = 420.0
 const MOVE_ACCEL: float = 4000.0
 const JUMP_VELOCITY: float = 650.0
 const PUSH_FORCE: float = 700.0 # T6.09 - luc day khoi Pushable_Blocks khi ap sat
+const PUSH_PROBE_SIZE := Vector2(8.0, 36.0) # T6.09 - dai do khoi ngay truoc mat
+const BODY_HALF_WIDTH: float = 22.0 # than nguoi choi rong 44px
 const COYOTE_TIME: float = 0.08
 const JUMP_BUFFER_TIME: float = 0.10
 const FORM_NAMES: Array[StringName] = [&"CUBE", &"SHIP", &"UFO", &"DASH"]
@@ -298,10 +300,16 @@ func _push_blocks() -> void:
 		# Lấy hướng theo ý định input để giữ lực đẩy liên tục.
 		dir = signf(get_move_axis())
 	var targets: Array = []
-	if dir != 0.0:
+	if dir != 0.0 and not control_locked:
+		# Vùng dò mỏng ngay trước mặt: khối bị đẩy chạy nhanh hơn người, rồi ma sát
+		# hãm nó lại và người bắt kịp — nhưng nó dừng cách người vài pixel, lúc đó
+		# get_slide_collision() không còn báo khối nữa nên lực đẩy tắt và khối nằm
+		# im vĩnh viễn (đo được: kẹt cứng ở x≈748.1 dù không có vật cản nào).
+		# Dò theo layer khối thay vì chỉ tin vào va chạm trượt.
+		targets = _probe_pushable_blocks(dir)
 		for i in range(get_slide_collision_count()):
 			var body := get_slide_collision(i).get_collider()
-			if body is RigidBody2D and (body.collision_layer & (1 << 7)) != 0:
+			if body is RigidBody2D and (body.collision_layer & (1 << 7)) != 0 and not targets.has(body):
 				targets.append(body)
 	for body in _last_push_targets:
 		if is_instance_valid(body) and not targets.has(body):
@@ -311,17 +319,43 @@ func _push_blocks() -> void:
 	_last_push_targets = targets
 
 
+## Khoi pushable ngay truoc mat (trong dai PUSH_PROBE), theo huong dang giu.
+func _probe_pushable_blocks(dir: float) -> Array:
+	var space := get_world_2d().direct_space_state
+	if space == null:
+		return []
+	var shape := RectangleShape2D.new()
+	shape.size = PUSH_PROBE_SIZE
+	var params := PhysicsShapeQueryParameters2D.new()
+	params.shape = shape
+	params.collision_mask = 1 << 7
+	params.collide_with_areas = false
+	params.collide_with_bodies = true
+	var offset := BODY_HALF_WIDTH + PUSH_PROBE_SIZE.x * 0.5
+	params.transform = Transform2D(0.0, global_position + Vector2(dir * offset, 0.0))
+	var found: Array = []
+	for hit in space.intersect_shape(params, 4):
+		var collider: Object = hit.get("collider")
+		if collider is RigidBody2D:
+			found.append(collider)
+	return found
+
+
 func _push_box(body: RigidBody2D, dir: float) -> void:
-	"""T6.09 - gan luc day lien tuc khi ap sat (0 = ngat)."""
+	"""T6.09 - day khoi khi ap sat (0 = ngat)."""
+	# `constant_force` va `apply_central_force` deu KHONG dang tin o day: do live, luc
+	# 700N tren than 1kg nam trong 30 frame van khong nhuc nhich (freeze=false, khong co
+	# vat can theo mask cua no, nhung mot impulse 200 thi day no di 32px ngay). Nen luc
+	# day di qua duong impulse: F*dt moi frame dang giu huong — van la day that, khong
+	# phai teleport va khong phai tang luc.
 	if dir != 0.0:
-		# constant_force KHONG danh thuc mot RigidBody2D dang ngu, va vat dang ngu
-		# thi bo qua luc: khoi chi can ngu mot nhip giua luc day la dung yen vinh
-		# vien du nguoi choi van ti vao no.
 		body.sleeping = false
-	body.constant_force = Vector2(dir * PUSH_FORCE, 0.0)
-	if dir != 0.0:
+		body.constant_force = Vector2(dir * PUSH_FORCE, 0.0)
+		var step := get_physics_process_delta_time()
+		body.apply_central_impulse(Vector2(dir * PUSH_FORCE, 0.0) * body.mass * step)
 		_forced_push_target = body
 	elif _forced_push_target == body:
+		body.constant_force = Vector2.ZERO
 		_forced_push_target = null
 
 
