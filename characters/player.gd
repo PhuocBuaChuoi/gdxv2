@@ -378,7 +378,9 @@ func _handle_input_logic() -> void:
 					if dash_state != null:
 						dash_state.activate_dash(last_facing_dir)
 			else:
-				if jump_just_pressed and _can_activate_dash():
+				# T4.07 ghi rõ "trên không: Jump HOẶC Action đều kích hoạt Dash"; bản cũ
+				# chỉ đọc jump nên bấm Action giữa không trung không có tác dụng gì.
+				if (jump_just_pressed or is_action_just_pressed()) and _can_activate_dash():
 					var dash_state = _get_dash_state()
 					if dash_state != null:
 						dash_state.activate_dash(last_facing_dir)

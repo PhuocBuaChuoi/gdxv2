@@ -155,7 +155,7 @@ class Run {
   async player(id) {
     const out = await this.call("inspect_node", {
       node: `/root/LevelRoot/Players/PlayerP${id}`,
-      properties: ["global_position", "form", "gravity_direction", "control_locked", "velocity"],
+      properties: ["global_position", "form", "gravity_direction", "control_locked", "velocity", "last_facing_dir"],
     });
     const p = out?.properties ?? {};
     return {
@@ -166,6 +166,7 @@ class Run {
       form: String(p.form ?? ""),
       gravity: p.gravity_direction ?? 1,
       locked: !!p.control_locked,
+      face: p.last_facing_dir ?? 0,
     };
   }
 
@@ -418,6 +419,19 @@ class Run {
     return p;
   }
 
+  // Wait for a FRESH dark phase: polling for `off` alone can return at the tail of
+  // a window (a 1.8s/0.5 laser has only 0.9s dark), so the first crossing step
+  // happens right as the beam re-arms. Waiting for ON then OFF lands at the start.
+  async waitCycle(nodePath, { timeoutFrames = 900, property = "is_on" } = {}) {
+    let used = 0;
+    while (used < timeoutFrames) {
+      if ((await this.inspect(nodePath, [property]))[property]) break;
+      await this.frames(6);
+      used += 6;
+    }
+    return this.waitOff(nodePath, { timeoutFrames, property });
+  }
+
   // Poll a blinking hazard until it is dark; walking into an `is_on` beam is a kill.
   async waitOff(nodePath, { timeoutFrames = 600, property = "is_on" } = {}) {
     let used = 0;
@@ -428,6 +442,83 @@ class Run {
       used += 6;
     }
     return false;
+  }
+
+  // Jump toward a spot and stop driving once the body crosses targetX, so it can
+  // land on a narrow stepping stone (floating boxes, lift deck) instead of
+  // overshooting the full ~300px jump arc.
+  async jumpTo(id, targetX, { timeoutFrames = 240, settleFrames = 45 } = {}) {
+    const p0 = await this.player(id);
+    const dirRight = targetX >= p0.x;
+    const dir = dirRight ? `p${id}_right` : `p${id}_left`;
+    await this.tap(`p${id}_jump`);
+    await this.press(dir);
+    let p = p0;
+    let used = 0;
+    while (used < timeoutFrames) {
+      p = await this.player(id);
+      if (dirRight ? p.x >= targetX : p.x <= targetX) break;
+      if (p.locked) {
+        this.note("death_at", { id, x: +p.x.toFixed(1), y: +p.y.toFixed(1), form: p.form });
+        break;
+      }
+      await this.frames(2);
+      used += 2;
+    }
+    await this.release(dir);
+    await this.frames(settleFrames);
+    const q = await this.player(id);
+    this.note("jump_to", {
+      id,
+      targetX,
+      from: { x: +p0.x.toFixed(0), y: +p0.y.toFixed(0) },
+      reached: { x: +q.x.toFixed(0), y: +q.y.toFixed(0), form: q.form },
+    });
+    return q;
+  }
+
+  // Jump straight up, then drift sideways near the apex: used to clear a ledge
+  // whose side face would otherwise block a rising jump.
+  async hopUpRight(id, dirFrames = 16, { riseFrames = 18, settleFrames = 40 } = {}) {
+    const p0 = await this.player(id);
+    await this.tap(`p${id}_jump`);
+    await this.frames(riseFrames);
+    await this.press(`p${id}_right`);
+    await this.frames(dirFrames);
+    await this.release(`p${id}_right`);
+    await this.frames(settleFrames);
+    const q = await this.player(id);
+    this.note("hop_up_right", {
+      id,
+      from: { x: +p0.x.toFixed(0), y: +p0.y.toFixed(0) },
+      reached: { x: +q.x.toFixed(0), y: +q.y.toFixed(0) },
+    });
+    return q;
+  }
+
+  // Push a rigid body right by walking into it, stopping when `done()` is true.
+  async pushRight(id, done, { timeoutFrames = 900, sampleEvery = 3, boxPath = null } = {}) {
+    await this.clearInputs();
+    const right = `p${id}_right`;
+    const boxNow = async () => (boxPath ? await this.inspect(boxPath, ["global_position"]) : null);
+    await this.press(right);
+    let used = 0;
+    let state = null;
+    const trail = [];
+    while (used < timeoutFrames) {
+      await this.frames(sampleEvery);
+      used += sampleEvery;
+      state = await done();
+      if (trail.length < 24) {
+        const pp = await this.player(id);
+        trail.push({ x: +pp.x.toFixed(0), box: +((await boxNow())?.global_position?.x ?? 0).toFixed(0) });
+      }
+      if (state) break;
+    }
+    await this.release(right);
+    await this.frames(10);
+    this.note("push_right", { id, frames: used, done: !!state, trail, boxEnd: await boxNow() });
+    return state;
   }
 
   // Wait until the player's y stops changing (landed / standing on a platform).
@@ -653,57 +744,73 @@ async function playLevel4(r) {
   r.note("dash_forms", { p1: await r.player(1), p2: await r.player(2) });
   if ((await r.player(2)).form !== "DASH") throw new Error("P2 did not become DASH");
 
-  // 2) Dash from the pit lip through the breakable wall and land past 624.
+  // 2) Dash in the AIR: a grounded dash only clears the 192px pit from a 17px
+  //    window (415..432) — jump first, then dash at ~345px. The dash locks vy=0
+  //    and its 209px carry both shatters the wall and crosses the spikes.
   for (const id of [1, 2]) {
-    await r.walk(id, 424, { tol: 6, timeoutFrames: 300 });
+    await r.walk(id, 380, { tol: 8, timeoutFrames: 300 });
+    await r.tap(`p${id}_jump`);
+    await r.frames(7);
+    // Hold the direction through the dash so `last_facing_dir` cannot be 0/-1 when
+    // activate_dash() reads it (a silent left-dash just throws the player back).
+    await r.press(`p${id}_right`);
+    await r.frames(2);
     await r.press(`p${id}_action`);
     await r.frames(4);
     await r.release(`p${id}_action`);
-    await r.frames(45);
+    await r.frames(36);
+    await r.release(`p${id}_right`);
+    await r.frames(6);
     const p = await r.player(id);
     r.note("after_dash", { id, p });
     if (p.x < 630) throw new Error(`P${id} dash did not clear the pit (x=${p.x.toFixed(1)})`);
   }
 
-  // 3) P2 hops the 1-tile hole at 720..768 and takes the SHIP portal at 920.
-  await r.walk(2, 700, { tol: 10, timeoutFrames: 300 });
-  await r.tap("p2_jump");
-  await r.frames(70);
-  await r.walkRetry(2, 920, { timeoutFrames: 400 });
+  // 3) P2 jumps the 1-tile hole at 720..768 and takes the SHIP portal at 920.
+  await r.jumpTo(2, 920, { settleFrames: 55 });
+  await r.walk(2, 920, { tol: 10, timeoutFrames: 300 });
   await r.frames(20);
   r.note("p2_ship", await r.player(2));
 
-  // 4) P1 hops the hole and stops before the blinking laser (1138..1162).
-  await r.walk(1, 700, { tol: 10, timeoutFrames: 300 });
-  await r.tap("p1_jump");
-  await r.frames(70);
-  await r.walkRetry(1, 1100, { timeoutFrames: 400 });
+  // 4) P1 jumps the hole and stops WELL clear of the laser: its kill edge is
+  //    1138 - 22 = 1116. A death here respawns both players, so P1 goes first.
+  await r.jumpTo(1, 1040, { settleFrames: 55 });
+  await r.walk(1, 1040, { tol: 8, timeoutFrames: 400 });
   r.note("p1_before_laser", await r.player(1));
 
-  // 5) P2 flies the corridor: laser dark, over the floor spike (top 402) at y=350,
-  //    then down to y=390 to slip under the ceiling pillar into the door lane.
-  await r.fly(2, 1100, { yTarget: 352, yMin: 334, yMax: 378, timeoutFrames: 500 });
-  if (!(await r.waitOff(LASER))) throw new Error("laser never switched off");
-  r.note("laser_off_p2");
-  await r.fly(2, 1330, { yTarget: 350, yMin: 334, yMax: 376, timeoutFrames: 600 });
-  await r.fly(2, 1650, { yTarget: 380, yMin: 366, yMax: 392, timeoutFrames: 600 });
-
-  // 6) P1 waits for the dark phase and jumps the spike, landing on the UFO portal.
+  // 5) P1 crosses the laser while dark and jumps the floor spike at 1170, landing
+  //    on the UFO portal at 1460.
   if (!(await r.waitOff(LASER))) throw new Error("laser never switched off");
   r.note("laser_off_p1");
-  await r.walk(1, 1480, { jumpAt: [1170], sampleEvery: 2, timeoutFrames: 400 });
+  // Trigger 1100, not 1140: the jumpAt check is evaluated on an MCP read, so the
+  // actual launch lands ~28px later; the spike's kill edge is 1202 - 22 = 1180.
+  await r.walk(1, 1480, { jumpAt: [1100], sampleEvery: 2, timeoutFrames: 400 });
   r.note("p1_dash_clear", await r.player(1));
-  // 7) UFO up to the ceiling button at (1600,106), then down through the door.
-  await r.hopClimb(1, 150, { timeoutFrames: 600 });
-  await r.hopAlt(1, 1600, { yMax: 165, timeoutFrames: 400 });
+  if ((await r.player(1)).form !== "UFO") {
+    throw new Error(`P1 never reached the UFO portal (x=${(await r.player(1)).x.toFixed(1)})`);
+  }
+  // 6) UFO up to the ceiling button at (1600,106), then drop to the floor.
+  // The ceiling plate is only 96..116 tall: at y=138 the hull's top (116) just
+  // grazes it and the Area2D never overlaps, so hold ~120 instead.
+  await r.hopClimb(1, 130, { timeoutFrames: 600 });
+  await r.hopAlt(1, 1600, { yMax: 140, timeoutFrames: 400 });
   await r.frames(30);
   r.note("ceiling_button", { p1: await r.player(1), door: await doorOpen() });
-  await r.frames(70);
+  await r.frames(80);
   for (let i = 0; i < 20 && !(await doorOpen()); i += 1) await r.frames(10);
   if (!(await doorOpen())) throw new Error("ExitPlatformDoor never opened");
 
+  // 7) P2 flies the corridor: laser dark, over the floor spike (top 402) at y=350,
+  //    then down to y=390 to slip under the ceiling pillar into the door lane.
+  await r.fly(2, 1040, { yTarget: 352, yMin: 334, yMax: 378, timeoutFrames: 600 });
+  if (!(await r.waitOff(LASER))) throw new Error("laser never switched off");
+  r.note("laser_off_p2");
+  await r.fly(2, 1330, { yTarget: 350, yMin: 334, yMax: 376, timeoutFrames: 600 });
+  await r.fly(2, 1650, { yTarget: 382, yMin: 366, yMax: 394, timeoutFrames: 600 });
+  r.note("p2_before_door", await r.player(2));
+
   // 8) Both pass the 96px door lane (336..432) and finish on the exit gate.
-  await r.fly(2, 1860, { yTarget: 390, yMin: 372, yMax: 400, timeoutFrames: 700 });
+  await r.fly(2, 1860, { yTarget: 392, yMin: 374, yMax: 402, timeoutFrames: 700 });
   await r.walkRetry(1, 1860, { timeoutFrames: 600 });
   await r.walkRetry(2, 2000, { timeoutFrames: 600 });
   await r.walkRetry(1, 2000, { timeoutFrames: 600 });
@@ -713,70 +820,138 @@ async function playLevel4(r) {
 }
 
 async function playLevel5(r) {
-  // P1 stands on box A -> box B rises; P2 rides B across the first trench.
-  await r.walk(1, 530, { jump: true, timeoutFrames: 400 });
-  await r.walk(2, 700, { jump: true, timeoutFrames: 500 });
+  const midOpen = async () => !!(await r.inspect("/root/LevelRoot/Mechanisms/MidGate", ["is_open"])).is_open;
+  const PIT1_LIP = 404;
+
+  // 1) P1 crosses the 336px spiked pit (432..768) on the floating box pair, then
+  //    climbs the two one-way ledges (816..912 @336, 768..864 @240) to ButtonHigh.
+  //    Jump from ~320, never from the lip: MCP sampling overshoots a walk to the
+  //    lip by up to ~90px, which is already over the spikes.
+  //    Jump from x~230 (never walk to the lip): the ~300px arc lands on BoxA at
+  //    552, and the walk's crossing-stop releases the key mid-air so it settles on
+  //    the box instead of running off it into the spikes.
+  const boxes = async () => ({
+    a: +(await r.inspect("/root/LevelRoot/Mechanisms/FloatPair/BoxA", ["global_position"])).global_position.x.toFixed(0),
+    b: +(await r.inspect("/root/LevelRoot/Mechanisms/FloatPair/BoxB", ["global_position"])).global_position.x.toFixed(0),
+  });
+  const crossPit1 = async (id) => {
+    r.note("boxes_before", await boxes());
+    await r.walk(id, 540, { jumpAt: [230], sampleEvery: 2, timeoutFrames: 300 });
+    r.note("on_box_a", { id, p: await r.player(id), boxes: await boxes() });
+    await r.jumpTo(id, 640, { settleFrames: 50 });
+    r.note("on_box_b", { id, p: await r.player(id), boxes: await boxes() });
+    await r.jumpTo(id, 800, { settleFrames: 55 });
+  };
+  await crossPit1(1);
+  await r.walk(1, 842, { tol: 8, timeoutFrames: 300 });
+  r.note("p1_before_climb", await r.player(1));
+  // Straight-up jumps: the one-ways sit directly overhead, so no horizontal input.
+  await r.tap("p1_jump");
+  await r.frames(48);
+  r.note("climb_step1", await r.player(1));
+  await r.tap("p1_jump");
+  await r.frames(48);
+  r.note("climb_step2", await r.player(1));
+  await r.hopUpRight(1, 16, { riseFrames: 20, settleFrames: 45 });
+  r.note("on_high_block", await r.player(1));
+  await r.walk(1, 960, { tol: 10, timeoutFrames: 300 });
+  await r.frames(30);
+  r.note("high_button", await r.player(1));
+
+  // 2) P1 drops back to the floor and latches ButtonCyan (1140, P1_ONLY).
+  await r.walk(1, 1120, { timeoutFrames: 500 });
   await r.frames(60);
-  r.note("float_pair", { p1: await r.player(1), p2: await r.player(2) });
-  await r.walk(2, 850, { jump: true, timeoutFrames: 400 });
+  await r.walk(1, 1140, { tol: 8, timeoutFrames: 300 });
+  r.note("p1_cyan", { p: await r.player(1) });
+
+  // 3) P2 crosses the same pit and latches ButtonA (840, P2_ONLY) + ButtonOrange.
+  await crossPit1(2);
+  await r.walk(2, 840, { tol: 8, timeoutFrames: 300 });
   await r.frames(40);
-  // P2 latches ButtonA -> BridgeA lowers for P1.
-  await r.walk(1, 850, { jump: true, timeoutFrames: 500 });
-  // Both press the polarised buttons -> MidGate opens.
-  await r.walk(1, 1140, { jump: true, timeoutFrames: 400 });
-  await r.walk(2, 1265, { jump: true, timeoutFrames: 400 });
+  r.note("p2_button_a", await r.player(2));
+  await r.walk(2, 1260, { timeoutFrames: 700 });
   await r.frames(60);
-  r.note("mid_gate_buttons", { p1: await r.player(1), p2: await r.player(2) });
-  // One player climbs the one-way steps to the high block and toggles ButtonHigh.
-  await r.walk(1, 900, { jump: true, timeoutFrames: 400 });
-  await r.press("p1_jump");
-  await r.press("p1_left");
-  await r.frames(70);
-  await r.release("p1_left");
-  await r.press("p1_jump");
-  await r.press("p1_right");
-  await r.frames(60);
-  await r.press("p1_left");
-  await r.frames(50);
-  await r.release("p1_left");
-  await r.release("p1_jump");
-  r.note("high_block", await r.player(1));
-  // Cross the second trench over the raised lift.
-  await r.walk(1, 1560, { jump: true, timeoutFrames: 500 });
-  await r.walk(2, 1560, { jump: true, timeoutFrames: 500 });
-  await r.walk(1, 2200, { jump: true, timeoutFrames: 500 });
-  await r.walk(2, 2200, { jump: true, timeoutFrames: 500 });
+  r.note("mid_buttons", { p1: await r.player(1), p2: await r.player(2), open: await midOpen() });
+  if (!(await midOpen())) throw new Error("MidGate did not open from both polarised buttons");
+
+  // 4) Both cross the second 336px pit on the lift deck at 1536.
+  for (const id of [1, 2]) {
+    await r.walk(id, 1300, { tol: 10, timeoutFrames: 700 });
+    await r.jumpTo(id, 1520, { settleFrames: 45 });
+    await r.jumpTo(id, 1800, { settleFrames: 55 });
+    r.note("past_pit2", { id, p: await r.player(id) });
+  }
+  await r.walkRetry(2, 2200, { timeoutFrames: 700 });
+  await r.walkRetry(1, 2200, { timeoutFrames: 700 });
   await r.frames(120);
 }
 
 async function playLevel6(r) {
-  // P1 gravity portal -> ceiling, UFO portal, ceiling laser timing.
-  await r.walk(1, 300, { timeoutFrames: 300 });
-  await r.frames(120);
-  await r.walk(1, 420, { jump: true, timeoutFrames: 300 });
-  await r.frames(20);
-  r.note("p1_ufo", await r.player(1));
-  // P2 pushes the box onto the floor button, then both reach the sync buttons.
-  await r.walk(2, 780, { jump: true, timeoutFrames: 600 });
-  await r.walk(2, 900, { timeoutFrames: 400 });
-  await r.walk(1, 1240, { jump: true, timeoutFrames: 900 });
-  await r.walk(2, 1240, { jump: true, timeoutFrames: 600 });
-  await r.frames(90);
-  r.note("sync_buttons", { p1: await r.player(1), p2: await r.player(2) });
-  // P1 to the exit gravity portal, then the cube portal.
-  await r.walk(1, 1500, { jump: true, timeoutFrames: 500 });
-  await r.frames(120);
-  await r.walk(1, 1620, { jump: true, timeoutFrames: 300 });
-  // P2 -> DASH and dash through the breakable wall.
-  await r.walk(2, 1700, { jump: true, timeoutFrames: 400 });
-  await r.frames(20);
-  await r.tap("p2_action");
+  const LASER_TOP = "/root/LevelRoot/Hazards/LaserTop";
+  const BOX = "/root/LevelRoot/Mechanisms/CoopBox";
+  const boxX = async () => (await r.inspect(BOX, ["global_position"])).global_position.x;
+  const gates = async () => ({
+    top: !!(await r.inspect("/root/LevelRoot/Mechanisms/MiddleWall", ["is_open"])).is_open,
+    bottom: !!(await r.inspect("/root/LevelRoot/Mechanisms/LowerWall", ["is_open"])).is_open,
+  });
+
+  // 1) P2 pushes the coop box onto the HOLD floor button (900) -> the ceiling
+  //    bridge rises to 128..152 so the only top-lane gap is 152..240.
+  await r.walk(2, 636, { tol: 10, timeoutFrames: 400 });
+  await r.pushRight(2, async () => (await boxX()) >= 878, { boxPath: BOX, timeoutFrames: 900 });
   await r.frames(50);
+  r.note("floor_button", { box: +(await boxX()).toFixed(1) });
+
+  // 2) P1 inverts at 280, rises under the slab, walks through the one-way gap
+  //    (384..432) to the ceiling and takes the UFO portal at 400.
+  await r.walk(1, 288, { timeoutFrames: 400 });
+  await r.frames(90);
+  await r.walk(1, 420, { timeoutFrames: 300 });
+  await r.frames(130);
+  r.note("p1_ufo", await r.player(1));
+
+  // 3) Stop clear of the ceiling laser (kill edge 708 - 22 = 686), wait for the
+  //    dark phase, then fly the top lane at y~200: under the raised bridge
+  //    (152) and the ceiling spike (126), above the slab (240).
+  await r.walk(1, 660, { timeoutFrames: 400 });
+  if (!(await r.waitCycle(LASER_TOP))) throw new Error("ceiling laser never switched off");
+  r.note("laser_off_p1");
+  await r.hopHold(1, 1150, { yNear: 182, yFar: 206, timeoutFrames: 900 });
+  await r.frames(90);
+  r.note("p1_ceiling_again", await r.player(1));
+
+  // 4) P2 walks to the lower sync button; both stand clear, then enter together.
+  await r.walkRetry(2, 1180, { timeoutFrames: 900 });
+  await r.walk(1, 1180, { tol: 10, timeoutFrames: 400 });
+  r.note("sync_standby", { p1: await r.player(1), p2: await r.player(2) });
+  await r.press("p1_right");
+  await r.press("p2_right");
+  await r.frames(26);
+  await r.release("p1_right");
+  await r.release("p2_right");
+  await r.frames(45);
+  const g = await gates();
+  r.note("sync_result", g);
+  if (!g.top || !g.bottom) throw new Error(`sync buttons did not open both gates: ${JSON.stringify(g)}`);
+
+  // 5) P1 back to normal gravity at the ceiling portal, then the cube portal.
+  await r.walk(1, 1500, { timeoutFrames: 700 });
+  await r.frames(160);
+  r.note("p1_back_normal", await r.player(1));
+  await r.walkRetry(1, 1600, { timeoutFrames: 400 });
+  // 6) P2 takes DASH and dashes through the breakable wall at 1824..1872.
+  await r.walkRetry(2, 1700, { timeoutFrames: 700 });
+  await r.frames(25);
+  await r.walk(2, 1806, { tol: 8, timeoutFrames: 300 });
+  await r.press("p2_action");
+  await r.frames(4);
+  await r.release("p2_action");
+  await r.frames(45);
   r.note("after_dash", await r.player(2));
-  await r.walk(2, 2000, { jump: true, timeoutFrames: 400 });
-  await r.walk(1, 2000, { jump: true, timeoutFrames: 400 });
-  await r.walk(1, 2180, { jump: true, timeoutFrames: 400 });
-  await r.walk(2, 2180, { jump: true, timeoutFrames: 400 });
+  await r.walkRetry(2, 2000, { timeoutFrames: 500 });
+  await r.walkRetry(1, 2000, { timeoutFrames: 500 });
+  await r.walkRetry(2, 2180, { timeoutFrames: 500 });
+  await r.walkRetry(1, 2180, { timeoutFrames: 500 });
   await r.frames(120);
 }
 

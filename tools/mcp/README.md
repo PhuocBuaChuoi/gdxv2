@@ -94,3 +94,38 @@ cột tĩnh dày 96px chặn đường tới `ExitGravityPortal`. Fix: bỏ cộ
 `ascii_map`, đặt `MiddleWall` ở `y=118` để nó đóng đúng làn trần và rút hẳn vào
 trần khi mở. Hồi quy: `tests/test_phase7_levels.gd::test_gate_is_not_walled_off`
 + 3 session ở bảng trên.
+
+## Kết quả chơi live (input thật, không teleport, không set vị trí)
+
+`node tools/mcp/play_runner.mjs --level N` → `tools/mcp/runs/level_0N.json`
+(`gateDone`, `attempts`, `errors`, `steps[]` có `walk`/`jump_to`/`fly`/`hop_hold`/`death_at`).
+
+| Màn | Kết quả | deaths | errors | Bằng chứng |
+|---|---|---|---|---|
+| 1 | PASSED | 5 | 0 | `runs/level_01.json` |
+| 2 | PASSED | 0 | 0 | `runs/level_02.json` |
+| 3 | PASSED | 0 | 0 | `runs/level_03.json` |
+| 4 | PASSED | 0 | 0 | `runs/level_04.json` |
+| 5 | CHƯA QUA | — | — | kẹt ở hố gai 336px (bộ FloatPair) |
+| 6 | CHƯA QUA | — | — | hộp CoopBox kẹt ở x≈750, chưa tới nút 900 |
+
+## Lỗi gameplay tìm được khi chơi thật
+
+1. `characters/player.gd::_push_blocks` — `move_and_slide` triệt `velocity.x` nên khối
+   không hề bị đẩy; lấy hướng theo input khi vận tốc bằng 0.
+2. `components/coop_box.tscn` — thiếu ma sát phù hợp + khối lăn khi bị đẩy;
+   thêm `PhysicsMaterial friction=0.2` và `lock_rotation`.
+3. `components/gravity_portal.gd` — cờ `allowed_player` có trong scene nhưng script
+   không đọc: cổng "P1_ONLY" đảo trọng lực cả P2.
+4. `components/breakable_dash_block.gd` — chỉ vỡ qua `body_entered`; dash bắt đầu khi
+   player đã áp sát tường thì event đã bắn trước đó ⇒ tường không bao giờ vỡ (softlock).
+   Sửa: quét `get_overlapping_bodies()` mỗi frame.
+5. `characters/player.gd` — air-dash bằng `action` không có tác dụng (code chỉ đọc
+   `jump`, trái doc T4.07 "trên không: Jump hoặc Action").
+6. `levels/level_03.tscn` — hành lang sàn chỉ 144px (player 44 + nhảy 117) nên đầu đập
+   trần, không thể nhảy qua gai 24px; khoét giếng nhảy 432..816. `Checkpoint1` 520→440
+   vì respawn cũ (584) chỉ cách mép chết của gai 25px.
+7. `levels/level_04.tscn` — `DashPortal` là P1_ONLY nên P2 (cube) không có cách nào
+   qua hố gai 192px ⇒ đổi thành BOTH.
+8. `components/balanced_float_pair.gd` — target x lấy từ trung điểm hiện tại (tự tham
+   chiếu) nên hai hộp bị đẩy ra xa nhau (96→147px) khi có người đè lên; neo về `_home`.

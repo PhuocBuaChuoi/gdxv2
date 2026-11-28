@@ -106,6 +106,19 @@ func is_dashing_body(body: Node2D) -> bool:
 	return bool((st as Object).get("is_dashing"))
 
 
+## Dash bắt đầu khi player đã áp sát tường (hoặc đứng sẵn trong detector) thì
+## `body_entered` đã bắn từ trước lúc lướt và không bắn lại -> tường không bao giờ
+## vỡ, người chơi kẹt vĩnh viễn trước nó. Quét vùng trùng mỗi frame để bắt đúng
+## frame `is_dashing` bật lên.
+func _physics_process(_delta: float) -> void:
+	if _shattered:
+		return
+	for body in _detector.get_overlapping_bodies():
+		if is_dashing_body(body as Node2D):
+			_shatter()
+			return
+
+
 func _on_body_entered(body: Node2D) -> void:
 	if _shattered or not is_dashing_body(body):
 		return

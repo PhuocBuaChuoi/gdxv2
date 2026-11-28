@@ -9,6 +9,10 @@ extends Node2D
 var box_a: RigidBody2D
 var box_b: RigidBody2D
 var _configured: bool = false
+## Neo ngang: truoc day target x lay tu chinh trung diem HIEN TAI nen khong co luc
+## keo ve khoang cach goc — nguoi choi dung len la hai hop bi day ra xa nhau
+## (96 -> 147px), mat cho dung de nhay qua ham.
+var _home: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	var a := get_node_or_null("BoxA") as RigidBody2D
@@ -19,6 +23,7 @@ func _ready() -> void:
 func configure(a: RigidBody2D, b: RigidBody2D) -> void:
 	box_a = a
 	box_b = b
+	_home = position
 	if is_zero_approx(target_height):
 		target_height = (a.position.y + b.position.y) * 0.5
 	a.gravity_scale = 0.0
@@ -28,9 +33,8 @@ func configure(a: RigidBody2D, b: RigidBody2D) -> void:
 func _physics_process(_delta: float) -> void:
 	if not _configured or not is_instance_valid(box_a) or not is_instance_valid(box_b):
 		return
-	var midpoint := (box_a.position + box_b.position) * 0.5
-	var target_a := Vector2(midpoint.x - horizontal_separation * 0.5, target_height)
-	var target_b := Vector2(midpoint.x + horizontal_separation * 0.5, target_height)
+	var target_a := Vector2(_home.x - horizontal_separation * 0.5, target_height)
+	var target_b := Vector2(_home.x + horizontal_separation * 0.5, target_height)
 	_apply_balance(box_a, target_a)
 	_apply_balance(box_b, target_b)
 
