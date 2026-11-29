@@ -178,14 +178,15 @@ static func build_scene(data: Dictionary, level_index: int = 0, source_path: Str
 				push_warning("CustomLevelBuilder: duplicate UID '%s' ignored for wire resolution." % uid)
 			else:
 				uid_map[uid] = node
-				if obj_type == "MechanizedPlatform" or obj_type == "EnergyGate":
-					var uids_v: Variant = props.get("linked_uids", [])
-					if uids_v is Array:
-						pending_links.append({"node": node, "type": obj_type, "uids": uids_v})
-				elif obj_type == "PressureButton":
-					var paired := _safe_str(props.get("paired_uid", ""), "")
-					if paired != "":
-						pending_links.append({"node": node, "type": "PressureButton", "paired": paired})
+
+		if obj_type == "MechanizedPlatform" or obj_type == "EnergyGate":
+			var uids_v: Variant = props.get("linked_uids", [])
+			if uids_v is Array:
+				pending_links.append({"node": node, "type": obj_type, "uids": uids_v})
+		elif obj_type == "PressureButton":
+			var paired := _safe_str(props.get("paired_uid", ""), "")
+			if paired != "":
+				pending_links.append({"node": node, "type": "PressureButton", "paired": paired})
 
 	for entry in pending_links:
 		var node := entry["node"] as Node
@@ -198,14 +199,16 @@ static func build_scene(data: Dictionary, level_index: int = 0, source_path: Str
 				var link_uid := _safe_str(link_uid_v, "")
 				if link_uid == "" or seen_targets.has(link_uid):
 					continue
-				var target_node := uid_map.get(link_uid, null) as Node
-				if target_node != null and target_node is PressureButton and target_node != node:
+				var target_v: Variant = uid_map.get(link_uid, null)
+				if target_v is PressureButton and target_v != node:
+					var target_node := target_v as PressureButton
 					seen_targets[link_uid] = true
 					paths.append(node.get_path_to(target_node))
 			node.set("linked_triggers", paths)
 		elif entry_type == "PressureButton":
-			var partner := uid_map.get(_safe_str(entry.get("paired", ""), ""), null) as Node
-			if partner != null and partner is PressureButton and partner != node:
+			var partner_v: Variant = uid_map.get(_safe_str(entry.get("paired", ""), ""), null)
+			if partner_v is PressureButton and partner_v != node:
+				var partner := partner_v as PressureButton
 				node.set("paired_button", node.get_path_to(partner))
 
 	return root
@@ -225,10 +228,13 @@ static func apply_object_props(node: Node2D, obj_type: String, props: Dictionary
 			node.set("duty", _safe_float(props.get("duty", 0.5), 0.5))
 			node.set("start_on", _safe_bool(props.get("start_on", true), true))
 		"FormPortal":
-			node.set("target_form", _safe_str(props.get("target_form", "CUBE"), "CUBE"))
-			node.set("allowed_player", _safe_str(props.get("allowed_player", "BOTH"), "BOTH"))
+			var tf := _safe_str(props.get("target_form", "CUBE"), "CUBE").strip_edges().to_upper()
+			node.set("target_form", tf if tf in ["CUBE", "SHIP", "UFO", "DASH"] else "CUBE")
+			var fp_ap := _safe_str(props.get("allowed_player", "BOTH"), "BOTH").strip_edges().to_upper()
+			node.set("allowed_player", fp_ap if fp_ap in ["BOTH", "P1_ONLY", "P2_ONLY"] else "BOTH")
 		"GravityPortal":
-			node.set("allowed_player", _safe_str(props.get("allowed_player", "BOTH"), "BOTH"))
+			var gp_ap := _safe_str(props.get("allowed_player", "BOTH"), "BOTH").strip_edges().to_upper()
+			node.set("allowed_player", gp_ap if gp_ap in ["BOTH", "P1_ONLY", "P2_ONLY"] else "BOTH")
 			node.set("direction_mode", _safe_int(props.get("direction_mode", 1), 1))
 			node.set("target_direction", _safe_int(props.get("target_direction", -1), -1))
 			node.set("one_shot", _safe_bool(props.get("one_shot", false), false))

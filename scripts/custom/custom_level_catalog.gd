@@ -481,8 +481,11 @@ static func validate_level_data(data: Dictionary) -> Dictionary:
 			continue
 		var obj := item as Dictionary
 		var uid := _as_str(obj.get("uid", ""))
-		var t := _as_str(obj.get("type", ""))
+		var t_raw: Variant = obj.get("type", null)
+		var t := _as_str(t_raw)
 		var label := uid if uid != "" else (t if t != "" else "unknown")
+		if not (t_raw is String) or t.strip_edges() == "":
+			warnings.append("Object '%s' has missing or invalid type." % label)
 		if obj.has("pos") and not _is_vec2_array(obj.get("pos")):
 			warnings.append("Object '%s' has invalid pos." % label)
 		if obj.has("props") and not (obj.get("props") is Dictionary):
@@ -547,6 +550,8 @@ static func validate_level_data(data: Dictionary) -> Dictionary:
 						var partner_mode := _as_int(partner_props.get("mode", 0), 0)
 						if mode != 2 or partner_mode != 2:
 							warnings.append("Mismatched PressureButton pairing mode between '%s' (mode %d) and '%s' (mode %d)." % [label, mode, paired, partner_mode])
+						elif uid != "" and _as_str(partner_props.get("paired_uid", "")) != uid:
+							warnings.append("Asymmetric PressureButton pairing between '%s' and '%s'." % [label, paired])
 		elif t == "RestorePoint":
 			var order := _as_int(props.get("checkpoint_order", 1), 1)
 			if checkpoint_orders.has(order):

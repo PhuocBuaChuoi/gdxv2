@@ -94,14 +94,30 @@ func _build_styles() -> void:
 	_import_input.add_theme_stylebox_override("normal", input_style)
 	_import_input.add_theme_stylebox_override("focus", input_style)
 
-	_cancel_import_button.focus_next = _confirm_import_button.get_path()
-	_cancel_import_button.focus_previous = _import_input.get_path()
-	_cancel_import_button.focus_neighbor_right = _confirm_import_button.get_path()
-	_confirm_import_button.focus_next = _import_input.get_path()
-	_confirm_import_button.focus_previous = _cancel_import_button.get_path()
-	_confirm_import_button.focus_neighbor_left = _cancel_import_button.get_path()
-	_import_input.focus_next = _cancel_import_button.get_path()
-	_import_input.focus_previous = _confirm_import_button.get_path()
+	var input_path := _import_input.get_path()
+	var cancel_path := _cancel_import_button.get_path()
+	var confirm_path := _confirm_import_button.get_path()
+
+	_cancel_import_button.focus_next = confirm_path
+	_cancel_import_button.focus_previous = input_path
+	_cancel_import_button.focus_neighbor_left = confirm_path
+	_cancel_import_button.focus_neighbor_right = confirm_path
+	_cancel_import_button.focus_neighbor_top = input_path
+	_cancel_import_button.focus_neighbor_bottom = cancel_path
+
+	_confirm_import_button.focus_next = input_path
+	_confirm_import_button.focus_previous = cancel_path
+	_confirm_import_button.focus_neighbor_left = cancel_path
+	_confirm_import_button.focus_neighbor_right = cancel_path
+	_confirm_import_button.focus_neighbor_top = input_path
+	_confirm_import_button.focus_neighbor_bottom = confirm_path
+
+	_import_input.focus_next = cancel_path
+	_import_input.focus_previous = confirm_path
+	_import_input.focus_neighbor_left = input_path
+	_import_input.focus_neighbor_right = input_path
+	_import_input.focus_neighbor_top = input_path
+	_import_input.focus_neighbor_bottom = cancel_path
 
 
 func _connect_signals() -> void:

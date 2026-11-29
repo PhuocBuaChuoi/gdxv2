@@ -17,6 +17,8 @@ static func _ensure_dir(dir_path: String) -> bool:
 
 
 static func _can_write_dir(dir_path: String) -> bool:
+	if dir_path.begins_with("res://") and not OS.has_feature("editor"):
+		return false
 	if not _ensure_dir(dir_path):
 		return false
 	var probe := dir_path.path_join(".write_probe.tmp")
@@ -157,6 +159,113 @@ static func _sanitize_vec2_arr(v: Variant, fallback: Array[float]) -> Array[floa
 	return fallback.duplicate()
 
 
+static func _sanitize_vec2i_arr(v: Variant, fallback: Array[int], min_val: int = 1) -> Array[int]:
+	if v is Array:
+		var arr := v as Array
+		if arr.size() >= 2 and _is_valid_num(arr[0]) and _is_valid_num(arr[1]):
+			return [maxi(min_val, int(arr[0])), maxi(min_val, int(arr[1]))]
+	return fallback.duplicate()
+
+
+static func _sanitize_int(v: Variant, fallback: int) -> int:
+	if _is_valid_num(v):
+		return int(v)
+	if v is String and (v as String).is_valid_int():
+		return int(v)
+	return fallback
+
+
+static func _sanitize_float(v: Variant, fallback: float) -> float:
+	if _is_valid_num(v):
+		return float(v)
+	if v is String and (v as String).is_valid_float():
+		return float(v)
+	return fallback
+
+
+static func _sanitize_bool(v: Variant, fallback: bool) -> bool:
+	if v is bool:
+		return v as bool
+	return fallback
+
+
+static func _sanitize_str_arr(v: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if v is Array:
+		for item in (v as Array):
+			if item is String:
+				var s := (item as String).strip_edges()
+				if s != "":
+					out.append(s)
+	return out
+
+
+static func _sanitize_obj_props(obj_type: String, raw_props: Variant) -> Dictionary:
+	var src: Dictionary = raw_props as Dictionary if (raw_props is Dictionary) else {}
+	var clean: Dictionary = {}
+	for k in src.keys():
+		var val: Variant = src[k]
+		if val != null:
+			clean[k] = val.duplicate(true) if (val is Dictionary or val is Array) else val
+	match obj_type:
+		"ControlSign":
+			clean["text"] = _sanitize_str(src.get("text", null), "P1 & P2 CO-OP!")
+		"SpikeHazard":
+			clean["hazard_type"] = _sanitize_int(src.get("hazard_type", null), 0)
+			clean["tile_count"] = maxi(1, _sanitize_int(src.get("tile_count", null), 2))
+			clean["orientation"] = _sanitize_int(src.get("orientation", null), 0)
+		"LaserHazard":
+			clean["hazard_type"] = _sanitize_int(src.get("hazard_type", null), 0)
+			clean["period"] = _sanitize_float(src.get("period", null), 2.0)
+			clean["duty"] = clampf(_sanitize_float(src.get("duty", null), 0.5), 0.0, 1.0)
+			clean["start_on"] = _sanitize_bool(src.get("start_on", null), true)
+		"FormPortal":
+			var tf := _sanitize_str(src.get("target_form", null), "CUBE").to_upper()
+			clean["target_form"] = tf if tf in ["CUBE", "SHIP", "UFO", "DASH"] else "CUBE"
+			var ap := _sanitize_str(src.get("allowed_player", null), "BOTH").to_upper()
+			clean["allowed_player"] = ap if ap in ["BOTH", "P1_ONLY", "P2_ONLY"] else "BOTH"
+		"GravityPortal":
+			clean["direction_mode"] = _sanitize_int(src.get("direction_mode", null), 1)
+			clean["target_direction"] = _sanitize_int(src.get("target_direction", null), -1)
+			clean["one_shot"] = _sanitize_bool(src.get("one_shot", null), false)
+			var gp_ap := _sanitize_str(src.get("allowed_player", null), "BOTH").to_upper()
+			clean["allowed_player"] = gp_ap if gp_ap in ["BOTH", "P1_ONLY", "P2_ONLY"] else "BOTH"
+		"JumpPad":
+			clean["pad_type"] = _sanitize_int(src.get("pad_type", null), 0)
+		"JumpOrb":
+			clean["orb_type"] = _sanitize_int(src.get("orb_type", null), 0)
+		"PressureButton":
+			clean["mode"] = _sanitize_int(src.get("mode", null), 0)
+			clean["activator"] = _sanitize_int(src.get("activator", null), 0)
+			clean["pair_window"] = _sanitize_float(src.get("pair_window", null), 0.5)
+			clean["paired_uid"] = _sanitize_str(src.get("paired_uid", null), "")
+		"MechanizedPlatform":
+			clean["move_offset"] = _sanitize_vec2_arr(src.get("move_offset", null), [0.0, -96.0])
+			clean["speed"] = _sanitize_float(src.get("speed", null), 140.0)
+			clean["require_all"] = _sanitize_bool(src.get("require_all", null), false)
+			clean["linked_uids"] = _sanitize_str_arr(src.get("linked_uids", null))
+		"EnergyGate":
+			clean["gate_size"] = _sanitize_vec2i_arr(src.get("gate_size", null), [2, 3], 1)
+			clean["require_all"] = _sanitize_bool(src.get("require_all", null), true)
+			clean["open_time"] = _sanitize_float(src.get("open_time", null), 0.18)
+			clean["linked_uids"] = _sanitize_str_arr(src.get("linked_uids", null))
+		"BreakableDashBlock":
+			clean["block_size"] = _sanitize_vec2i_arr(src.get("block_size", null), [1, 3], 1)
+		"BalancedFloatPair":
+			clean["horizontal_separation"] = _sanitize_float(src.get("horizontal_separation", null), 96.0)
+			clean["spring_strength"] = _sanitize_float(src.get("spring_strength", null), 18.0)
+			clean["damping"] = _sanitize_float(src.get("damping", null), 7.0)
+		"RestorePoint":
+			clean["checkpoint_order"] = _sanitize_int(src.get("checkpoint_order", null), 1)
+			clean["require_both_players"] = _sanitize_bool(src.get("require_both_players", null), false)
+		"DualExitGate":
+			clean["hold_time"] = _sanitize_float(src.get("hold_time", null), 0.5)
+		"DecoProp":
+			clean["prop_type"] = _sanitize_int(src.get("prop_type", null), 0)
+			clean["flip_h"] = _sanitize_bool(src.get("flip_h", null), false)
+	return clean
+
+
 static func parse_json_data(raw: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw)
 	if not (parsed is Dictionary):
@@ -186,8 +295,9 @@ static func parse_json_data(raw: String) -> Dictionary:
 	var id_str := ""
 	if raw_id is String:
 		id_str = (raw_id as String).strip_edges()
-	elif raw_id is int:
-		id_str = str(raw_id)
+	elif _is_valid_num(raw_id):
+		var num_f := float(raw_id)
+		id_str = str(int(num_f)) if is_equal_approx(num_f, float(int(num_f))) else str(num_f)
 	if id_str == "":
 		id_str = "custom_%d_%d" % [int(Time.get_unix_time_from_system()), randi() % 1000]
 	d["id"] = id_str
@@ -216,18 +326,28 @@ static func parse_json_data(raw: String) -> Dictionary:
 	d["spawn_p2"] = _sanitize_vec2_arr(d.get("spawn_p2", null), [216.0, 384.0])
 
 	var clean_objs: Array[Dictionary] = []
+	var seen_uids := {}
 	var raw_objs: Variant = d.get("objects", null)
 	if raw_objs is Array:
+		var idx := 0
 		for item in (raw_objs as Array):
 			if not (item is Dictionary):
 				continue
 			var obj := (item as Dictionary).duplicate(true)
 			var obj_type := _sanitize_str(obj.get("type", null), "")
 			obj["type"] = obj_type
-			obj["uid"] = _sanitize_str(obj.get("uid", null), "")
+			var uid := _sanitize_str(obj.get("uid", null), "")
+			if uid == "" or seen_uids.has(uid):
+				var prefix := obj_type.to_lower() if obj_type != "" else "obj"
+				uid = "%s_%d_%d" % [prefix, Time.get_ticks_usec() % 1000000, idx]
+				while seen_uids.has(uid):
+					idx += 1
+					uid = "%s_%d_%d" % [prefix, Time.get_ticks_usec() % 1000000, idx]
+			seen_uids[uid] = true
+			obj["uid"] = uid
+			idx += 1
 			obj["pos"] = _sanitize_vec2_arr(obj.get("pos", null), [0.0, 0.0])
-			var props_v: Variant = obj.get("props", null)
-			obj["props"] = (props_v as Dictionary).duplicate(true) if (props_v is Dictionary) else {}
+			obj["props"] = _sanitize_obj_props(obj_type, obj.get("props", null))
 			var default_container := str(CustomLevelCatalog.TYPE_TO_CONTAINER.get(obj_type, "Mechanisms"))
 			obj["container"] = _sanitize_str(obj.get("container", null), default_container)
 			clean_objs.append(obj)
@@ -236,7 +356,7 @@ static func parse_json_data(raw: String) -> Dictionary:
 
 
 static func _unique_path_in_dir(target_dir: String, clean: Dictionary) -> String:
-	var base := slugify(str(clean.get("name", "custom_stage")))
+	var base := slugify(_sanitize_str(clean.get("name", null), "custom_stage"))
 	var out_path := target_dir.path_join("%s%s" % [base, EXT])
 	var n := 2
 	while FileAccess.file_exists(out_path) or FileAccess.file_exists(ProjectSettings.globalize_path(out_path)):
@@ -249,6 +369,8 @@ static func _unique_path_in_dir(target_dir: String, clean: Dictionary) -> String
 
 
 static func _write_json_to_path(out_path: String, clean: Dictionary) -> bool:
+	if out_path.begins_with("res://") and not OS.has_feature("editor"):
+		return false
 	var abs_out := ProjectSettings.globalize_path(out_path)
 	var parent_dir := abs_out.get_base_dir()
 	if not DirAccess.dir_exists_absolute(parent_dir):
@@ -265,11 +387,12 @@ static func save_level(data: Dictionary, existing_path: String = "", dir_overrid
 	var clean := data.duplicate(true)
 	clean["format"] = "gdxv2-level"
 	clean["version"] = 1
+	clean["name"] = _sanitize_str(clean.get("name", null), "Custom Stage")
 	if clean.get("id", null) == null or str(clean.get("id", "")).strip_edges() == "":
 		clean["id"] = "custom_%d_%d" % [int(Time.get_unix_time_from_system()), randi() % 1000]
 	var target_dir := active_save_dir(dir_override)
 	var out_path := existing_path
-	if dir_override == "" and out_path.begins_with(RES_CUSTOM_DIR) and not _can_write_dir(RES_CUSTOM_DIR):
+	if dir_override == "" and out_path.begins_with("res://") and not _can_write_dir(RES_CUSTOM_DIR):
 		_ensure_dir(USER_CUSTOM_DIR)
 		out_path = _unique_path_in_dir(USER_CUSTOM_DIR, clean)
 	if out_path == "" or not out_path.ends_with(EXT):

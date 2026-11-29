@@ -84,6 +84,8 @@ func rebuild() -> void:
 func _make_card(index: int, locked: bool, is_custom: bool, best: Dictionary) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0, 62)
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_theme_font_size_override("font_size", 23)
 	if is_custom:
 		var meta_v: Variant = manager.call("custom_info_at", index) if manager.has_method("custom_info_at") else {}
@@ -94,8 +96,10 @@ func _make_card(index: int, locked: bool, is_custom: bool, best: Dictionary) -> 
 		if not rec.is_empty():
 			var t_v: Variant = rec.get("time", 0.0)
 			var d_v: Variant = rec.get("deaths", 0)
-			var rec_time := float(t_v) if (t_v is int or t_v is float) else 0.0
-			var rec_deaths := int(d_v) if (d_v is int or d_v is float) else 0
+			var t_ok := (t_v is int or (t_v is float and not (is_nan(t_v as float) or is_inf(t_v as float))))
+			var d_ok := (d_v is int or (d_v is float and not (is_nan(d_v as float) or is_inf(d_v as float))))
+			var rec_time := float(t_v) if t_ok else 0.0
+			var rec_deaths := int(d_v) if d_ok else 0
 			b.text = LocalePack.tr_key("select_custom_best", [index + 1, cname, _fmt_time(rec_time), rec_deaths])
 		else:
 			b.text = LocalePack.tr_key("select_custom_none", [index + 1, cname])
@@ -107,8 +111,10 @@ func _make_card(index: int, locked: bool, is_custom: bool, best: Dictionary) -> 
 		var rec := best[str(index)] as Dictionary
 		var t_v: Variant = rec.get("time", 0.0)
 		var d_v: Variant = rec.get("deaths", 0)
-		var rec_time := float(t_v) if (t_v is int or t_v is float) else 0.0
-		var rec_deaths := int(d_v) if (d_v is int or d_v is float) else 0
+		var t_ok := (t_v is int or (t_v is float and not (is_nan(t_v as float) or is_inf(t_v as float))))
+		var d_ok := (d_v is int or (d_v is float and not (is_nan(d_v as float) or is_inf(d_v as float))))
+		var rec_time := float(t_v) if t_ok else 0.0
+		var rec_deaths := int(d_v) if d_ok else 0
 		b.text = LocalePack.tr_key("select_unlocked_best", [index + 1, _fmt_time(rec_time), rec_deaths])
 	else:
 		b.text = LocalePack.tr_key("select_unlocked_none", [index + 1])

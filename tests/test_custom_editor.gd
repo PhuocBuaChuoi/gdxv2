@@ -257,3 +257,56 @@ func test_custom_levels_hub_meta_import_and_texture_filter() -> void:
 
 	host_root.remove_child(hub)
 	hub.free()
+
+
+func test_round2_editor_and_store_hardening() -> void:
+	# 1. Missing/duplicate uid + null props inside EditorCanvas must not crash
+	var raw_json := JSON.stringify({
+		"name": "Round2 Corrupt Edge",
+		"ascii_map": ["==========", "=========="],
+		"objects": [
+			{"type": "SpikeHazard", "pos": [192, 48], "props": null},
+			{"type": "EnergyGate", "uid": "", "pos": [384, 48], "props": {"gate_size": null, "linked_uids": null}},
+			{"type": "MechanizedPlatform", "uid": "dup_1", "pos": [500, 48], "props": {"move_offset": null, "linked_uids": null}},
+			{"type": "MechanizedPlatform", "uid": "dup_1", "pos": [600, 48], "props": {"move_offset": [0, -96]}},
+		],
+	})
+	var parsed := CustomLevelStore.parse_json_data(raw_json)
+	var p_objs := parsed.get("objects", []) as Array
+	assert_eq(p_objs.size(), 4, "parse_json_data giu du 4 objects")
+	var seen := {}
+	for o in p_objs:
+		var uid := str((o as Dictionary).get("uid", ""))
+		assert_true(uid != "", "parse_json_data cap UID cho object thieu uid")
+		assert_true(not seen.has(uid), "parse_json_data chong trung UID: " + uid)
+		seen[uid] = true
+
+	var ed := (load("res://ui/level_editor.tscn") as PackedScene).instantiate() as LevelEditor
+	host_root.add_child(ed)
+	var canvas: EditorCanvas = ed.get_node("RootVBox/MainHSplit/CanvasFrame/EditorCanvas")
+	canvas.load_data(parsed, true)
+	assert_true(canvas.find_object(str(p_objs[1]["uid"])).size() > 0, "Object EnergyGate prop null load duoc vao canvas")
+	# Drop with invalid/huge at_position falls back to _hover_world safely
+	canvas.set("_hover_world", Vector2(360, 240))
+	var spike_item := CustomLevelCatalog.find_palette_item("spike_neutral")
+	assert_true(not spike_item.is_empty(), "Tim thay palette item spike_neutral")
+	canvas._drop_data(Vector2(99999999, -99999999), {"from_palette": true, "item": spike_item})
+	assert_eq((canvas.level_data["objects"] as Array).size(), 5, "Drop fallback tang so luong object len 5")
+	var dropped := (canvas.level_data["objects"] as Array).back() as Dictionary
+	var dpos := dropped.get("pos", []) as Array
+	assert_near(float(dpos[0]), 360.0, 25.0, "Drop toa do ngoai le fallback ve _hover_world X")
+	assert_near(float(dpos[1]), 240.0, 25.0, "Drop toa do ngoai le fallback ve _hover_world Y")
+
+	# 2. ed_err_empty_map co du ban dich VI + LevelSelect card bat clip_text
+	LocalePack.set_locale("vi")
+	var empty_err_vi := LocalePack.tr_key("ed_err_empty_map")
+	assert_true(empty_err_vi != "ed_err_empty_map", "ed_err_empty_map co trong vi.json")
+	var sel := (load("res://ui/level_select.tscn") as PackedScene).instantiate()
+	host_root.add_child(sel)
+	var card := sel.call("_make_card", 0, false, false, {}) as Button
+	assert_true(card.clip_text, "LevelSelect card bat clip_text chong tran chieu ngang")
+	card.free()
+	host_root.remove_child(sel)
+	sel.free()
+	host_root.remove_child(ed)
+	ed.free()

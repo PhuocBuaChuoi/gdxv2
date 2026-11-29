@@ -106,8 +106,24 @@ func _notification(what: int) -> void:
 				_overlay.queue_redraw()
 
 
+func _arr_prop(props: Dictionary, key: String, fallback: Array) -> Array:
+	var v: Variant = props.get(key, null)
+	return v as Array if (v is Array) else fallback
+
+
 func load_data(data: Dictionary, reset_cam: bool = false) -> void:
 	level_data = data
+	var seen_uids := {}
+	for item in (level_data.get("objects", []) as Array):
+		if item is Dictionary:
+			var obj := item as Dictionary
+			var uid := str(obj.get("uid", "")).strip_edges()
+			if uid == "" or seen_uids.has(uid):
+				uid = _generate_unique_uid(str(obj.get("type", "Obj")))
+				while seen_uids.has(uid):
+					uid = _generate_unique_uid(str(obj.get("type", "Obj")))
+				obj["uid"] = uid
+			seen_uids[uid] = true
 	if reset_cam:
 		_camera.position = Vector2(560, 290)
 		_camera.zoom = Vector2(0.85, 0.85)
@@ -256,7 +272,7 @@ func _populate_preview_visual(holder: Node2D, obj: Dictionary) -> void:
 		return
 
 	if obj_type == "EnergyGate":
-		var gs := props.get("gate_size", [2, 3]) as Array
+		var gs := _arr_prop(props, "gate_size", [2, 3])
 		var w := float(gs[0]) * 48.0 if gs.size() >= 2 else 96.0
 		var h := float(gs[1]) * 48.0 if gs.size() >= 2 else 144.0
 		var poly := Polygon2D.new()
@@ -281,7 +297,7 @@ func _populate_preview_visual(holder: Node2D, obj: Dictionary) -> void:
 		return
 
 	if obj_type == "BreakableDashBlock":
-		var bs := props.get("block_size", [1, 3]) as Array
+		var bs := _arr_prop(props, "block_size", [1, 3])
 		var bx_count := maxi(1, int(bs[0])) if bs.size() >= 2 else 1
 		var by_count := maxi(1, int(bs[1])) if bs.size() >= 2 else 3
 		var half_w := float(bx_count) * 24.0
@@ -365,7 +381,8 @@ func world_to_cell(world_pos: Vector2) -> Vector2i:
 func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 	if data is Dictionary and bool((data as Dictionary).get("from_palette", false)):
 		_hover_inside = true
-		_hover_world = screen_to_world(at_position)
+		if _is_valid_drop_local(at_position):
+			_hover_world = screen_to_world(at_position)
 		_drag_ghost_item = (data as Dictionary).get("item", {}) as Dictionary
 		if _overlay != null:
 			_overlay.queue_redraw()
@@ -373,12 +390,22 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 	return false
 
 
+func _is_valid_drop_local(p: Vector2) -> bool:
+	if not is_finite(p.x) or not is_finite(p.y):
+		return false
+	if absf(p.x) > 32768.0 or absf(p.y) > 32768.0:
+		return false
+	if size.x > 0.0 and size.y > 0.0:
+		return Rect2(-64.0, -64.0, size.x + 128.0, size.y + 128.0).has_point(p)
+	return true
+
+
 func _drop_data(at_position: Vector2, data: Variant) -> void:
 	_drag_ghost_item = {}
 	if not (data is Dictionary) or not bool((data as Dictionary).get("from_palette", false)):
 		return
 	var item := (data as Dictionary).get("item", {}) as Dictionary
-	var world_pos := screen_to_world(at_position)
+	var world_pos := screen_to_world(at_position) if _is_valid_drop_local(at_position) else _hover_world
 	place_palette_item(item, world_pos, Input.is_key_pressed(KEY_SHIFT))
 
 
@@ -614,7 +641,7 @@ func _complete_wire_link(target_uid: String) -> void:
 	var dst_type := str(dst.get("type", ""))
 	if link_mode == "trigger" and dst_type == "PressureButton":
 		var props := src["props"] as Dictionary
-		var links := props.get("linked_uids", []) as Array
+		var links := _arr_prop(props, "linked_uids", []).duplicate()
 		if links.has(target_uid):
 			links.erase(target_uid)
 		else:
@@ -691,12 +718,12 @@ func _get_object_local_rect(obj: Dictionary) -> Rect2:
 				box = box.expand(c)
 			return box
 		"EnergyGate":
-			var gs := props.get("gate_size", [2, 3]) as Array
+			var gs := _arr_prop(props, "gate_size", [2, 3])
 			var w := float(gs[0]) * 48.0 if gs.size() >= 2 else 96.0
 			var h := float(gs[1]) * 48.0 if gs.size() >= 2 else 144.0
 			return Rect2(-w * 0.5, -h * 0.5, w, h)
 		"BreakableDashBlock":
-			var bs := props.get("block_size", [1, 3]) as Array
+			var bs := _arr_prop(props, "block_size", [1, 3])
 			var bw := float(bs[0]) * 48.0 if bs.size() >= 2 else 48.0
 			var bh := float(bs[1]) * 48.0 if bs.size() >= 2 else 144.0
 			return Rect2(-bw * 0.5, -bh * 0.5, bw, bh)
@@ -755,7 +782,8 @@ func _is_near_offset_handle(world_pos: Vector2) -> bool:
 	if obj.is_empty() or str(obj.get("type", "")) != "MechanizedPlatform":
 		return false
 	var p := _get_entity_pos(selected_id)
-	var off := (obj["props"] as Dictionary).get("move_offset", [0.0, -96.0]) as Array
+	var props := obj.get("props", {}) as Dictionary
+	var off := _arr_prop(props, "move_offset", [0.0, -96.0])
 	if off.size() < 2:
 		return false
 	var target := p + Vector2(float(off[0]), float(off[1]))
@@ -855,6 +883,15 @@ func rotate_selected() -> bool:
 class _CanvasOverlay extends Node2D:
 	var canvas: EditorCanvas
 
+	func _safe_dashed_line(a: Vector2, b: Vector2, col: Color, width: float, dash: float) -> void:
+		if not is_finite(a.x) or not is_finite(a.y) or not is_finite(b.x) or not is_finite(b.y):
+			return
+		# Guard against Godot's draw_dashed_line hanging in an enormous loop if coordinates are corrupt/extreme.
+		if a.distance_to(b) > 12000.0:
+			draw_line(a, b, col, width)
+			return
+		draw_dashed_line(a, b, col, width, dash)
+
 	func _draw() -> void:
 		if canvas == null or canvas.level_data.is_empty():
 			return
@@ -883,7 +920,7 @@ class _CanvasOverlay extends Node2D:
 				continue
 			var src_pos := Vector2(float(p_arr[0]), float(p_arr[1]))
 			if t == "MechanizedPlatform" or t == "EnergyGate":
-				for luid in (props.get("linked_uids", []) as Array):
+				for luid in canvas._arr_prop(props, "linked_uids", []):
 					var dst := canvas.find_object(str(luid))
 					if not dst.is_empty():
 						var dpos := canvas._get_entity_pos(str(luid))
@@ -893,14 +930,14 @@ class _CanvasOverlay extends Node2D:
 				var partner := str(props.get("paired_uid", ""))
 				if str(obj.get("uid", "")) < partner:
 					var dpos := canvas._get_entity_pos(partner)
-					draw_dashed_line(src_pos, dpos, Color(1.0, 0.35, 0.9, 0.85), 2.0, 8.0)
+					_safe_dashed_line(src_pos, dpos, Color(1.0, 0.35, 0.9, 0.85), 2.0, 8.0)
 
 		if str(canvas.active_tool.get("kind", "")) == "link" and canvas.link_source_uid != "":
 			var lp := canvas._get_entity_pos(canvas.link_source_uid)
 			draw_circle(lp, 18.0, Color(0.2, 0.95, 1.0, 0.35))
 			if canvas._hover_inside:
 				var line_col := Color(1.0, 0.35, 0.9, 0.9) if canvas.link_mode == "pair" else Color(0.25, 1.0, 0.55, 0.9)
-				draw_dashed_line(lp, canvas._hover_world, line_col, 2.5, 8.0)
+				_safe_dashed_line(lp, canvas._hover_world, line_col, 2.5, 8.0)
 
 		if canvas.selected_id != "":
 			var sp := canvas._get_entity_pos(canvas.selected_id)
@@ -909,10 +946,11 @@ class _CanvasOverlay extends Node2D:
 			sel_rect.position += sp
 			draw_rect(sel_rect, Color(1.0, 0.85, 0.2, 0.95), false, 2.5)
 			if not sel_obj.is_empty() and str(sel_obj.get("type", "")) == "MechanizedPlatform":
-				var off := (sel_obj["props"] as Dictionary).get("move_offset", [0.0, -96.0]) as Array
+				var sel_props := sel_obj.get("props", {}) as Dictionary
+				var off := canvas._arr_prop(sel_props, "move_offset", [0.0, -96.0])
 				if off.size() >= 2:
 					var dst := sp + Vector2(float(off[0]), float(off[1]))
-					draw_dashed_line(sp, dst, Color(0.25, 0.95, 1.0, 0.9), 2.0, 6.0)
+					_safe_dashed_line(sp, dst, Color(0.25, 0.95, 1.0, 0.9), 2.0, 6.0)
 					draw_rect(Rect2(dst - Vector2(48, 12), Vector2(96, 24)), Color(0.25, 0.95, 1.0, 0.3), true)
 					draw_circle(dst, 8.0, Color(1.0, 0.85, 0.2, 0.95))
 

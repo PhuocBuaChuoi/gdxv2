@@ -111,6 +111,8 @@ func _on_next_pressed() -> bool:
 		return true
 	var real: Node = get_node_or_null("/root/LevelManager")
 	if mgr == real and get_tree().current_scene != null:
+		if mgr.has_method("exit_to_level_select"):
+			mgr.call("exit_to_level_select")
 		return get_tree().change_scene_to_file(SELECT_SCENE) == OK
 	return false
 

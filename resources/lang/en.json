@@ -93,6 +93,7 @@
   "ed_saved_ok": "Saved portable file: %s",
   "ed_saved_err": "Error: Failed to write level file!",
   "ed_valid_ok": "Valid! Ready to playtest (%d objects).",
+  "ed_err_empty_map": "Missing or empty terrain ascii_map!",
   "ed_err_no_gate": "Missing DualExitGate goal!",
   "ed_err_no_spawn": "Missing SpawnP1 or SpawnP2!",
   "ed_warn_unlinked": "%d mechanism/simultaneous button(s) have no linked wires.",

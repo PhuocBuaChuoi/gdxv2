@@ -93,6 +93,7 @@
   "ed_saved_ok": "Đã lưu portable: %s",
   "ed_saved_err": "Lỗi: Không thể ghi file màn chơi!",
   "ed_valid_ok": "Hợp lệ! Sẵn sàng chơi thử (%d vật thể).",
+  "ed_err_empty_map": "Thiếu dữ liệu bản đồ (ascii_map) hợp lệ!",
   "ed_err_no_gate": "Thiếu Cổng Đích Đôi (DualExitGate)!",
   "ed_err_no_spawn": "Thiếu điểm xuất phát SpawnP1 hoặc SpawnP2!",
   "ed_warn_unlinked": "Có %d cơ chế/nút đồng thời chưa nối dây.",
