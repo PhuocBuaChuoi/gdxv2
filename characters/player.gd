@@ -10,6 +10,8 @@ signal death_requested(player_id: int, death_pos: Vector2)
 const Shapes = preload("res://scripts/procedural_shapes.gd")
 const Palette = preload("res://resources/color_palette.gd")
 const Skins = preload("res://resources/character_skins.gd")
+const TEX_SHIP_P1 := preload("res://assets/sprites/player_ship.png")
+const TEX_SHIP_P2 := preload("res://assets/sprites/player_ship_p2.png")
 const BASE_GRAVITY: float = 1800.0
 const MOVE_SPEED: float = 420.0
 const MOVE_ACCEL: float = 4000.0
@@ -55,6 +57,7 @@ var last_facing_dir: int = 1
 var _skin_visual: Node2D
 var _skin_body: AnimatedSprite2D
 var _skin_animation: String = ""
+var _ship_sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -68,7 +71,8 @@ func _ready() -> void:
 	
 	up_direction = Vector2.UP if gravity_direction == 1 else Vector2.DOWN
 	_update_head_platform()
-	
+
+	_setup_ship_visual()
 	switch_form(&"CUBE")
 	_setup_skin_visual()
 	_setup_vfx()
@@ -175,6 +179,7 @@ func set_gravity_direction(direction: int) -> void:
 	up_direction = Vector2.UP if gravity_direction == 1 else Vector2.DOWN
 	_update_head_platform()
 	_update_skin_animation()
+	_update_visual()
 
 
 ## T4.03 - HeadPlatform luôn nằm phía "đầu" theo trọng lực hiện tại và một chiều
@@ -445,6 +450,22 @@ func _get_dash_state() -> DashState:
 	return null
 
 
+func _setup_ship_visual() -> void:
+	var ship_container := visual_root.get_node_or_null("FormVisuals/ShipVisual") as Node2D
+	if ship_container == null:
+		return
+	for c in ship_container.get_children():
+		ship_container.remove_child(c)
+		c.queue_free()
+	_ship_sprite = Sprite2D.new()
+	_ship_sprite.name = "ShipSprite"
+	_ship_sprite.texture = TEX_SHIP_P1 if player_id == 1 else TEX_SHIP_P2
+	_ship_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ship_sprite.centered = true
+	_ship_sprite.z_index = 2
+	ship_container.add_child(_ship_sprite)
+
+
 func _update_visual() -> void:
 	"""Cập nhật màu sắc theo player_id và form."""
 	var fill_poly: Polygon2D = visual_root.get_node_or_null("FillPolygon") as Polygon2D
@@ -453,13 +474,17 @@ func _update_visual() -> void:
 	var color: Color = _get_color_for_form()
 	
 	var has_skin_active: bool = _skin_visual != null and _skin_visual.visible
+	var has_ship_art: bool = form == &"SHIP" and _ship_sprite != null
+	if _ship_sprite != null:
+		_ship_sprite.flip_v = gravity_direction < 0
+	var hide_poly: bool = has_skin_active or has_ship_art
 	if fill_poly != null:
-		# Khi skin (Bird/Frog/Bunny) dang hien thi, an khoi bao vuong/hitbox de sprite dep, ro rang
-		fill_poly.visible = not has_skin_active
+		# Khi skin (Bird/Frog/Bunny) hoac art Tau dang hien thi, an khoi bao vuong/hitbox de sprite dep, ro rang
+		fill_poly.visible = not hide_poly
 		fill_poly.color = Color(color, 0.70)
 	if outline_line != null:
-		# An vien hop bao quanh nhan vat khi co skin
-		outline_line.visible = not has_skin_active
+		# An vien hop bao quanh nhan vat khi co skin hoac art tau
+		outline_line.visible = not hide_poly
 		outline_line.default_color = color
 		outline_line.width = 3.0
 
