@@ -245,6 +245,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		redo()
 	elif k.ctrl_pressed and k.keycode == KEY_S:
 		_on_save_pressed()
+	elif k.ctrl_pressed and k.keycode == KEY_C and not typing:
+		if _canvas.copy_selected():
+			_set_status(LocalePack.tr_key("ed_copied_obj", [str(_canvas.find_object(_canvas.selected_id).get("type", "Object"))]))
+	elif k.ctrl_pressed and k.keycode == KEY_V and not typing:
+		if _canvas.paste_clipboard(k.shift_pressed):
+			_set_status(LocalePack.tr_key("ed_pasted_obj"))
 	elif k.ctrl_pressed and k.keycode == KEY_D and not typing:
 		_canvas.duplicate_selected()
 	elif k.keycode == KEY_F5:

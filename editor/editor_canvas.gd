@@ -37,11 +37,13 @@ var _last_paint_cell: Vector2i = Vector2i(-999, -999)
 var _dragging_obj: bool = false
 var _dragging_offset_handle: bool = false
 var _drag_start_snap: Vector2 = Vector2.ZERO
+var _drag_grab_offset: Vector2 = Vector2.ZERO
 var _drag_changed: bool = false
 var _panning: bool = false
 var _hover_world: Vector2 = Vector2.ZERO
 var _hover_inside: bool = false
 var _drag_ghost_item: Dictionary = {}
+var _clipboard_object: Dictionary = {}
 
 
 func _ready() -> void:
@@ -495,7 +497,7 @@ func _gui_input(event: InputEvent) -> void:
 				_drag_changed = true
 				_overlay.queue_redraw()
 		elif _dragging_obj:
-			var snapped := snap_pos(_hover_world, mm.shift_pressed)
+			var snapped := snap_pos(_hover_world + _drag_grab_offset, mm.shift_pressed)
 			if snapped != _drag_start_snap:
 				_drag_start_snap = snapped
 				_set_entity_pos(selected_id, snapped)
@@ -523,7 +525,17 @@ func _gui_input(event: InputEvent) -> void:
 				grab_focus()
 				_panning = true
 				return
+		if _panning:
+			return
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			if _dragging_obj or _dragging_offset_handle:
+				if mb.pressed:
+					# Cancel active drag without deleting the object under the cursor
+					_dragging_obj = false
+					_dragging_offset_handle = false
+					_drag_changed = false
+					_overlay.queue_redraw()
+				return
 			if mb.pressed:
 				_handle_right_click(_hover_world)
 			else:
@@ -593,9 +605,11 @@ func _handle_left_down(world_pos: Vector2, fine: bool) -> void:
 	var hit_id := _pick_entity_at(world_pos)
 	select_entity(hit_id)
 	if hit_id != "":
+		var cur_pos := _get_entity_pos(hit_id)
 		_dragging_obj = true
 		_drag_changed = false
-		_drag_start_snap = _get_entity_pos(hit_id)
+		_drag_start_snap = cur_pos
+		_drag_grab_offset = cur_pos - world_pos
 
 
 func _handle_left_up() -> void:
@@ -841,20 +855,55 @@ func delete_object(uid: String) -> bool:
 	return false
 
 
-func duplicate_selected() -> bool:
-	var obj := find_object(selected_id)
-	if obj.is_empty():
-		return false
-	var copy := obj.duplicate(true)
+func _prepare_object_copy(src_obj: Dictionary, target_pos: Vector2) -> Dictionary:
+	var copy := src_obj.duplicate(true)
 	var t := str(copy.get("type", "Obj"))
 	copy["uid"] = _generate_unique_uid(t)
-	var props := copy.get("props", {}) as Dictionary
+	if not (copy.get("props") is Dictionary):
+		copy["props"] = {}
+	var props := copy["props"] as Dictionary
 	if t == "PressureButton" and props.has("paired_uid"):
 		props["paired_uid"] = ""
 	if t == "RestorePoint":
 		props["checkpoint_order"] = _next_checkpoint_order()
-	var p := _get_entity_pos(selected_id) + Vector2(48.0, 0.0)
-	copy["pos"] = [p.x, p.y]
+	copy["pos"] = [target_pos.x, target_pos.y]
+	return copy
+
+
+func copy_selected() -> bool:
+	var obj := find_object(selected_id)
+	if obj.is_empty():
+		return false
+	_clipboard_object = obj.duplicate(true)
+	var props: Variant = _clipboard_object.get("props", null)
+	if props is Dictionary and str(_clipboard_object.get("type", "")) == "PressureButton":
+		(props as Dictionary)["paired_uid"] = ""
+	return true
+
+
+func paste_clipboard(fine: bool = false) -> bool:
+	if _clipboard_object.is_empty():
+		return false
+	var target_pos := Vector2.ZERO
+	if _hover_inside:
+		target_pos = snap_pos(_hover_world, fine)
+	else:
+		var orig_arr := _clipboard_object.get("pos", [0.0, 0.0]) as Array
+		var orig := Vector2(float(orig_arr[0]), float(orig_arr[1])) if orig_arr.size() >= 2 else Vector2(240.0, 240.0)
+		target_pos = orig + Vector2(48.0, 0.0)
+	var copy := _prepare_object_copy(_clipboard_object, target_pos)
+	(level_data["objects"] as Array).append(copy)
+	select_entity(str(copy["uid"]))
+	_rebuild_object_previews()
+	data_mutated.emit(true, "paste_object")
+	return true
+
+
+func duplicate_selected() -> bool:
+	var obj := find_object(selected_id)
+	if obj.is_empty():
+		return false
+	var copy := _prepare_object_copy(obj, _get_entity_pos(selected_id) + Vector2(48.0, 0.0))
 	(level_data["objects"] as Array).append(copy)
 	select_entity(str(copy["uid"]))
 	_rebuild_object_previews()

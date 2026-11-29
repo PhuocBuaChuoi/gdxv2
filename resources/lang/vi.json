@@ -92,6 +92,8 @@
   "ed_status_ready": "Kéo thả từ Palette hoặc click vẽ ô | Chuột phải: Tẩy | Giữa / Space+Kéo: Di chuyển camera | Lăn chuột: Zoom | F5: Test",
   "ed_saved_ok": "Đã lưu portable: %s",
   "ed_saved_err": "Lỗi: Không thể ghi file màn chơi!",
+  "ed_copied_obj": "Đã copy: %s (Ctrl+V để dán)",
+  "ed_pasted_obj": "Đã dán vật thể!",
   "ed_valid_ok": "Hợp lệ! Sẵn sàng chơi thử (%d vật thể).",
   "ed_err_empty_map": "Thiếu dữ liệu bản đồ (ascii_map) hợp lệ!",
   "ed_err_no_gate": "Thiếu Cổng Đích Đôi (DualExitGate)!",

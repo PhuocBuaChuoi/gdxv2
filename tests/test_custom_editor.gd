@@ -308,5 +308,20 @@ func test_round2_editor_and_store_hardening() -> void:
 	card.free()
 	host_root.remove_child(sel)
 	sel.free()
+
+	# 3. Copy/Paste (Ctrl+C/V) & drag grab offset preserve object origin
+	canvas.select_entity(str(p_objs[2]["uid"]))
+	assert_true(canvas.copy_selected(), "copy_selected thanh cong voi MechanizedPlatform")
+	canvas.set("_hover_inside", true)
+	canvas.set("_hover_world", Vector2(720, 288))
+	assert_true(canvas.paste_clipboard(), "paste_clipboard dat ban sao tai con tro")
+	var pasted := (canvas.level_data["objects"] as Array).back() as Dictionary
+	assert_true(str(pasted.get("uid", "")) != str(p_objs[2]["uid"]), "Ban sao paste co UID rieng")
+	var p_pos := pasted.get("pos", []) as Array
+	assert_near(float(p_pos[0]), 720.0, 25.0, "Ban sao paste dung vi tri X")
+	assert_near(float(p_pos[1]), 288.0, 25.0, "Ban sao paste dung vi tri Y")
+	canvas.call("_handle_left_down", Vector2(760, 288), false)
+	assert_near((canvas.get("_drag_grab_offset") as Vector2).x, -40.0, 25.0, "Grab offset giu dung khoang cach canh-tam khi keo di chuyen")
+
 	host_root.remove_child(ed)
 	ed.free()

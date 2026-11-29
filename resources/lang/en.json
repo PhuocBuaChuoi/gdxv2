@@ -92,6 +92,8 @@
   "ed_status_ready": "Drag & drop from Palette or paint grid | Right-click: Erase | Middle / Space+Drag: Pan | Wheel: Zoom | F5: Playtest",
   "ed_saved_ok": "Saved portable file: %s",
   "ed_saved_err": "Error: Failed to write level file!",
+  "ed_copied_obj": "Copied: %s (Ctrl+V to paste)",
+  "ed_pasted_obj": "Pasted object!",
   "ed_valid_ok": "Valid! Ready to playtest (%d objects).",
   "ed_err_empty_map": "Missing or empty terrain ascii_map!",
   "ed_err_no_gate": "Missing DualExitGate goal!",
