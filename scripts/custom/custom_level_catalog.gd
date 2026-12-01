@@ -4,6 +4,7 @@ extends RefCounted
 ## Central registry of all palette tools, objects, assets, defaults, and level validation rules.
 
 const TILE_SIZE := 48.0
+const STAGE_THEMES: Array[String] = ["FOREST", "BRIGHT", "VOLCANO", "GLACIER", "NEON_CITY"]
 
 const PALETTE_ITEMS: Array[Dictionary] = [
 	# --- Tab 0: Terrain & Spawns ---
@@ -374,8 +375,8 @@ static func icon_for_object(obj: Dictionary) -> String:
 
 
 static func default_level_data(level_name: String = "Custom Stage 1", cols: int = 48, rows: int = 12) -> Dictionary:
-	var c := clampi(cols, 24, 120)
-	var r := clampi(rows, 10, 24)
+	var c := clampi(cols, 24, 160)
+	var r := clampi(rows, 10, 32)
 	var empty_row := " ".repeat(c)
 	var floor_top := "=".repeat(c)
 	var floor_fill := "#".repeat(c)
@@ -419,8 +420,8 @@ static func default_level_data(level_name: String = "Custom Stage 1", cols: int 
 
 
 static func resize_ascii_map(ascii_map: Array, cols: int, rows: int) -> Array[String]:
-	var c := clampi(cols, 24, 120)
-	var r := clampi(rows, 10, 24)
+	var c := clampi(cols, 24, 160)
+	var r := clampi(rows, 10, 32)
 	var out: Array[String] = []
 	for y in range(r):
 		var raw: Variant = ascii_map[y] if y < ascii_map.size() else ""

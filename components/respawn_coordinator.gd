@@ -126,6 +126,8 @@ func _perform_respawn() -> void:
 	player_two.velocity = Vector2.ZERO
 	player_one.set_gravity_direction(checkpoint.gravity_p1)
 	player_two.set_gravity_direction(checkpoint.gravity_p2)
+	player_one.dash_charge_available = true
+	player_two.dash_charge_available = true
 	player_one.switch_form(checkpoint.form_p1)
 	player_two.switch_form(checkpoint.form_p2)
 	player_one.visual_root.visible = true

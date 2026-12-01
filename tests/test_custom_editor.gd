@@ -420,3 +420,55 @@ func test_campaign_importer_recreates_all_six_stages_and_editor_fixes() -> void:
 
 	host_root.remove_child(ed)
 	ed.free()
+
+
+func test_editor_navigation_themes_and_flexible_controls() -> void:
+	var ed := (load("res://ui/level_editor.tscn") as PackedScene).instantiate() as LevelEditor
+	host_root.add_child(ed)
+	var canvas := ed.get_node("RootVBox/MainHSplit/CanvasFrame/EditorCanvas") as EditorCanvas
+	var minimap := ed.get_node_or_null("RootVBox/MainHSplit/CanvasFrame/OverlayHud/MinimapFrame/EditorMinimap") as EditorMinimap
+	assert_true(minimap != null and minimap.canvas == canvas, "EditorMinimap duoc gan ket voi EditorCanvas")
+	assert_true(ed.get_node_or_null("RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad") != null, "Co NavPad dieu khien tren man hinh")
+	assert_true(ed.get_node_or_null("RootVBox/MainHSplit/LeftPanel/LeftVBox/QuickTools/PanBtn") != null, "Co cong cu Di chuyen / Pan")
+
+	# Pan, Fit & Tool switch
+	ed.call("_activate_pan_tool")
+	assert_eq(str(canvas.active_tool.get("kind", "")), "pan", "PanBtn kich hoat tool kind='pan'")
+	var cam_before: Vector2 = canvas.get_camera_world_rect().get_center()
+	canvas.pan_by(Vector2(180.0, -40.0))
+	var cam_after: Vector2 = canvas.get_camera_world_rect().get_center()
+	assert_near(cam_after.x - cam_before.x, 180.0, 1.0, "pan_by dich camera X dung 180px")
+	canvas.fit_map_to_view()
+	assert_true(canvas.get_camera_zoom() >= 0.25 and canvas.get_camera_zoom() <= 1.5, "fit_map_to_view chon zoom hop le")
+
+	# Flexible grid size, Snap 1px, 5 stage themes, Nudge & Clear + Undo
+	ed.call("_apply_grid_dimensions", 72, 16)
+	assert_eq(int(ed.level_data.get("grid_cols", 0)), 72, "ColsSpin/apply doi grid_cols thanh 72")
+	assert_eq(int(ed.level_data.get("grid_rows", 0)), 16, "RowsSpin/apply doi grid_rows thanh 16")
+	assert_eq((ed.level_data.get("ascii_map", []) as Array).size(), 16, "ascii_map co 16 hang")
+
+	ed.call("_on_snap_selected", 3) # 1px free snap
+	assert_near(canvas.snap_step, 1.0, 0.01, "SnapOpt muc 3 bat snap tu do 1px")
+	assert_eq(canvas.snap_pos(Vector2(123.4, 77.6)), Vector2(123.0, 78.0), "Snap 1px lam tron tung pixel")
+
+	ed.call("_on_bg_selected", 2)
+	assert_eq(str(ed.level_data.get("background", "")), "VOLCANO", "BgOpt doi sang VOLCANO")
+	ed.call("_on_bg_selected", 4)
+	assert_eq(str(ed.level_data.get("background", "")), "NEON_CITY", "BgOpt doi sang NEON_CITY")
+
+	canvas.select_entity("spawn_p1")
+	var p1_orig: Vector2 = Vector2(float(ed.level_data["spawn_p1"][0]), float(ed.level_data["spawn_p1"][1]))
+	assert_true(canvas.nudge_selected(Vector2(24.0, 0.0)), "nudge_selected dich spawn_p1")
+	assert_near(float(ed.level_data["spawn_p1"][0]), p1_orig.x + 24.0, 0.1, "spawn_p1 X tang 24px sau nudge")
+
+	var spike_item := CustomLevelCatalog.find_palette_item("spike_neutral")
+	canvas.place_palette_item(spike_item, Vector2(480, 384))
+	var count_before_clear := (ed.level_data.get("objects", []) as Array).size()
+	assert_true(count_before_clear >= 2, "Da dat them spike truoc khi clear")
+	ed.call("_on_clear_pressed")
+	assert_eq((ed.level_data.get("objects", []) as Array).size(), 1, "Clear giu lai DualExitGate duy nhat")
+	assert_true(ed.undo(), "Undo khoi phuc duoc sau khi Clear")
+	assert_eq((ed.level_data.get("objects", []) as Array).size(), count_before_clear, "Undo tra lai du vat the truoc Clear")
+
+	host_root.remove_child(ed)
+	ed.free()

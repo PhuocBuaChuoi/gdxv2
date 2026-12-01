@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://ui/skin_shop.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://levels/stage_background.tscn" id="2_bg"]
 [ext_resource type="Theme" path="res://resources/cyber_theme.tres" id="3_theme"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/coin_icon.png" id="4_coin"]
+[ext_resource type="Script" path="res://ui/cyber_fx_overlay.gd" id="5_fx"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_coin_pill"]
 bg_color = Color(0.08, 0.06, 0.02, 0.92)
@@ -58,6 +59,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0.02, 0.04, 0.095, 0.5)
+
+[node name="CyberFxOverlay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_fx")
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1

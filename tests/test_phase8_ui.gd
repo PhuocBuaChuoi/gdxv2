@@ -320,3 +320,18 @@ func test_economy_skin_shop_and_menu_dancer_jump() -> void:
 	_despawn(mgr)
 	DirAccess.remove_absolute(temp_save)
 	LocalePack.set_locale(prev_loc, false)
+
+
+func test_ui_theme_manager_cycle_and_persist() -> void:
+	var prev_theme := UiThemeManager.get_theme_id()
+	UiThemeManager.set_theme("CYBER_CYAN", false)
+	var expected := ["SOLAR_GOLD", "CRIMSON_SYNTH", "EMERALD_MATRIX", "CYBER_CYAN"]
+	for tid: String in expected:
+		var got := UiThemeManager.cycle_theme()
+		assert_eq(got, tid, "UiThemeManager cycle dung theme " + tid)
+		assert_true(CustomLevelCatalog.STAGE_THEMES.has(UiThemeManager.stage_backdrop()), "Backdrop cua %s hop le" % tid)
+	UiThemeManager.set_theme("CRIMSON_SYNTH", true)
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load(UiThemeManager.SAVE_PATH), OK, "Doc duoc user://save_data.cfg sau khi luu theme")
+	assert_eq(str(cfg.get_value("settings", "ui_theme", "")), "CRIMSON_SYNTH", "Theme da duoc luu vao ConfigFile")
+	UiThemeManager.set_theme(prev_theme, true)

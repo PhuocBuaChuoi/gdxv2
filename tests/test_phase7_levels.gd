@@ -807,3 +807,21 @@ func _ground_below(layer: TileMapLayer, world_pos: Vector2) -> bool:
 		if layer.get_cell_source_id(Vector2i(cell.x, cell.y + dy)) != -1:
 			return true
 	return false
+
+
+func test_all_five_stage_background_themes() -> void:
+	var bg := (load("res://levels/stage_background.tscn") as PackedScene).instantiate()
+	host_root.add_child(bg)
+	var seen_sigs := {}
+	for theme_name: String in ["FOREST", "BRIGHT", "VOLCANO", "GLACIER", "NEON_CITY"]:
+		bg.set("background", theme_name)
+		var spr := bg.get_node_or_null("FarLayer/Sprite2D") as Sprite2D
+		assert_true(spr != null and spr.texture != null, "StageBackground load duoc theme " + theme_name)
+		if spr != null and spr.texture != null:
+			assert_near(float(spr.texture.get_width()), 1920.0, 1.0, "Theme %s duoc nhan doi 2x tileable" % theme_name)
+			var img := spr.texture.get_image()
+			var sig := "%s|%s|%s" % [img.get_pixel(10, 10), img.get_pixel(240, 200), img.get_pixel(480, 420)]
+			seen_sigs[sig] = true
+	assert_eq(seen_sigs.size(), 5, "Ca 5 theme background dung 5 texture khac nhau")
+	host_root.remove_child(bg)
+	bg.free()

@@ -90,7 +90,10 @@ static func build_scene(data: Dictionary, level_index: int = 0, source_path: Str
 			root.move_child(deco_container, hazards.get_index())
 
 	root.set("level_index", level_index)
-	root.set("background", _safe_str(data.get("background", "FOREST"), "FOREST"))
+	var bg_theme := _safe_str(data.get("background", "FOREST"), "FOREST")
+	if not (bg_theme in CustomLevelCatalog.STAGE_THEMES):
+		bg_theme = "FOREST"
+	root.set("background", bg_theme)
 	root.set("start_form_p1", StringName(_safe_str(data.get("start_form_p1", "CUBE"), "CUBE")))
 	root.set("start_form_p2", StringName(_safe_str(data.get("start_form_p2", "CUBE"), "CUBE")))
 

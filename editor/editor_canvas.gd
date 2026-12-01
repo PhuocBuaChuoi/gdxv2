@@ -8,6 +8,7 @@ signal data_mutated(push_history: bool, reason: String)
 signal selection_changed(sel_id: String)
 signal hover_cell_changed(cell: Vector2i)
 signal link_completed(msg: String)
+signal camera_changed(zoom_val: float)
 
 const TILESET_RES := preload("res://resources/gd_neon_tileset.tres")
 const BG_SCENE := preload("res://levels/stage_background.tscn")
@@ -17,11 +18,13 @@ const TEX_BREAKABLE := preload("res://assets/sprites/breakable_dash_wall.png")
 const TEX_ENERGY_GATE := preload("res://assets/sprites/energy_gate.png")
 
 var level_data: Dictionary = {}
-var active_tool: Dictionary = {"kind": "select"} # kind: select | erase | tile | spawn | object | link
+var active_tool: Dictionary = {"kind": "select"} # kind: select | pan | erase | tile | spawn | object | link
 var selected_id: String = "" # "" | "spawn_p1" | "spawn_p2" | object uid
 var link_source_uid: String = ""
 var link_mode: String = "" # "trigger" | "pair"
 var show_grid: bool = true
+var show_wires: bool = true
+var snap_step: float = 24.0
 
 var _svc: SubViewportContainer
 var _viewport: SubViewport
@@ -100,6 +103,42 @@ func _ready() -> void:
 	_world.add_child(_camera)
 
 	mouse_exited.connect(_on_mouse_exited)
+	resized.connect(_emit_camera_changed)
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or level_data.is_empty() or _camera == null:
+		return
+	if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_ALT):
+		return
+	var pan_dir := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A):
+		pan_dir.x -= 1.0
+	if Input.is_key_pressed(KEY_D):
+		pan_dir.x += 1.0
+	if Input.is_key_pressed(KEY_W):
+		pan_dir.y -= 1.0
+	if Input.is_key_pressed(KEY_S):
+		pan_dir.y += 1.0
+	if selected_id == "":
+		if Input.is_key_pressed(KEY_LEFT):
+			pan_dir.x -= 1.0
+		if Input.is_key_pressed(KEY_RIGHT):
+			pan_dir.x += 1.0
+		if Input.is_key_pressed(KEY_UP):
+			pan_dir.y -= 1.0
+		if Input.is_key_pressed(KEY_DOWN):
+			pan_dir.y += 1.0
+	if pan_dir == Vector2.ZERO:
+		return
+	var vp := get_viewport()
+	if vp != null:
+		var foc := vp.gui_get_focus_owner()
+		if foc is LineEdit or foc is TextEdit:
+			return
+	var speed := 1050.0 if Input.is_key_pressed(KEY_SHIFT) else 620.0
+	pan_by(pan_dir.normalized() * (speed / maxf(0.35, _camera.zoom.x)) * delta)
 
 
 func _on_mouse_exited() -> void:
@@ -136,6 +175,7 @@ func load_data(data: Dictionary, reset_cam: bool = false) -> void:
 	if reset_cam:
 		_camera.position = Vector2(560, 290)
 		_camera.zoom = Vector2(0.85, 0.85)
+	_clamp_camera()
 	if selected_id != "" and selected_id != "spawn_p1" and selected_id != "spawn_p2":
 		if find_object(selected_id).is_empty():
 			selected_id = ""
@@ -146,13 +186,16 @@ func load_data(data: Dictionary, reset_cam: bool = false) -> void:
 			active_tool = {"kind": "select"}
 	rebuild_all()
 	selection_changed.emit(selected_id)
+	_emit_camera_changed()
 
 
 func set_tool(tool_dict: Dictionary) -> void:
 	active_tool = tool_dict.duplicate(true)
-	if str(active_tool.get("kind", "")) != "link":
+	var kind := str(active_tool.get("kind", ""))
+	if kind != "link":
 		link_source_uid = ""
 		link_mode = ""
+	mouse_default_cursor_shape = Control.CURSOR_DRAG if kind == "pan" else Control.CURSOR_ARROW
 	if _overlay != null:
 		_overlay.queue_redraw()
 
@@ -392,12 +435,148 @@ func screen_to_world(local_pos: Vector2) -> Vector2:
 
 
 func snap_pos(world_pos: Vector2, fine: bool = false) -> Vector2:
-	var step := 12.0 if fine else 24.0
+	var step := 4.0 if fine else maxf(1.0, snap_step)
+	if step <= 1.5:
+		return Vector2(roundf(world_pos.x), roundf(world_pos.y))
 	return Vector2(roundf(world_pos.x / step) * step, roundf(world_pos.y / step) * step)
 
 
 func world_to_cell(world_pos: Vector2) -> Vector2i:
 	return Vector2i(floori(world_pos.x / 48.0), floori(world_pos.y / 48.0))
+
+
+func _emit_camera_changed() -> void:
+	if _camera != null:
+		camera_changed.emit(_camera.zoom.x)
+
+
+func _world_bounds_px() -> Vector2:
+	var cols := maxi(24, int(level_data.get("grid_cols", 48)))
+	var rows := maxi(10, int(level_data.get("grid_rows", 12)))
+	return Vector2(float(cols) * 48.0, float(rows) * 48.0)
+
+
+func _clamp_camera() -> void:
+	if _camera == null:
+		return
+	var b := _world_bounds_px()
+	_camera.position.x = clampf(_camera.position.x, -240.0, b.x + 240.0)
+	_camera.position.y = clampf(_camera.position.y, -200.0, b.y + 200.0)
+
+
+func pan_by(delta_world: Vector2) -> void:
+	if _camera == null:
+		return
+	_camera.position += delta_world
+	_clamp_camera()
+	if _overlay != null:
+		_overlay.queue_redraw()
+	_emit_camera_changed()
+
+
+func jump_camera_to(world_pos: Vector2) -> void:
+	if _camera == null:
+		return
+	_camera.position = world_pos
+	_clamp_camera()
+	if _overlay != null:
+		_overlay.queue_redraw()
+	_emit_camera_changed()
+
+
+func zoom_step(factor: float) -> void:
+	var view_sz := size if (size.x > 1.0 and size.y > 1.0) else Vector2(760.0, 520.0)
+	_zoom_by(factor, view_sz * 0.5)
+
+
+func reset_camera() -> void:
+	if _camera == null:
+		return
+	_camera.position = Vector2(560.0, 290.0)
+	_camera.zoom = Vector2(0.85, 0.85)
+	_clamp_camera()
+	if _overlay != null:
+		_overlay.queue_redraw()
+	_emit_camera_changed()
+
+
+func fit_map_to_view() -> void:
+	if _camera == null:
+		return
+	var b := _world_bounds_px()
+	var view_sz := size if (size.x > 10.0 and size.y > 10.0) else Vector2(760.0, 520.0)
+	var zx := (view_sz.x * 0.92) / maxf(48.0, b.x)
+	var zy := (view_sz.y * 0.92) / maxf(48.0, b.y)
+	var z := clampf(minf(zx, zy), 0.25, 1.5)
+	_camera.zoom = Vector2(z, z)
+	_camera.position = b * 0.5
+	_clamp_camera()
+	if _overlay != null:
+		_overlay.queue_redraw()
+	_emit_camera_changed()
+
+
+func get_camera_zoom() -> float:
+	return _camera.zoom.x if _camera != null else 1.0
+
+
+func get_camera_world_rect() -> Rect2:
+	var view_sz := size if (size.x > 10.0 and size.y > 10.0) else Vector2(760.0, 520.0)
+	if _camera == null:
+		return Rect2(Vector2.ZERO, view_sz)
+	var half := (view_sz / _camera.zoom) * 0.5
+	return Rect2(_camera.position - half, half * 2.0)
+
+
+func nudge_selected(delta_vec: Vector2) -> bool:
+	if selected_id == "":
+		return false
+	var cur := _get_entity_pos(selected_id)
+	_set_entity_pos(selected_id, cur + delta_vec)
+	_rebuild_object_previews()
+	if _overlay != null:
+		_overlay.queue_redraw()
+	data_mutated.emit(true, "nudge_object")
+	selection_changed.emit(selected_id)
+	return true
+
+
+func clear_canvas() -> void:
+	var cols := clampi(int(level_data.get("grid_cols", 48)), 24, 160)
+	var rows := clampi(int(level_data.get("grid_rows", 12)), 10, 32)
+	var empty_row := " ".repeat(cols)
+	var grid: Array[String] = []
+	for y in range(rows):
+		if y == rows - 2:
+			grid.append("=".repeat(cols))
+		elif y == rows - 1:
+			grid.append("#".repeat(cols))
+		else:
+			grid.append(empty_row)
+	level_data["ascii_map"] = grid
+	var floor_y := float((rows - 2) * 48) - 48.0
+	level_data["spawn_p1"] = [144.0, floor_y]
+	level_data["spawn_p2"] = [216.0, floor_y]
+	var kept_gate: Array = []
+	for item: Variant in (level_data.get("objects", []) as Array):
+		if item is Dictionary and str((item as Dictionary).get("type", "")) == "DualExitGate":
+			kept_gate.append(item)
+			break
+	if kept_gate.is_empty():
+		kept_gate.append({
+			"uid": "goal_1",
+			"type": "DualExitGate",
+			"container": "Mechanisms",
+			"pos": [float((cols - 3) * 48), float((rows - 2) * 48) - 56.0],
+			"props": {"hold_time": 0.5},
+		})
+	level_data["objects"] = kept_gate
+	selected_id = ""
+	link_source_uid = ""
+	link_mode = ""
+	rebuild_all()
+	selection_changed.emit("")
+	data_mutated.emit(true, "clear_map")
 
 
 func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
@@ -495,8 +674,7 @@ func _gui_input(event: InputEvent) -> void:
 		_hover_world = screen_to_world(mm.position)
 		hover_cell_changed.emit(world_to_cell(_hover_world))
 		if _panning:
-			_camera.position -= mm.relative / _camera.zoom
-			_overlay.queue_redraw()
+			pan_by(-mm.relative / _camera.zoom)
 			return
 		if _rect_fill_active:
 			_rect_end_cell = world_to_cell(_hover_world)
@@ -590,16 +768,26 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _zoom_by(factor: float, cursor_local: Vector2) -> void:
-	var before := screen_to_world(cursor_local)
-	var new_z := clampf(_camera.zoom.x * factor, 0.4, 2.0)
+	if _camera == null:
+		return
+	var has_size := size.x > 1.0 and size.y > 1.0
+	var before := screen_to_world(cursor_local) if has_size else _camera.position
+	var new_z := clampf(_camera.zoom.x * factor, 0.25, 2.2)
 	_camera.zoom = Vector2(new_z, new_z)
-	var after := screen_to_world(cursor_local)
-	_camera.position += before - after
-	_overlay.queue_redraw()
+	if has_size:
+		var after := screen_to_world(cursor_local)
+		_camera.position += before - after
+	_clamp_camera()
+	if _overlay != null:
+		_overlay.queue_redraw()
+	_emit_camera_changed()
 
 
 func _handle_left_down(world_pos: Vector2, fine: bool) -> void:
 	var kind := str(active_tool.get("kind", "select"))
+	if kind == "pan":
+		_panning = true
+		return
 	if kind == "link":
 		var hit_uid := _pick_entity_at(world_pos)
 		if hit_uid != "" and hit_uid != "spawn_p1" and hit_uid != "spawn_p2":
@@ -1041,28 +1229,29 @@ class _CanvasOverlay extends Node2D:
 
 		draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), Color(0.25, 0.92, 1.0, 0.65), false, 2.0)
 
-		for item in (canvas.level_data.get("objects", []) as Array):
-			if not (item is Dictionary):
-				continue
-			var obj := item as Dictionary
-			var t := str(obj.get("type", ""))
-			var props := obj.get("props", {}) as Dictionary
-			var p_arr := obj.get("pos", [0.0, 0.0]) as Array
-			if p_arr.size() < 2:
-				continue
-			var src_pos := Vector2(float(p_arr[0]), float(p_arr[1]))
-			if t == "MechanizedPlatform" or t == "EnergyGate":
-				for luid in canvas._arr_prop(props, "linked_uids", []):
-					var dst := canvas.find_object(str(luid))
-					if not dst.is_empty():
-						var dpos := canvas._get_entity_pos(str(luid))
-						draw_line(dpos, src_pos, Color(0.25, 1.0, 0.55, 0.85), 2.5)
-						draw_circle(dpos, 5.0, Color(0.25, 1.0, 0.55, 0.95))
-			elif t == "PressureButton" and str(props.get("paired_uid", "")) != "":
-				var partner := str(props.get("paired_uid", ""))
-				if str(obj.get("uid", "")) < partner:
-					var dpos := canvas._get_entity_pos(partner)
-					_safe_dashed_line(src_pos, dpos, Color(1.0, 0.35, 0.9, 0.85), 2.0, 8.0)
+		if canvas.show_wires:
+			for item in (canvas.level_data.get("objects", []) as Array):
+				if not (item is Dictionary):
+					continue
+				var obj := item as Dictionary
+				var t := str(obj.get("type", ""))
+				var props := obj.get("props", {}) as Dictionary
+				var p_arr := obj.get("pos", [0.0, 0.0]) as Array
+				if p_arr.size() < 2:
+					continue
+				var src_pos := Vector2(float(p_arr[0]), float(p_arr[1]))
+				if t == "MechanizedPlatform" or t == "EnergyGate":
+					for luid in canvas._arr_prop(props, "linked_uids", []):
+						var dst := canvas.find_object(str(luid))
+						if not dst.is_empty():
+							var dpos := canvas._get_entity_pos(str(luid))
+							draw_line(dpos, src_pos, Color(0.25, 1.0, 0.55, 0.85), 2.5)
+							draw_circle(dpos, 5.0, Color(0.25, 1.0, 0.55, 0.95))
+				elif t == "PressureButton" and str(props.get("paired_uid", "")) != "":
+					var partner := str(props.get("paired_uid", ""))
+					if str(obj.get("uid", "")) < partner:
+						var dpos := canvas._get_entity_pos(partner)
+						_safe_dashed_line(src_pos, dpos, Color(1.0, 0.35, 0.9, 0.85), 2.0, 8.0)
 
 		if str(canvas.active_tool.get("kind", "")) == "link" and canvas.link_source_uid != "":
 			var lp := canvas._get_entity_pos(canvas.link_source_uid)
@@ -1100,6 +1289,8 @@ class _CanvasOverlay extends Node2D:
 		var preview_item: Dictionary = canvas._drag_ghost_item if not canvas._drag_ghost_item.is_empty() else canvas.active_tool
 		if canvas._hover_inside and not preview_item.is_empty():
 			var pkind := str(preview_item.get("kind", ""))
+			if pkind == "pan":
+				return
 			if pkind == "tile" or pkind == "erase":
 				var c := canvas.world_to_cell(canvas._hover_world)
 				var col := Color(1, 0.3, 0.3, 0.35) if pkind == "erase" else Color(0.2, 0.95, 1.0, 0.35)

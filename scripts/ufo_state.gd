@@ -32,6 +32,7 @@ func physics_update(delta: float) -> void:
 	# Nhảy bấm từng nhịp (không tự nhảy khi giữ phím)
 	if player.is_jump_just_pressed():
 		player.velocity.y = -HOP_SPEED * player.gravity_direction
+		AudioManager.play_sfx("jump")
 		var dir: float = float(player.last_facing_dir if player.last_facing_dir != 0 else 1)
 		var tween: Tween = player.create_tween()
 		tween.tween_property(player.visual_root, "scale", Vector2(SQUASH_STRETCH_SCALE * dir, 1.0 / SQUASH_STRETCH_SCALE), 0.06)
@@ -53,7 +54,10 @@ func physics_update(delta: float) -> void:
 
 
 func _apply_gravity(delta: float) -> void:
-	player.velocity.y += player.BASE_GRAVITY * player.gravity_direction * delta
+	var gd: float = float(player.gravity_direction)
+	player.velocity.y += player.BASE_GRAVITY * gd * delta
+	var along := clampf(player.velocity.y * gd, -640.0, 760.0)
+	player.velocity.y = along * gd
 
 
 func update_visuals(delta: float) -> void:

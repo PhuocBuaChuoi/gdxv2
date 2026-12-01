@@ -1,14 +1,16 @@
 extends Control
 
-## T8.01 — Menu chính: Chơi tiếp, Chọn màn, Tạo màn, Shop Skin, Cài đặt (Âm lượng + 5 Ngôn ngữ), Thoát.
+## T8.01 — Menu chính: Chơi tiếp, Chọn màn, Tạo màn, Shop Skin, Cài đặt (Âm lượng + 5 Ngôn ngữ + 4 Chủ đề UI), Thoát.
 ## Manager inject được để test headless (không đổi scene thật).
 
 const SELECT_SCENE := "res://ui/level_select.tscn"
 const HUB_SCENE := "res://ui/custom_levels_hub.tscn"
 const SHOP_SCENE := "res://ui/skin_shop.tscn"
+const Skins = preload("res://resources/character_skins.gd")
 
 var manager: Node = null
 
+@onready var _stage_bg: Node = get_node_or_null("StageBackground")
 @onready var _settings: Control = $SettingsPanel
 @onready var _volume: HSlider = $SettingsPanel/SettingsBox/VolumeRow/VolumeSlider
 @onready var _volume_val: Label = $SettingsPanel/SettingsBox/VolumeRow/VolumeValue
@@ -22,8 +24,13 @@ var manager: Node = null
 @onready var _vol_label: Label = $SettingsPanel/SettingsBox/VolumeRow/VolumeLabel
 @onready var _lang_label: Label = $SettingsPanel/SettingsBox/LangRow/LangLabel
 @onready var _lang_btn: Button = $SettingsPanel/SettingsBox/LangRow/LangBtn
+@onready var _theme_label: Label = get_node_or_null("SettingsPanel/SettingsBox/ThemeRow/ThemeLabel") as Label
+@onready var _theme_btn: Button = get_node_or_null("SettingsPanel/SettingsBox/ThemeRow/ThemeBtn") as Button
 @onready var _controls_label: Label = $ControlsStrip/ControlsLabel
 @onready var _coins_label: Label = get_node_or_null("CoinsPill/CoinsRow/CoinsLabel") as Label
+@onready var _progress_badge: Label = get_node_or_null("ProfilePill/ProfileRow/ProgressBadge") as Label
+@onready var _p1_skin_icon: TextureRect = get_node_or_null("ProfilePill/ProfileRow/P1SkinIcon") as TextureRect
+@onready var _p2_skin_icon: TextureRect = get_node_or_null("ProfilePill/ProfileRow/P2SkinIcon") as TextureRect
 @onready var _dance_hint_label: Label = get_node_or_null("DanceHintLabel") as Label
 @onready var _dancer_p1: Node = get_node_or_null("DancerP1")
 @onready var _dancer_p2: Node = get_node_or_null("DancerP2")
@@ -41,12 +48,16 @@ func _ready() -> void:
 	if audio != null:
 		audio.call("play_music", "menu")
 	LocalePack.subscribe(Callable(self, "_on_locale_changed"))
+	UiThemeManager.subscribe(Callable(self, "_on_theme_changed"))
+	UiThemeManager.apply_saved_theme()
+	_apply_theme_visuals()
 	_apply_locale()
 	_refresh_economy_and_skins()
 
 
 func _exit_tree() -> void:
 	LocalePack.unsubscribe(Callable(self, "_on_locale_changed"))
+	UiThemeManager.unsubscribe(Callable(self, "_on_theme_changed"))
 
 
 func _on_locale_changed(_locale: String) -> void:
@@ -54,11 +65,39 @@ func _on_locale_changed(_locale: String) -> void:
 	_refresh_economy_and_skins()
 
 
+func _on_theme_changed(_theme_id: String) -> void:
+	_apply_theme_visuals()
+	_apply_locale()
+
+
+func _apply_theme_visuals() -> void:
+	if _stage_bg != null:
+		_stage_bg.set("background", UiThemeManager.stage_backdrop())
+	var pal := UiThemeManager.palette()
+	var accent: Color = pal.get("accent", Color(0.24, 0.95, 1.0)) as Color
+	if _console_tag != null:
+		_console_tag.add_theme_color_override("font_color", accent)
+	if _play_btn != null:
+		var p_norm := _play_btn.get_theme_stylebox("normal")
+		if p_norm is StyleBoxFlat:
+			(p_norm as StyleBoxFlat).border_color = accent
+
+
 func _refresh_economy_and_skins() -> void:
 	var mgr: Node = manager if manager != null else get_node_or_null("/root/LevelManager")
 	var coins_amt := int(mgr.get("coins")) if mgr != null and mgr.get("coins") != null else 0
 	if _coins_label != null:
 		_coins_label.text = LocalePack.tr_key("menu_coins", [coins_amt])
+	if _progress_badge != null and mgr != null:
+		var unlocked := int(mgr.get("unlocked"))
+		var camp := int(mgr.call("campaign_count")) if mgr.has_method("campaign_count") else 6
+		_progress_badge.text = LocalePack.tr_key("menu_progress_badge", [mini(unlocked, maxi(camp, 1)), maxi(camp, 1)])
+	var s1 := str(mgr.call("get_equipped_skin", 1)) if mgr != null and mgr.has_method("get_equipped_skin") else "bird"
+	var s2 := str(mgr.call("get_equipped_skin", 2)) if mgr != null and mgr.has_method("get_equipped_skin") else "frog"
+	if _p1_skin_icon != null:
+		_p1_skin_icon.texture = Skins.preview_texture(s1)
+	if _p2_skin_icon != null:
+		_p2_skin_icon.texture = Skins.preview_texture(s2)
 	if _dancer_p1 != null and _dancer_p1.has_method("refresh_skin"):
 		_dancer_p1.call("refresh_skin")
 	if _dancer_p2 != null and _dancer_p2.has_method("refresh_skin"):
@@ -87,6 +126,11 @@ func _apply_locale() -> void:
 	if _lang_btn != null:
 		_lang_btn.text = LocalePack.tr_key("lang_name")
 		_lang_btn.icon = LocalePack.get_flag_texture(LocalePack.get_locale())
+	if _theme_label != null:
+		_theme_label.text = LocalePack.tr_key("settings_theme")
+	if _theme_btn != null:
+		var pal := UiThemeManager.palette()
+		_theme_btn.text = LocalePack.tr_key(str(pal.get("name_key", "theme_cyber_cyan")))
 	if _controls_label != null:
 		_controls_label.text = LocalePack.tr_key("controls_hint")
 	if _dance_hint_label != null:
@@ -136,6 +180,11 @@ func _on_settings_pressed() -> void:
 func _on_lang_pressed() -> void:
 	AudioManager.play_sfx("click")
 	LocalePack.cycle_locale()
+
+
+func _on_theme_pressed() -> void:
+	AudioManager.play_sfx("click")
+	UiThemeManager.cycle_theme()
 
 
 func _on_volume_changed(value: float) -> void:

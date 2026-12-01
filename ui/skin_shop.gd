@@ -28,6 +28,9 @@ func _ready() -> void:
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio != null:
 		audio.call("play_music", "menu")
+	var bg := get_node_or_null("StageBackground")
+	if bg != null:
+		bg.set("background", UiThemeManager.stage_backdrop())
 	LocalePack.subscribe(Callable(self, "_on_locale_changed"))
 	rebuild()
 

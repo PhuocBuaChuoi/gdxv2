@@ -8,7 +8,7 @@ extends Node2D
 @export var level_index: int = 0
 @export var start_form_p1: StringName = &"CUBE"
 @export var start_form_p2: StringName = &"CUBE"
-@export_enum("FOREST", "BRIGHT") var background: String = "FOREST":
+@export_enum("FOREST", "BRIGHT", "VOLCANO", "GLACIER", "NEON_CITY") var background: String = "FOREST":
 	set(value):
 		background = value
 		# Đổi nền từ Inspector/code phải áp dụng ngay (bug cũ: chỉ _ready áp dụng).

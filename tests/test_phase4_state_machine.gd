@@ -359,3 +359,35 @@ func test_skin_head_stays_upright_while_cube_rotates() -> void:
 	player.free()
 
 
+func test_ship_smooth_turnaround_and_tether_reach() -> void:
+	var player := (load("res://characters/player.tscn") as PackedScene).instantiate() as GdxPlayer
+	var box := RigidBody2D.new()
+	host_root.add_child(player)
+	host_root.add_child(box)
+	player.switch_form(&"SHIP")
+	var ship := player.current_state as ShipState
+	var beam := ship.get_tether_beam()
+	var reach := beam.get_node_or_null("TetherReachShape") as CollisionShape2D
+	assert_true(reach != null and reach.shape is RectangleShape2D, "Tether co them TetherReachShape bao phu tia keo")
+	if reach != null and reach.shape is RectangleShape2D:
+		assert_eq((reach.shape as RectangleShape2D).size, Vector2(88, 132), "TetherReachShape size 88x132")
+
+	# Counter-thrust nhanh khi dang roi nhanh ma nhan bay len
+	player.velocity.y = 350.0
+	Input.action_press("p1_jump")
+	ship.physics_update(0.1)
+	Input.action_release("p1_jump")
+	assert_true(player.velocity.y < 0.0, "Ship dao chieu muot va nhanh khi counter-thrust (vy=%s)" % str(player.velocity.y))
+
+	# Tether danh thuc RigidBody2D khi tac dung luc keo
+	box.global_position = player.global_position + Vector2(28, 72)
+	box.sleeping = true
+	ship.apply_tether_force(box, 0.05)
+	assert_true(not box.sleeping, "apply_tether_force danh thuc RigidBody2D de keo/can giua")
+
+	host_root.remove_child(box)
+	host_root.remove_child(player)
+	box.free()
+	player.free()
+
+

@@ -42,6 +42,7 @@ var pending_editor_path: String = ""
 func _ready() -> void:
 	rescan()
 	load_progress()
+	UiThemeManager.apply_saved_theme()
 	Events.level_completed.connect(_on_level_completed)
 
 
