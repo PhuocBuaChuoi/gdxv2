@@ -5,6 +5,7 @@
 // Usage:
 //   node tools/mcp/play_runner.mjs --level 1
 //   node tools/mcp/play_runner.mjs --all
+//   node tools/mcp/play_runner.mjs --level 2 --shots 75   # live frames while it plays
 //
 // Evidence: tools/mcp/runs/level_0N.json (positions over time, attempts,
 // exit-gate is_done, runtime errors, screenshots).
@@ -37,6 +38,11 @@ class Run {
     this.session = session;
     this.steps = [];
     this.marks = [];
+    // --shots N: grab a frame every N game frames so a human can watch the
+    // scripted run while it plays (files land in .tmp/mcp/runs/live_<lvl>_NN.png).
+    this.shotEvery = 0;
+    this.shotClock = 0;
+    this.shotIndex = 0;
   }
 
   async call(name, args = {}, timeoutMs = 25000) {
@@ -56,6 +62,14 @@ class Run {
 
   async frames(n) {
     await this.call("wait_for", { condition: { frames: n } });
+    if (this.shotEvery > 0) {
+      this.shotClock += n;
+      if (this.shotClock >= this.shotEvery) {
+        this.shotClock = 0;
+        await this.shot(`live_${this.level}_${String(this.shotIndex).padStart(2, "0")}`);
+        this.shotIndex += 1;
+      }
+    }
   }
 
   async press(action) {
@@ -1190,6 +1204,7 @@ async function runLevel(server, num) {
   const spec = LEVELS[num];
   const session = `gdx-play-${num}`;
   const r = new Run(server, num, session);
+  r.shotEvery = Number(arg("--shots", "0")) || 0;
   const watchdog = setTimeout(() => {
     console.error(`WATCHDOG level ${num} stuck after 300s`);
     process.exit(4);

@@ -49,6 +49,61 @@ node tools/mcp/godot_mcp_client.mjs --schema take_screenshot
 `--play` nhận thêm `--jump-every`, `--shot-every`, `--hold p1_left|p1_right`,
 `--session`, `--out .tmp/mcp`. Ảnh + log nằm trong `.tmp/mcp/` (đã gitignore).
 
+## Chơi + xem màn hình live + can thiệp trong lúc chạy
+
+Hai chế độ, cùng một server `leftos/godot-mcp` và cùng đường input thật
+(`simulate_action` → cửa sổ Godot đang chạy; không teleport, không `set_position`,
+không ghi state).
+
+### A. Chạy kịch bản có sẵn, vừa chạy vừa xem màn hình
+
+```bash
+# chạy thật màn 2, ghi runs/level_02.json, đồng thời chụp 1 frame mỗi 75 frame game
+node tools/mcp/play_runner.mjs --level 2 --shots 75
+
+# tất cả màn 1..6, kèm frame live
+node tools/mcp/play_runner.mjs --all --shots 90
+```
+
+- Frame live: `.tmp/mcp/runs/live_<màn>_NN.png` — file được ghi dần **trong lúc run
+  đang chạy**, mở bằng trình xem ảnh bất kỳ là thấy màn hình real-time.
+- Ảnh mốc: `level_0N_box.png` (giữa màn) và `level_0N_end.png` (kết thúc).
+- Bằng chứng: `tools/mcp/runs/level_0N.json` (`passed`, `gateDone`, `attempts`,
+  `errors`, `seconds`, `steps[]`).
+
+Đo thật lượt chạy màn 2 từ HEAD (`c79e8b7`), lệnh trên: **12 ảnh**, **29.9 s**,
+`passed=true`, `gateDone=true`, `attempts=0`, `errors=0`, P1=(2198.1, 409.9),
+P2=(2192.9, 409.9), hộp giữ nút `is_on=true` tại x=1050.79. Nhìn ảnh: frame 01
+(t≈6 s) tàu chở P2 qua hố gai; frame 04 (t≈14.2 s) hộp đã nằm trên bàn nút, cửa
+mở; frame 08 (t≈21.7 s) popup “HOÀN THÀNH!” 3 sao, “Số lần chết: 0”.
+
+### B. Tự chơi / tự lái từng phím (real-time)
+
+```bash
+# mở game, giữ phải, nhảy theo nhịp, chụp ảnh mỗi 60 frame và đọc lỗi
+node tools/mcp/godot_mcp_client.mjs --play res://levels/level_02.tscn \
+  --frames 900 --jump-every 45 --shot-every 60 --hold p1_right --out .tmp/mcp
+```
+
+Muốn điều khiển từng phím thì gọi thẳng tool MCP (qua `--script <file.json>` có
+`${REPO}`/`${GODOT}` thay thế, hoặc qua `startServer()` trong
+`tools/mcp/godot_mcp_client.mjs`). Bộ tool dùng để chơi:
+
+| Tool | Dùng để | Ví dụ tham số |
+|---|---|---|
+| `simulate_action` | nhấn / giữ / nhả phím thật | `{action:"p2_left", options:{mode:"press"}}` (`release`, `tap`) |
+| `wait_for` | đồng hồ frame | `{condition:{frames:6}}` |
+| `inspect_node` | đọc state, không ghi | `{node:"/root/LevelRoot/Players/PlayerP2", properties:["global_position","velocity","form","control_locked"]}` |
+| `take_screenshot` | xem màn hình | `{path:".tmp/mcp/shot.png", responseMode:"path_only", options:{overwrite:true}}` |
+| `get_errors` / `get_debug_output` | lỗi runtime + log | `{}` / `{limit:60}` |
+| `run_script` | probe trong game (chỉ đọc) | `extends RefCounted` + `func execute(tree: SceneTree) -> Variant` |
+| `stop_project` | đóng game | `{session:"gdx-play-2"}` |
+
+Action id: `p1_left|p1_right|p1_jump|p1_action` và bộ `p2_*` tương ứng; `mode`
+`press`/`release` để giữ/nhả, `tap` cho một nhịp. Mỗi lệnh nên kèm `session`
+(`gdx-play-<màn>`) để trúng đúng tiến trình game. Xem toàn bộ tool bằng
+`node tools/mcp/godot_mcp_client.mjs --list` và schema bằng `--schema simulate_action`.
+
 ## Recipe có sẵn
 
 | File | Dùng để |
@@ -103,7 +158,7 @@ trần khi mở. Hồi quy: `tests/test_phase7_levels.gd::test_gate_is_not_walle
 | Màn | Kết quả | deaths | errors | Bằng chứng |
 |---|---|---|---|---|
 | 1 | PASSED | 5 | 0 | `runs/level_01.json` |
-| 2 | PASSED | 0 | 0 | `runs/level_02.json` (gateDone, p1=2192 p2=2193) |
+| 2 | PASSED | 0 | 0 | `runs/level_02.json` (gateDone, p1=2198 p2=2193) |
 | 3 | PASSED | 0 | 0 | `runs/level_03.json` |
 | 4 | PASSED | 0 | 0 | `runs/level_04.json` |
 | 5 | PASSED | 2 | 0 | `runs/level_05.json` (gateDone, p1=2228 p2=2202) |
@@ -121,7 +176,7 @@ kéo tụt vào `SpikeFloor` (1202..1298, đỉnh 402) rồi hồi sinh ở mark
 Jump) từ x≈1012 lên y=214, rồi bay **phía trên** tia laser (đỉnh 300, trần 192) —
 không còn đua với cửa sổ 0.8s — hạ xuống sàn sau khi đã qua tia và bãi gai.
 
-L2 (harness, cùng code game): PASSED attempts=0 errors=0, p1=2192 p2=2193. P2 từng
+L2 (harness, cùng code game): PASSED attempts=0 errors=0, p1=2198 p2=2193. P2 từng
 kẹt ở x≈1274 — đó chính là **mặt trái của `DoorPlatform` đang đóng**
 (1344 − 96/2 − 44/2), không phải tường/địa hình. Nguyên nhân đo bằng probe live dùng
 lại bước đẩy cũ: cú đẩy thô đẩy hộp 1120 → 991 (quán tính còn 0 lực) rồi trôi tiếp
