@@ -88,10 +88,29 @@ func test_ship_horizontal_thrust_and_gravity_orientation() -> void:
 	player.current_state.physics_update(0.1)
 	Input.action_release("p1_right")
 	assert_true(player.velocity.x > 0.0, "T4.04 ship responds horizontally")
+	player.velocity.y = 0.0
+	player.current_state.physics_update(0.1)
+	assert_near(player.velocity.y, 0.0, 0.001, "T4.04 idle ship hovers without sinking (gd=1)")
+	player.velocity.y = -120.0
+	player.current_state.physics_update(0.2)
+	assert_near(player.velocity.y, 0.0, 0.001, "T4.04 ship brakes vertical drift to hover")
+	Input.action_press("p1_action")
+	player.current_state.physics_update(0.1)
+	Input.action_release("p1_action")
+	assert_true(player.velocity.y > 0.0, "T4.04 ship descends on action input (gd=1)")
 	player.set_gravity_direction(-1)
 	player.velocity.y = 0.0
 	player.current_state.physics_update(0.1)
-	assert_true(player.velocity.y < 0.0, "T4.04 inverted ship fall direction")
+	assert_near(player.velocity.y, 0.0, 0.001, "T4.04 inverted idle ship stays hovering without drifting")
+	Input.action_press("p1_jump")
+	player.current_state.physics_update(0.1)
+	Input.action_release("p1_jump")
+	assert_true(player.velocity.y > 0.0, "T4.04 inverted ship thrust moves opposite to gravity")
+	Input.action_press("p1_action")
+	player.velocity.y = 0.0
+	player.current_state.physics_update(0.1)
+	Input.action_release("p1_action")
+	assert_true(player.velocity.y < 0.0, "T4.04 inverted ship descend direction moves along gravity")
 	var platform := player.get_node("HeadPlatform") as AnimatableBody2D
 	player.visual_root.rotation = 0.4
 	player.current_state.physics_update(0.01)

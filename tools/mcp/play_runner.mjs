@@ -108,6 +108,95 @@ class Run {
     return null;
   }
 
+  // Closed-loop lane flight for the inverted UFO: every step reads the real
+  // altitude and only taps when the body has drifted too close to the ceiling
+  // (a tap sets vy away from the ceiling, inverted gravity lifts it back), so the
+  // centre stays inside the safe band instead of a fixed-duration hop. If x stops
+  // advancing the body is nudged down over a lip and the measured trail shows it.
+  async flyLane(id, targetX, { yLow = 178, yHigh = 214, timeoutFrames = 1200 } = {}) {
+    const p0 = await this.player(id);
+    const dirRight = targetX >= p0.x;
+    const dir = dirRight ? `p${id}_right` : `p${id}_left`;
+    const jump = `p${id}_jump`;
+    await this.press(dir);
+    let p = p0;
+    let used = 0;
+    let taps = 0;
+    let stuck = 0;
+    let lastX = p0.x;
+    const trail = [];
+    const at0 = await this.attempts();
+    while (used < timeoutFrames) {
+      p = await this.player(id);
+      if (dirRight ? p.x >= targetX : p.x <= targetX) break;
+      if (p.locked) {
+        this.note("death_at", { id, x: +p.x.toFixed(1), y: +p.y.toFixed(1), form: p.form });
+        break;
+      }
+      if (trail.length < 60) trail.push([Math.round(p.x), Math.round(p.y)]);
+      if (p.y < yLow) {
+        await this.tap(jump);
+        taps += 1;
+        used += 3;
+        continue;
+      }
+      if (Math.abs(p.x - lastX) < 1.0) stuck += 1;
+      else {
+        stuck = 0;
+        lastX = p.x;
+      }
+      if (stuck >= 4) {
+        await this.tap(jump);
+        taps += 1;
+        stuck = 0;
+      }
+      await this.frames(2);
+      used += 2;
+    }
+    await this.release(dir);
+    this.note("fly_lane", {
+      id,
+      targetX,
+      band: [yLow, yHigh],
+      from: { x: +p0.x.toFixed(1), y: +p0.y.toFixed(1) },
+      reached: { x: +p.x.toFixed(1), y: +p.y.toFixed(1), form: p.form },
+      frames: used,
+      taps,
+      dead: (await this.attempts()) > at0,
+      trail,
+    });
+    return p;
+  }
+
+  // SHIP: hold thrust (a tap only nudges vy) while staying put until the hull
+  // clears a horizontal obstacle overhead. Used to rise above the 120px-tall
+  // laser beam (300..420) before flying across, instead of racing its dark phase.
+  async thrustClimb(id, yTarget, { timeoutFrames = 400 } = {}) {
+    let p = await this.player(id);
+    const jump = `p${id}_jump`;
+    const at0 = await this.attempts();
+    let used = 0;
+    await this.press(jump);
+    while (used < timeoutFrames && p.y > yTarget) {
+      if (p.locked) {
+        this.note("death_at", { id, x: +p.x.toFixed(1), y: +p.y.toFixed(1), form: p.form });
+        break;
+      }
+      await this.frames(2);
+      used += 2;
+      p = await this.player(id);
+    }
+    await this.release(jump);
+    this.note("thrust_climb", {
+      id,
+      yTarget,
+      reached: { x: +p.x.toFixed(1), y: +p.y.toFixed(1), form: p.form },
+      frames: used,
+      dead: (await this.attempts()) > at0,
+    });
+    return p;
+  }
+
   // UFO + inverted gravity: each tap sets vy = +HOP (away from the ceiling) and
   // gravity pulls it back up, so altitude is held Flappy-Bird style by tapping
   // only when the body drifts too close to the ceiling. Used to duck the 30px
@@ -299,18 +388,19 @@ class Run {
     return p;
   }
 
-  // Ship/ufo altitude-hold flight: held jump = thrust up, released = gentle fall.
-  // Bang-bang on y keeps the body inside [yMin, yMax] so it clears pits AND the
-  // static pillars above the gates. Never writes position.
+  // Ship altitude-hold flight: jump = thrust up, action = dive down, neutral = hover.
+  // Never writes position.
   async fly(id, targetX, { yTarget = 385, yMin = 352, yMax = 418, timeoutFrames = 900, sampleEvery = 3, holdJump = true } = {}) {
     const p0 = await this.player(id);
     const dirRight = targetX >= p0.x;
     const dir = dirRight ? `p${id}_right` : `p${id}_left`;
     const jump = `p${id}_jump`;
+    const action = `p${id}_action`;
     await this.press(dir);
     let p = p0;
     let used = 0;
     let jumping = false;
+    let diving = false;
     const trail = [];
     while (used < timeoutFrames) {
       p = await this.player(id);
@@ -321,24 +411,37 @@ class Run {
         break;
       }
       if (trail.length < 60) trail.push([+p.x.toFixed(0), +p.y.toFixed(0)]);
-      // Hover controller: thrust only while below the band and not already
-      // rising fast; release while above it. vy feedback avoids the ~60px
-      // momentum overshoot a pure y thermostat causes.
       const wantThrust = holdJump && (
         p.y > yTarget + 6 && p.vy > -110
         || p.y >= yMin && p.y <= yTarget + 6 && p.vy > 60
       );
+      const wantDive = holdJump && !wantThrust && (
+        p.y < yTarget - 6 && p.vy < 110
+        || p.y <= yMax && p.y >= yTarget - 6 && p.vy < -60
+      );
       if (wantThrust && !jumping) {
+        if (diving) {
+          await this.release(action);
+          diving = false;
+        }
         await this.press(jump);
         jumping = true;
       } else if ((!wantThrust || p.y < yMin) && jumping) {
         await this.release(jump);
         jumping = false;
       }
+      if (wantDive && !diving && !jumping) {
+        await this.press(action);
+        diving = true;
+      } else if ((!wantDive || p.y > yMax) && diving) {
+        await this.release(action);
+        diving = false;
+      }
       await this.frames(sampleEvery);
       used += sampleEvery;
     }
     if (jumping) await this.release(jump);
+    if (diving) await this.release(action);
     await this.release(dir);
     this.note("fly", {
       id,
@@ -659,14 +762,23 @@ async function playLevel2(r) {
   await r.fly(1, 1180, { yTarget: 348, yMin: 330, yMax: 386, timeoutFrames: 600 });
   await r.frames(70);
   r.note("after_hop", { p1: await r.player(1), p2: await r.player(2), box_x: await boxX() });
-  // 4) P2 steps off to the right of the box, then pushes it LEFT onto the HOLD button.
+  // 4) P2 steps off to the right of the box, then gently nudges it LEFT onto the HOLD button (at ~1000).
   await r.walkRetry(2, 1215, { timeoutFrames: 300 });
-  const pushed = await r.pushLeft(2, async () => (await boxX()) <= 1020, {
-    timeoutFrames: 500,
-    boxPath: BOX,
-  });
-  await r.frames(40);
-  r.note("button_state", { is_on: await buttonOn(), box_x: await boxX() });
+  const btnPos = await r.inspect(BUTTON, ["global_position"]);
+  const btnX = btnPos?.global_position?.x ?? 1000;
+  for (let i = 0; i < 14; i += 1) {
+    if (await buttonOn()) break;
+    const bx = await boxX();
+    if (bx <= btnX + 20) break;
+    // Walk up gently until P2 touches the box, then stop and let damping settle it.
+    await r.press("p2_left");
+    await r.frames(bx - btnX > 90 ? 5 : 3);
+    await r.release("p2_left");
+    await r.frames(36);
+  }
+  await r.walkRetry(2, 1215, { timeoutFrames: 200 });
+  await r.frames(25);
+  r.note("button_state", { is_on: await buttonOn(), box_x: await boxX(), btn_x: btnX });
   await r.shot("level_02_box");
   if (!(await buttonOn())) throw new Error(`box never rested on the pressure button (box x=${(await boxX()).toFixed(1)})`);
   // 5) Ship flies through the open gate lane (y band 336..432) over the orange pit.
@@ -795,7 +907,7 @@ async function playLevel4(r) {
 
   // 5) P1 crosses the laser while dark and jumps the floor spike at 1170, landing
   //    on the UFO portal at 1460.
-  if (!(await r.waitOff(LASER))) throw new Error("laser never switched off");
+  if (!(await r.waitCycle(LASER))) throw new Error("laser never switched off");
   r.note("laser_off_p1");
   // Trigger 1100, not 1140: the jumpAt check is evaluated on an MCP read, so the
   // actual launch lands ~28px later; the spike's kill edge is 1202 - 22 = 1180.
@@ -815,13 +927,27 @@ async function playLevel4(r) {
   for (let i = 0; i < 20 && !(await doorOpen()); i += 1) await r.frames(10);
   if (!(await doorOpen())) throw new Error("ExitPlatformDoor never opened");
 
-  // 7) P2 flies the corridor: laser dark, over the floor spike (top 402) at y=350,
-  //    then down to y=390 to slip under the ceiling pillar into the door lane.
-  await r.fly(2, 1040, { yTarget: 352, yMin: 334, yMax: 378, timeoutFrames: 600 });
-  if (!(await r.waitOff(LASER))) throw new Error("laser never switched off");
-  r.note("laser_off_p2");
-  await r.fly(2, 1330, { yTarget: 350, yMin: 334, yMax: 376, timeoutFrames: 600 });
-  await r.fly(2, 1650, { yTarget: 382, yMin: 366, yMax: 394, timeoutFrames: 600 });
+  // 7) P2 takes the HIGH lane over the beam: the laser is only 120px tall
+  //    (300..420) and the ceiling slab over it ends at y=192, so a ship hovering
+  //    at ~230 passes above the beam while it is still armed - no race against the
+  //    0.8s dark window. The old timed hold crossed while dark but gravity sank
+  //    the hull into SpikeFloor (1202..1298, top 402) and the death respawned P2
+  //    at Checkpoint2's marker (1424,380).
+  await r.fly(2, 960, { yTarget: 352, yMin: 334, yMax: 378, timeoutFrames: 600 });
+  // Kill the residual right-drift before climbing: the beam's kill edge is
+  // 1138-22 = 1116, and thrusting from 1087 carried the hull into it (measured
+  // death at 1116.8 while still at y=350).
+  await r.clearInputs();
+  await r.thrustClimb(2, 226);
+  await r.fly(2, 1370, { yTarget: 226, yMin: 208, yMax: 268, timeoutFrames: 600 });
+  r.note("p2_over_laser", await r.player(2));
+  if ((await r.player(2)).locked) throw new Error("P2 died in the laser corridor");
+  if ((await r.player(2)).x < 1300) throw new Error("P2 could not cross the laser corridor");
+  // Drop back to the floor only after the beam and the floor spike are behind,
+  // then settle into the 96px door lane (336..432).
+  await r.fly(2, 1430, { yTarget: 390, yMin: 378, yMax: 404, timeoutFrames: 500 });
+  r.note("p2_floor_past_spike", await r.player(2));
+  await r.fly(2, 1650, { yTarget: 392, yMin: 384, yMax: 402, timeoutFrames: 600 });
   r.note("p2_before_door", await r.player(2));
 
   // 8) Both pass the 96px door lane (336..432) and finish on the exit gate.
@@ -935,27 +1061,17 @@ async function playLevel6(r) {
   //    loudly if the button never goes on, so a flyover cannot hide a broken push.
   const floorOn = async () => !!(await r.inspect("/root/LevelRoot/Mechanisms/ButtonFloor", ["is_on"])).is_on;
   const boxStart = +(await boxX()).toFixed(1);
-  // (P2 does not walk up to the crate first: the shove below starts while walking.)
-  // Continuous push, stopped by the button's own signal: the crate is shoved
-  // along at the player's speed (~7px/frame), so any fixed-duration push either
-  // stops short or slides it past the HOLD plate (864..936) and silently drops
-  // the bridge again. Polling is_on costs ~20px of travel per RPC, which lands
-  // the crate inside the plate.
-  // Push in short taps: a sustained shove carries the crate up to the player's
-  // ~420px/s and it coasts ~150px past the release point, straight off the HOLD
-  // plate (864..936). A 4-frame tap adds ~12px with an almost negligible coast.
-  // One continuous shove from the walk-in: stopping and re-pressing the crate is
-  // what used to leave it stuck (the shove is contact-driven), so P2 holds right
-  // from the start. At full shove speed the crate coasts ~150px after release, so
-  // the key is released around 745 to let it settle on the 864..936 plate.
   // Closed loop: the coast after a release varies from ~10px to ~170px with the
   // speed the shove built up, so a fixed push length cannot land on the 864..936
-  // plate. P2 shoves in short bursts and, if the crate runs past the plate, hops
-  // over it (a 40px crate is well under the jump) and shoves it back from the
-  // right - the push is symmetric, so this is ordinary play, not a teleport.
+  // plate. P2 shoves in short bursts (a sustained shove carries the crate at the
+  // player's ~420px/s and it coasts off the HOLD plate) and, if the crate runs
+  // past the plate, hops over it (a 40px crate is well under the jump) and shoves
+  // it back from the right - the push is symmetric, so this is ordinary play, not
+  // a teleport.
   const taps = [];
   let side = "left"; // which side of the crate P2 is standing on
-  for (let i = 0; i < 30; i += 1) {
+  let prevX = boxStart;
+  for (let i = 0; i < 40; i += 1) {
     const x = +(await boxX()).toFixed(1);
     taps.push([x, side]);
     if (x >= 866 && x <= 934) break;
@@ -963,13 +1079,22 @@ async function playLevel6(r) {
     if (side !== need) {
       await r.jumpTo(2, need === "right" ? Math.min(x + 95, 1320) : Math.max(x - 95, 200), { settleFrames: 55 });
       side = need;
+      prevX = x;
       continue;
     }
+    // State-driven shove: a jammed crate (measured stall at x=748.1, where the
+    // ground spike at 768 catches its front edge) only moves under a long hard
+    // shove, while a crate already rolling must merely be nudged - a sustained
+    // shove carries it at the player's 420px/s and it coasts 150px+ off the plate.
+    const jammed = Math.abs(x - prevX) < 1.5;
+    const shove = jammed ? 22 : x >= 820 ? 6 : 12;
+    const settle = jammed ? 2 : x >= 820 ? 22 : 8;
     const key = need === "right" ? "p2_left" : "p2_right";
     await r.press(key);
-    await r.frames(8);
+    await r.frames(shove);
     await r.release(key);
-    await r.frames(25);
+    await r.frames(settle);
+    prevX = x;
   }
   await r.frames(50);
   // Step P2 clear of the plate so only the crate can be holding the HOLD button
@@ -997,8 +1122,9 @@ async function playLevel6(r) {
   r.note("laser_off_p1");
   // Fly the 152..240 lane (bridge raised) only until past the ceiling spike at
   // 960..1056; climbing to the ceiling before that runs into it (measured death at
-  // x=939, y=118). Then let the UFO float up and press right onto the top button.
-  await r.hopHold(1, 1115, { yNear: 182, yFar: 206, timeoutFrames: 900 });
+  // x=939, y=118). The centre is held in 178..214 by closed-loop taps - a
+  // fixed-duration hop stalled at x=687 and then drifted into the spike.
+  await r.flyLane(1, 1115, { yLow: 178, yHigh: 214, timeoutFrames: 1200 });
   await r.frames(70);
   r.note("p1_ceiling_again", await r.player(1));
 
@@ -1008,20 +1134,30 @@ async function playLevel6(r) {
   await r.walkRetry(2, 1210, { timeoutFrames: 900 });
   await r.frames(20);
   r.note("sync_standby", { p1: await r.player(1), p2: await r.player(2) });
-  // SIMULTANEOUS buttons at 1250 (plate ~1214..1286): walk both onto them together,
-  // and retry once - a single pass can miss the 0.5s pair window.
+  // SIMULTANEOUS buttons at 1250 (plate ~1214..1286). P1 walks the ceiling onto the
+  // top one; the bottom one is a raised pad whose side face stops a walking P2 at
+  // x~1205, so P2 hops onto it as P1 arrives. The pair window is 0.5s, so the same
+  // co-timed press is repeated instead of widening anything.
   let g = { top: false, bottom: false };
-  for (let attempt = 0; attempt < 2 && !(g.top && g.bottom); attempt += 1) {
+  for (let attempt = 0; attempt < 4 && !(g.top && g.bottom); attempt += 1) {
     await r.press("p1_right");
+    await r.tap("p2_jump");
     await r.press("p2_right");
-    await r.frames(30);
-    await r.release("p1_right");
+    await r.frames(26);
     await r.release("p2_right");
-    await r.frames(40);
+    await r.release("p1_right");
+    await r.frames(35);
     g = await gates();
+    r.note("sync_attempt", { attempt, gates: g, p1: await r.player(1), p2: await r.player(2) });
     if (!(g.top && g.bottom)) {
-      await r.walk(1, 1230, { tol: 8, timeoutFrames: 300 });
-      await r.walk(2, 1230, { tol: 8, timeoutFrames: 300 });
+      // Re-arm both off their plates without a jump (a jump while inverted drops
+      // the UFO form and P1 falls off the ceiling lane).
+      await r.press("p1_left");
+      await r.press("p2_left");
+      await r.frames(10);
+      await r.release("p1_left");
+      await r.release("p2_left");
+      await r.frames(25);
     }
   }
   r.note("sync_result", g);

@@ -98,22 +98,39 @@ trần khi mở. Hồi quy: `tests/test_phase7_levels.gd::test_gate_is_not_walle
 ## Kết quả chơi live (input thật, không teleport, không set vị trí)
 
 `node tools/mcp/play_runner.mjs --level N` → `tools/mcp/runs/level_0N.json`
-(`gateDone`, `attempts`, `errors`, `steps[]` có `walk`/`jump_to`/`fly`/`hop_hold`/`death_at`).
+(`gateDone`, `attempts`, `errors`, `steps[]` có `walk`/`jump_to`/`fly`/`fly_lane`/`thrust_climb`/`death_at`).
 
 | Màn | Kết quả | deaths | errors | Bằng chứng |
 |---|---|---|---|---|
 | 1 | PASSED | 5 | 0 | `runs/level_01.json` |
-| 2 | PASSED | 0 | 0 | `runs/level_02.json` |
+| 2 | PASSED | 0 | 0 | `runs/level_02.json` (gateDone, p1=2192 p2=2193) |
 | 3 | PASSED | 0 | 0 | `runs/level_03.json` |
 | 4 | PASSED | 0 | 0 | `runs/level_04.json` |
 | 5 | PASSED | 2 | 0 | `runs/level_05.json` (gateDone, p1=2228 p2=2202) |
 | 6 | PASSED | 0 | 0 | `runs/level_06.json` (gateDone, p1=2198 p2=2167) |
 
-L3 chơi lại sau khi sửa physics: PASSED (attempts=0, errors=0) — `runs/level_03.json`.
-L4: `runs/level_04.json` là bản PASSED của commit 258fa0b; hai lần chơi lại trong lượt
-này fail vì timing của harness (lần 1: P2 chết ở laser 1179 rồi cascade hồi sinh 115
-lần; lần 2: P1 kẹt ở x=876 không tới được cổng UFO) — không phải hồi quy code, vì các
-file của màn 4 không đổi và màn 4 không dùng float pair/coop box.
+L3/L5/L6 chơi lại trên code hiện tại: cả ba PASSED (gateDone=true, errors=0) —
+`runs/level_03.json`, `runs/level_05.json`, `runs/level_06.json`. L5 có 2 death ở bước
+`walk p2 → 1000` (P2 rơi khỏi gờ 829.9), hồi sinh ở Checkpoint1 và route vẫn hoàn tất;
+đây là 2 death đã giải thích, không phải softlock.
+L4 (harness, cùng code game): PASSED attempts=0 errors=0. Hai lỗi timing cũ đã xử lý:
+P1 chết khi poll đường bay vào tia (1150, cao 300..420) nên chuyển sang giữ phím liên
+tục trong cửa sổ tối mới (`waitCycle`); P2 chết vì cú giữ phím 14 frame để trọng lực
+kéo tụt vào `SpikeFloor` (1202..1298, đỉnh 402) rồi hồi sinh ở marker
+`Checkpoint2/SpawnP2` (1424,380). Sửa: SHIP leo thẳng đứng bằng `thrustClimb` (giữ
+Jump) từ x≈1012 lên y=214, rồi bay **phía trên** tia laser (đỉnh 300, trần 192) —
+không còn đua với cửa sổ 0.8s — hạ xuống sàn sau khi đã qua tia và bãi gai.
+
+L2 (harness, cùng code game): PASSED attempts=0 errors=0, p1=2192 p2=2193. P2 từng
+kẹt ở x≈1274 — đó chính là **mặt trái của `DoorPlatform` đang đóng**
+(1344 − 96/2 − 44/2), không phải tường/địa hình. Nguyên nhân đo bằng probe live dùng
+lại bước đẩy cũ: cú đẩy thô đẩy hộp 1120 → 991 (quán tính còn 0 lực) rồi trôi tiếp
+tới **793**, vượt hẳn qua bàn nút 964..1036; `is_on` lúc kiểm tra chỉ đúng vì **P2**
+(x≈1056) còn chạm mép bàn nút ~2px. Khi P2 rời đi về phía cửa, nút HOLD nhả, cửa đóng
+và P2 đứng chết ở 1274 (probe: `is_on=false`, `door=false`, `box=792.96`). Sửa: đẩy
+từng nhịp 3–5 frame, nhả và chờ 36 frame cho hộp tắt quán tính, dừng ngay khi `is_on`
+bật, tách P2 ra 1215 rồi kiểm tra lại `is_on` — hộp 1050.79, `button_after_p2` vẫn
+true sau khi P2 qua 1744.
 
 ## Lỗi gameplay tìm được khi chơi thật
 
@@ -171,6 +188,6 @@ file của màn 4 không đổi và màn 4 không dùng float pair/coop box.
     8x36px ngay trước mặt (mask layer hộp) để vẫn đánh thức + đẩy hộp khi đang giữ hướng.
 
 Bằng chứng live (`tools/mcp/runs/level_06.json`, step `floor_button`):
-hộp **680 → 901.1**, `is_on = true`, P2 đứng ở 794-823 (ngoài bàn nút 864..936), tức
+hộp **680 → 909.8**, `is_on = true`, P2 đứng ở 810.6 (ngoài bàn nút), tức
 chỉ có hộp giữ nút sàn. Nút là HOLD nên trước đó không thể "ăn may": nếu hộp trượt khỏi
 864..936 thì `is_on` sai ngay và run fail.

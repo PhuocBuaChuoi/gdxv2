@@ -276,13 +276,15 @@ func rebuild() -> void:
 			var l := Label.new()
 			l.text = LocalePack.tr_key("ed_prop_sign_text")
 			add_child(l)
-			var te := LineEdit.new()
+			var te := TextEdit.new()
 			var initial_txt := str(props.get("text", "P1 & P2 CO-OP!"))
 			te.text = initial_txt
+			te.custom_minimum_size = Vector2(0, 84)
+			te.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 			te.set_meta("committed_text", initial_txt)
-			te.text_changed.connect(func(nt: String) -> void:
+			te.text_changed.connect(func() -> void:
 				if _building: return
-				props["text"] = nt
+				props["text"] = te.text
 				_canvas.rebuild_all()
 				property_changed.emit(false)
 			)
@@ -293,7 +295,6 @@ func rebuild() -> void:
 					te.set_meta("committed_text", te.text)
 					props["text"] = te.text
 					property_changed.emit(true)
-			te.text_submitted.connect(func(_nt: String) -> void: commit_fn.call())
 			te.focus_exited.connect(commit_fn)
 			add_child(te)
 

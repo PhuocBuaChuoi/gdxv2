@@ -3,14 +3,17 @@ extends PlayerFormState
 
 
 ## T4.04 — Ship State (Dạng Tàu).
-## Physics: Giữ W/Up để bay lên, thả rơi nhẹ, tự động xoay mũi tàu theo vận tốc dọc.
+## Physics: Giữ W/Up để bay lên, S/Down để hạ độ cao (hoặc kéo Tether khi ở trên CoopBox),
+## thả phím sẽ giữ nguyên độ cao (hover, không tự động chìm xuống).
 ## Co-op: Bệ đỡ lưng ngang ổn định cho đồng đội đứng + Tether beam kéo (T4.05).
 
 
 const THRUST_ACCEL: float = 1200.0
+const DESCEND_ACCEL: float = 1200.0
+const HOVER_DAMP: float = 1800.0
 const MAX_RISE_SPEED: float = 350.0
-const GRAVITY_FACTOR: float = 0.55
-const MAX_FALL_SPEED: float = 280.0
+const GRAVITY_FACTOR: float = 0.0
+const MAX_FALL_SPEED: float = 320.0
 const TILT_MAX: float = PI / 4.0
 const TILT_SENSITIVITY: float = 0.0012
 ## T4.05: tốc độ nâng mục tiêu của tether (px/s). KHÔNG nhân delta — bản cũ dùng
@@ -49,12 +52,14 @@ func physics_update(delta: float) -> void:
 	if player.is_jump_pressed():
 		# Bay theo hướng "lên" của trọng lực hiện tại (đảo trọng lực vẫn đúng chiều).
 		player.velocity.y -= THRUST_ACCEL * gd * delta
+	elif player.is_action_pressed() and not _tether_has_rigid_target():
+		# Chủ động hạ độ cao khi giữ S / Down (trừ khi đang hover ngay trên CoopBox để kéo Tether).
+		player.velocity.y += DESCEND_ACCEL * gd * delta
 	else:
-		# Rơi theo trọng lực nhẹ (55% gravity cơ bản)
-		player.velocity.y += player.BASE_GRAVITY * GRAVITY_FACTOR * gd * delta
+		# Hover trung tính: không áp dụng trọng lực tự động chìm xuống khi thả phím.
+		player.velocity.y = move_toward(player.velocity.y, 0.0, HOVER_DAMP * delta)
 
-	# Giới hạn theo TRỤC TRỌNG LỰC (dương = rơi, âm = bay lên). Clamp đối xứng cũ
-	# làm MAX_RISE_SPEED thành dead code và sai hẳn khi trọng lực bị đảo.
+	# Giới hạn theo TRỤC TRỌNG LỰC (dương = hạ xuống theo trọng lực, âm = bay lên).
 	var along_gravity: float = clampf(player.velocity.y * gd, -MAX_RISE_SPEED, MAX_FALL_SPEED)
 	player.velocity.y = along_gravity * gd
 
@@ -145,6 +150,16 @@ func _update_tether(delta: float) -> void:
 		return
 	for body in tether.get_overlapping_bodies():
 		apply_tether_force(body as Node2D, delta)
+
+func _tether_has_rigid_target() -> bool:
+	var tether := player.get_node_or_null("TetherBeam") as Area2D
+	if tether == null or not tether.monitoring:
+		return false
+	for body in tether.get_overlapping_bodies():
+		if body is RigidBody2D:
+			return true
+	return false
+
 
 func apply_tether_force(body: Node2D, delta: float) -> void:
 	if body == null or body == player:
