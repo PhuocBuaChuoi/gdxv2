@@ -292,13 +292,16 @@ func test_level_background_select() -> void:
 	assert_eq(str(lvl.get("background")), "FOREST", "mac dinh nen rung (hanh vi cu)")
 	var spr_before: Sprite2D = lvl.get_node_or_null("StageBackground/FarLayer/Sprite2D") as Sprite2D
 	assert_true(spr_before != null, "background sprite ton tai ban dau")
+	var sky_before := Color.BLACK
 	if spr_before != null:
-		assert_near(float(spr_before.texture.get_width()), 2398.0, 1.0, "nen mac dinh la forest (tileable 2x)")
+		assert_near(float(spr_before.texture.get_width()), 1920.0, 1.0, "nen mac dinh la cyber forest (tileable 2x)")
+		sky_before = spr_before.texture.get_image().get_pixel(10, 10)
 	lvl.set("background", "BRIGHT")
 	var spr_after: Sprite2D = lvl.get_node_or_null("StageBackground/FarLayer/Sprite2D") as Sprite2D
 	assert_true(spr_after != null, "background sprite van ton sau khi doi")
 	if spr_after != null:
-		assert_near(float(spr_after.texture.get_width()), 1470.0, 1.0, "doi nen sang theo cau hinh man (tileable 2x)")
+		assert_near(float(spr_after.texture.get_width()), 1920.0, 1.0, "doi nen cyber sky theo cau hinh man (tileable 2x)")
+		assert_true(spr_after.texture.get_image().get_pixel(10, 10) != sky_before, "doi background thuc su thay anh nen moi")
 	host_root.remove_child(lvl)
 	lvl.free()
 

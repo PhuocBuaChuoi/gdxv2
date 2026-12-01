@@ -5,6 +5,8 @@ extends Parallax2D
 ## Ảnh: resources/potential_assets.gd (BACKGROUND_FOREST/BACKGROUND_BRIGHT).
 
 const Catalog = preload("res://resources/potential_assets.gd")
+const BG_FOREST_TEX := "res://assets/sprites/bg_cyber_forest.png"
+const BG_BRIGHT_TEX := "res://assets/sprites/bg_cyber_sky.png"
 
 @export_enum("FOREST", "BRIGHT") var background: String = "FOREST":
 	set(value):
@@ -42,25 +44,29 @@ func _process(delta: float) -> void:
 func apply_background() -> void:
 	var tex: Texture2D = custom_texture
 	if tex == null:
-		var path: String = Catalog.BACKGROUND_FOREST if background == "FOREST" else Catalog.BACKGROUND_BRIGHT
-		tex = load(path) as Texture2D
+		var path: String = BG_FOREST_TEX if background == "FOREST" else BG_BRIGHT_TEX
+		if ResourceLoader.exists(path):
+			tex = load(path) as Texture2D
+		if tex == null:
+			var fallback: String = Catalog.BACKGROUND_FOREST if background == "FOREST" else Catalog.BACKGROUND_BRIGHT
+			tex = load(fallback) as Texture2D
 	if tex == null or tex.get_width() <= 0:
 		return
 	var tile_tex := _tileable_texture(tex)
 	_sprite.texture = tile_tex
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if custom_texture != null else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var vw: float = float(ProjectSettings.get_setting("display/window/size/viewport_width", 1920))
 	var vh: float = float(ProjectSettings.get_setting("display/window/size/viewport_height", 1080))
-	# Phu cuc lon cho moi man: neu la AI pixel art 16:9 thi scale 1.25x cho sac net va can doi
-	var mult: float = 1.25 if custom_texture != null else 1.8
+	var in_ui_menu := get_parent() is Control
+	var mult: float = 1.0 if in_ui_menu else 1.55
 	var s: float = maxf(vw / tex.get_width(), vh / tex.get_height()) * mult
 	_sprite.scale = Vector2(s, s)
-	_sprite.position = Vector2(0.0, 280.0 if custom_texture != null else 360.0)
+	var center_y: float = vh * 0.5 if in_ui_menu else 340.0
 	_sprite.modulate = Color(dim, dim, dim)
 	# Texture đã ghép [ảnh gốc | ảnh lật] nên hai mép nối luôn khớp pixel.
 	# Parallax2D tự lặp texture của con theo repeat_size (docs 4.7).
 	var span: float = tile_tex.get_width() * s
-	_sprite.position = Vector2(span * 0.5, _sprite.position.y)
+	_sprite.position = Vector2(span * 0.5, center_y)
 	scroll_scale = Vector2(0.12, 0.04)
 	repeat_size = Vector2(span, 0.0)
 	repeat_times = 16

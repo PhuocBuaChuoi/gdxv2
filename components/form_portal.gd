@@ -18,10 +18,10 @@ extends Area2D
 var _pulse: float = 0.0
 
 const FORM_COLORS := {
-	"CUBE": Color(0.25, 0.9, 1, 0.9),
-	"SHIP": Color(0.3, 0.8, 1, 0.9),
-	"UFO": Color(0.95, 0.3, 0.85, 0.9),
-	"DASH": Color(1, 0.35, 0.2, 0.9),
+	"CUBE": Color(0.18, 0.95, 0.72, 0.9),
+	"SHIP": Color(1.0, 0.26, 0.84, 0.9),
+	"UFO": Color(0.92, 0.34, 1.0, 0.9),
+	"DASH": Color(1.0, 0.38, 0.15, 0.9),
 }
 
 const PORTAL_TEXTURES := {
