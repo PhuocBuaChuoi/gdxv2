@@ -40,9 +40,14 @@ class Run {
     this.marks = [];
     // --shots N: grab a frame every N game frames so a human can watch the
     // scripted run while it plays (files land in .tmp/mcp/runs/live_<lvl>_NN.png).
+    // Shots are only taken while no key is held: a capture costs ~0.4s of wall
+    // time in which the game keeps simulating, so shooting mid-press lengthens
+    // that press and pushes physics-sensitive steps (L2 crate) straight past
+    // their target (measured: box ended at x=780.6 instead of 1050.8).
     this.shotEvery = 0;
     this.shotClock = 0;
     this.shotIndex = 0;
+    this.held = new Set();
   }
 
   async call(name, args = {}, timeoutMs = 25000) {
@@ -64,20 +69,27 @@ class Run {
     await this.call("wait_for", { condition: { frames: n } });
     if (this.shotEvery > 0) {
       this.shotClock += n;
-      if (this.shotClock >= this.shotEvery) {
-        this.shotClock = 0;
-        await this.shot(`live_${this.level}_${String(this.shotIndex).padStart(2, "0")}`);
-        this.shotIndex += 1;
-      }
+      await this.maybeShot();
     }
   }
 
+  // Defer a due capture until the keyboard is idle, then take it.
+  async maybeShot() {
+    if (this.shotEvery <= 0 || this.held.size > 0 || this.shotClock < this.shotEvery) return;
+    this.shotClock = 0;
+    await this.shot(`live_${this.level}_${String(this.shotIndex).padStart(2, "0")}`);
+    this.shotIndex += 1;
+  }
+
   async press(action) {
+    this.held.add(action);
     await this.call("simulate_action", { action, options: { mode: "press" } });
   }
 
   async release(action) {
+    this.held.delete(action);
     await this.call("simulate_action", { action, options: { mode: "release" } });
+    await this.maybeShot();
   }
 
   // A "tap" must last at least one physics tick, otherwise Input polling can

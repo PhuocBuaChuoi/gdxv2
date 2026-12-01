@@ -81,6 +81,16 @@ func test_hud_wiring() -> void:
 	var time_l: Label = lvl.get_node_or_null("LevelHUD/HUD/TopRight/TimeLabel") as Label
 	assert_true(attempt != null and forms != null and time_l != null, "T8.03 du 3 nhan HUD")
 	assert_eq(attempt.text, "Attempt 0", "T8.03 HUD dong bo attempt ban dau")
+	# Khung the (StyleBoxTexture) ve vien 36px tinh tu mep panel: chu phai nam trong
+	# phan nen toi, neu khong glyph cuoi bi vien de len (loi thay tren frame live man 2).
+	var hud_r: Rect2 = hud.get_global_rect()
+	var panel_l: Control = hud.get_node("PanelLeft") as Control
+	var panel_r: Control = hud.get_node("PanelRight") as Control
+	var left_inset: float = (hud.get_node("TopLeft") as Control).get_global_rect().position.x - panel_l.get_global_rect().position.x
+	var right_inset: float = panel_r.get_global_rect().end.x - forms.get_global_rect().end.x
+	assert_true(left_inset >= 40.0, "T8.03 cot chu trai khong de len vien the (inset " + str(left_inset) + ")")
+	assert_true(right_inset >= 40.0, "T8.03 cot chu phai khong de len vien the (inset " + str(right_inset) + ")")
+	assert_true(forms.get_global_rect().end.x <= hud_r.end.x, "T8.03 nhan form nam trong HUD")
 	assert_true(not (lvl.get_node("LevelHUD/AttemptLabel") as Label).visible, "T8.03 label legacy an de tranh chong HUD")
 	Events.player_form_changed.emit(1, &"SHIP")
 	assert_eq(forms.text, "P1: SHIP   P2: CUBE", "T8.03 doi dang P1 qua Events")

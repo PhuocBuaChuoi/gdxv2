@@ -67,6 +67,11 @@ node tools/mcp/play_runner.mjs --all --shots 90
 
 - Frame live: `.tmp/mcp/runs/live_<màn>_NN.png` — file được ghi dần **trong lúc run
   đang chạy**, mở bằng trình xem ảnh bất kỳ là thấy màn hình real-time.
+- Ảnh chỉ được chụp khi **không phím nào đang giữ**: một lần chụp tốn ~0.4 s thời
+  gian thực mà game vẫn mô phỏng, nên chụp giữa lúc giữ phím sẽ kéo dài cú nhấn.
+  Đo thật: bản đầu chụp giữa lúc đẩy hộp màn 2 làm hộp trôi quá nút (`x=780.6`,
+  `LEVEL 2: ERROR`); sau khi hoãn ảnh tới lúc nhả phím, cùng lệnh cho
+  `is_on=true`, hộp `x=1035.97`/`1050.79`, `passed=true`, 11 frame live.
 - Ảnh mốc: `level_0N_box.png` (giữa màn) và `level_0N_end.png` (kết thúc).
 - Bằng chứng: `tools/mcp/runs/level_0N.json` (`passed`, `gateDone`, `attempts`,
   `errors`, `seconds`, `steps[]`).

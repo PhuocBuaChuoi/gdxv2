@@ -48,9 +48,9 @@ theme_override_styles/panel = SubResource("StyleBoxTexture_card_left")
 
 [node name="TopLeft" type="VBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 48.0
+offset_left = 60.0
 offset_top = 24.0
-offset_right = 240.0
+offset_right = 228.0
 offset_bottom = 96.0
 mouse_filter = 2
 theme_override_constants/separation = 3
@@ -97,9 +97,9 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -342.0
+offset_left = -330.0
 offset_top = 24.0
-offset_right = -48.0
+offset_right = -60.0
 offset_bottom = 96.0
 grow_horizontal = 0
 mouse_filter = 2
