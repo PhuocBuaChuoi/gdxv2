@@ -247,6 +247,14 @@ func rebuild() -> void:
 				_canvas.rebuild_all()
 				property_changed.emit(true)
 			)
+			_add_spin_row(LocalePack.tr_key("ed_prop_spring"), 2.0, 60.0, 1.0, float(props.get("spring_strength", 18.0)), func(v: float) -> void:
+				props["spring_strength"] = v
+				property_changed.emit(true)
+			)
+			_add_spin_row(LocalePack.tr_key("ed_prop_damping"), 0.5, 25.0, 0.5, float(props.get("damping", 7.0)), func(v: float) -> void:
+				props["damping"] = v
+				property_changed.emit(true)
+			)
 		"RestorePoint":
 			_add_spin_row(LocalePack.tr_key("ed_prop_checkpoint_order"), 0.0, 20.0, 1.0, float(props.get("checkpoint_order", 1)), func(v: float) -> void:
 				props["checkpoint_order"] = int(v)
@@ -297,10 +305,25 @@ func rebuild() -> void:
 					property_changed.emit(true)
 			te.focus_exited.connect(commit_fn)
 			add_child(te)
+			_add_spin_row(LocalePack.tr_key("ed_prop_font_size"), 10.0, 36.0, 1.0, float(props.get("font_size", 16)), func(v: float) -> void:
+				props["font_size"] = int(v)
+				_canvas.rebuild_all()
+				property_changed.emit(true)
+			)
+
+	if obj_type in ["PressureButton", "JumpPad", "LaserHazard", "FormPortal", "GravityPortal", "DecoProp"]:
+		var rot_vals := [0, 90, 180, 270]
+		var cur_rot := posmod(int(roundf(float(props.get("rotation_deg", 0.0)))), 360)
+		var r_idx := maxi(0, rot_vals.find(cur_rot))
+		_add_enum_row(LocalePack.tr_key("ed_prop_rotation"), ["0°", "90°", "180°", "270°"], r_idx, func(v: int) -> void:
+			props["rotation_deg"] = rot_vals[v]
+			_canvas.rebuild_all()
+			property_changed.emit(true)
+		)
 
 	var sep := HSeparator.new()
 	add_child(sep)
-	if obj_type == "SpikeHazard" or obj_type == "DecoProp":
+	if obj_type in ["SpikeHazard", "DecoProp", "PressureButton", "JumpPad", "LaserHazard", "FormPortal", "GravityPortal"]:
 		var rbtn := Button.new()
 		rbtn.text = LocalePack.tr_key("ed_insp_rotate")
 		rbtn.pressed.connect(func() -> void: request_rotate.emit())

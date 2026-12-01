@@ -1,31 +1,39 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="1"]
 [ext_resource type="Theme" path="res://resources/cyber_theme.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_btn_primary.png" id="3_pri"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_btn_primary_hover.png" id="4_pri_h"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pri"]
-texture = ExtResource("3_pri")
-texture_margin_left = 40.0
-texture_margin_top = 18.0
-texture_margin_right = 40.0
-texture_margin_bottom = 18.0
-content_margin_left = 30.0
-content_margin_top = 12.0
-content_margin_right = 30.0
-content_margin_bottom = 12.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pri"]
+bg_color = Color(0.08, 0.25, 0.36, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.24, 0.94, 1, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pri_h"]
-texture = ExtResource("4_pri_h")
-texture_margin_left = 40.0
-texture_margin_top = 18.0
-texture_margin_right = 40.0
-texture_margin_bottom = 18.0
-content_margin_left = 30.0
-content_margin_top = 12.0
-content_margin_right = 30.0
-content_margin_bottom = 12.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pri_h"]
+bg_color = Color(0.12, 0.34, 0.48, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.5, 0.98, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
 
 [node name="PauseMenu" type="Control"]
 process_mode = 3
@@ -94,9 +102,9 @@ color = Color(0.22, 0.85, 1, 0.45)
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-theme_override_styles/normal = SubResource("StyleBoxTexture_pri")
-theme_override_styles/hover = SubResource("StyleBoxTexture_pri_h")
-theme_override_styles/focus = SubResource("StyleBoxTexture_pri_h")
+theme_override_styles/normal = SubResource("StyleBoxFlat_pri")
+theme_override_styles/hover = SubResource("StyleBoxFlat_pri_h")
+theme_override_styles/focus = SubResource("StyleBoxFlat_pri_h")
 text = "Tiếp Tục"
 
 [node name="CheckpointBtn" type="Button" parent="MenuBox"]

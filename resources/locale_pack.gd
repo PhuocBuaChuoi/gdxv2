@@ -1,14 +1,24 @@
 class_name LocalePack
 extends RefCounted
 
-## Language Pack loader & switcher ("vi" / "en") persisted in user://save_data.cfg.
+## Language Pack loader & switcher ("vi" / "en" / "ja" / "zh" / "fr") persisted in user://save_data.cfg.
 
 const SAVE_PATH := "user://save_data.cfg"
 const DEFAULT_LOCALE := "vi"
-const SUPPORTED := ["vi", "en"]
+const SUPPORTED := ["vi", "en", "ja", "zh", "fr"]
 const PACK_PATHS := {
 	"vi": "res://resources/lang/vi.json",
 	"en": "res://resources/lang/en.json",
+	"ja": "res://resources/lang/ja.json",
+	"zh": "res://resources/lang/zh.json",
+	"fr": "res://resources/lang/fr.json",
+}
+const FLAG_PATHS := {
+	"vi": "res://assets/sprites/ui/lang_vi.png",
+	"en": "res://assets/sprites/ui/lang_en.png",
+	"ja": "res://assets/sprites/ui/lang_ja.png",
+	"zh": "res://assets/sprites/ui/lang_zh.png",
+	"fr": "res://assets/sprites/ui/lang_fr.png",
 }
 
 static var _loaded: bool = false
@@ -47,6 +57,19 @@ static func unsubscribe(cb: Callable) -> void:
 static func get_locale() -> String:
 	_ensure_loaded()
 	return _locale
+
+
+static func pack_keys(code: String) -> Array:
+	_ensure_loaded()
+	var pack := _cache.get(code, {}) as Dictionary
+	return pack.keys()
+
+
+static func get_flag_texture(code: String) -> Texture2D:
+	var path := str(FLAG_PATHS.get(code, ""))
+	if path != "" and ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return null
 
 
 static func set_locale(code: String, persist: bool = true) -> void:

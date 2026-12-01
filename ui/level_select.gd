@@ -23,7 +23,7 @@ func _ready() -> void:
 		manager = get_node_or_null("/root/LevelManager")
 	var audio: Node = get_node_or_null("/root/AudioManager")
 	if audio != null:
-		audio.call("play_music")
+		audio.call("play_music", "menu")
 	LocalePack.subscribe(Callable(self, "_on_locale_changed"))
 	rebuild()
 

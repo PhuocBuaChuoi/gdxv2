@@ -53,6 +53,12 @@ func _ready() -> void:
 	_setup_background_grid()
 	_setup_bounds()
 	_position_players()
+	var mgr := get_node_or_null("/root/LevelManager")
+	if mgr != null and mgr.has_method("get_equipped_skin"):
+		if player_one != null and player_one.has_method("set_skin"):
+			player_one.set_skin(str(mgr.call("get_equipped_skin", 1)))
+		if player_two != null and player_two.has_method("set_skin"):
+			player_two.set_skin(str(mgr.call("get_equipped_skin", 2)))
 	player_one.switch_form(start_form_p1)
 	player_two.switch_form(start_form_p2)
 	respawn_coordinator.register_players(player_one, player_two)
@@ -70,7 +76,7 @@ func _ready() -> void:
 	# T8.06: nhạc nền chạy xuyên suốt menu -> chọn màn -> gameplay (play_music idempotent).
 	var audio: Node = get_node_or_null("/root/AudioManager")
 	if audio != null:
-		audio.call("play_music")
+		audio.call("play_music", "game")
 	if not Events.level_completed.is_connected(_on_level_completed):
 		Events.level_completed.connect(_on_level_completed)
 	_apply_background()

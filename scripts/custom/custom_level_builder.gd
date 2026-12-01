@@ -144,7 +144,7 @@ static func build_scene(data: Dictionary, level_index: int = 0, source_path: Str
 			lbl.text = _safe_str(props.get("text", "P1 & P2 CO-OP!"), "P1 & P2 CO-OP!")
 			lbl.z_index = 1
 			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			lbl.add_theme_font_size_override("font_size", 16)
+			lbl.add_theme_font_size_override("font_size", clampi(_safe_int(props.get("font_size", 16), 16), 10, 48))
 			lbl.add_theme_color_override("font_color", Color(0.35, 0.93, 1.0, 0.9))
 			lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
 			lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -227,25 +227,30 @@ static func apply_object_props(node: Node2D, obj_type: String, props: Dictionary
 			node.set("period", _safe_float(props.get("period", 2.0), 2.0))
 			node.set("duty", _safe_float(props.get("duty", 0.5), 0.5))
 			node.set("start_on", _safe_bool(props.get("start_on", true), true))
+			node.rotation_degrees = _safe_float(props.get("rotation_deg", 0.0), 0.0)
 		"FormPortal":
 			var tf := _safe_str(props.get("target_form", "CUBE"), "CUBE").strip_edges().to_upper()
 			node.set("target_form", tf if tf in ["CUBE", "SHIP", "UFO", "DASH"] else "CUBE")
 			var fp_ap := _safe_str(props.get("allowed_player", "BOTH"), "BOTH").strip_edges().to_upper()
 			node.set("allowed_player", fp_ap if fp_ap in ["BOTH", "P1_ONLY", "P2_ONLY"] else "BOTH")
+			node.rotation_degrees = _safe_float(props.get("rotation_deg", 0.0), 0.0)
 		"GravityPortal":
 			var gp_ap := _safe_str(props.get("allowed_player", "BOTH"), "BOTH").strip_edges().to_upper()
 			node.set("allowed_player", gp_ap if gp_ap in ["BOTH", "P1_ONLY", "P2_ONLY"] else "BOTH")
 			node.set("direction_mode", _safe_int(props.get("direction_mode", 1), 1))
 			node.set("target_direction", _safe_int(props.get("target_direction", -1), -1))
 			node.set("one_shot", _safe_bool(props.get("one_shot", false), false))
+			node.rotation_degrees = _safe_float(props.get("rotation_deg", 0.0), 0.0)
 		"JumpPad":
 			node.set("pad_type", _safe_int(props.get("pad_type", 0), 0))
+			node.rotation_degrees = _safe_float(props.get("rotation_deg", 0.0), 0.0)
 		"JumpOrb":
 			node.set("orb_type", _safe_int(props.get("orb_type", 0), 0))
 		"PressureButton":
 			node.set("mode", _safe_int(props.get("mode", 0), 0))
 			node.set("activator", _safe_int(props.get("activator", 0), 0))
 			node.set("pair_window", _safe_float(props.get("pair_window", 0.5), 0.5))
+			node.rotation_degrees = _safe_float(props.get("rotation_deg", 0.0), 0.0)
 		"MechanizedPlatform":
 			node.set("move_offset", _read_vec2(props.get("move_offset", null), Vector2(0.0, -96.0)))
 			node.set("speed", _safe_float(props.get("speed", 140.0), 140.0))
@@ -270,3 +275,4 @@ static func apply_object_props(node: Node2D, obj_type: String, props: Dictionary
 		"DecoProp":
 			node.set("prop_type", _safe_int(props.get("prop_type", 0), 0))
 			node.set("flip_h", _safe_bool(props.get("flip_h", false), false))
+			node.rotation_degrees = _safe_float(props.get("rotation_deg", 0.0), 0.0)

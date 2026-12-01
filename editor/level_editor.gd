@@ -18,6 +18,7 @@ var _dim_committed: float = 0.55
 
 @onready var _name_edit: LineEdit = $RootVBox/TopBar/TopRow/NameEdit
 @onready var _size_opt: OptionButton = $RootVBox/TopBar/TopRow/SizeOpt
+@onready var _template_opt: OptionButton = get_node_or_null("RootVBox/TopBar/TopRow/TemplateOpt") as OptionButton
 @onready var _bg_btn: Button = $RootVBox/TopBar/TopRow/BgBtn
 @onready var _dim_slider: HSlider = $RootVBox/TopBar/TopRow/DimSlider
 @onready var _p1_opt: OptionButton = $RootVBox/TopBar/TopRow/P1Opt
@@ -81,11 +82,23 @@ func _setup_toolbar_options() -> void:
 	_size_opt.clear()
 	for gp in GRID_PRESETS:
 		_size_opt.add_item("%dx%d" % [gp.x, gp.y])
+	_refresh_template_options()
 	_p1_opt.clear()
 	_p2_opt.clear()
 	for f in FORMS:
 		_p1_opt.add_item("P1: " + f)
 		_p2_opt.add_item("P2: " + f)
+
+
+func _refresh_template_options() -> void:
+	if _template_opt == null:
+		return
+	_template_opt.clear()
+	_template_opt.add_item(LocalePack.tr_key("ed_template"))
+	_template_opt.add_item(LocalePack.tr_key("ed_template_blank"))
+	for i in range(1, 7):
+		_template_opt.add_item(LocalePack.tr_key("ed_template_stage", [i]))
+	_template_opt.selected = 0
 
 
 func _sync_toolbar_from_data() -> void:
@@ -111,6 +124,7 @@ func _sync_toolbar_from_data() -> void:
 func _apply_locale() -> void:
 	_name_edit.placeholder_text = LocalePack.tr_key("ed_name_placeholder")
 	_bg_btn.text = "%s %s" % [LocalePack.tr_key("ed_bg"), str(level_data.get("background", "FOREST"))]
+	_refresh_template_options()
 	_undo_btn.text = LocalePack.tr_key("ed_undo")
 	_redo_btn.text = LocalePack.tr_key("ed_redo")
 	_grid_btn.text = LocalePack.tr_key("ed_grid")
@@ -158,6 +172,8 @@ func _bind_signals() -> void:
 	)
 	_name_edit.focus_exited.connect(commit_name)
 	_size_opt.item_selected.connect(_on_size_selected)
+	if _template_opt != null:
+		_template_opt.item_selected.connect(_on_template_selected)
 	_bg_btn.pressed.connect(_on_bg_toggled)
 	_dim_slider.value_changed.connect(func(v: float) -> void:
 		level_data["dim"] = v
@@ -274,6 +290,30 @@ func _on_size_selected(idx: int) -> void:
 	level_data["ascii_map"] = CustomLevelCatalog.resize_ascii_map(level_data.get("ascii_map", []), preset.x, preset.y)
 	_canvas.load_data(level_data, false)
 	_push_snapshot(level_data)
+
+
+func _on_template_selected(idx: int) -> void:
+	if _template_opt == null:
+		return
+	if idx <= 0:
+		return
+	var loaded: Dictionary = {}
+	if idx == 1:
+		loaded = CustomLevelCatalog.default_level_data(LocalePack.tr_key("ed_template_blank"))
+	else:
+		var stage_num := idx - 1
+		var scene_path := "res://levels/level_%02d.tscn" % stage_num
+		var stage_label := LocalePack.tr_key("ed_template_stage", [stage_num])
+		loaded = CampaignLevelImporter.import_scene(scene_path, stage_label)
+	if not loaded.is_empty():
+		level_data = loaded
+		source_path = ""
+		_canvas.load_data(level_data, true)
+		_sync_toolbar_from_data()
+		_inspector.rebuild()
+		_push_snapshot(level_data)
+		_set_status(LocalePack.tr_key("ed_loaded_template", [str(level_data.get("name", ""))]), Color(0.35, 1.0, 0.65))
+	_template_opt.selected = 0
 
 
 func _on_bg_toggled() -> void:

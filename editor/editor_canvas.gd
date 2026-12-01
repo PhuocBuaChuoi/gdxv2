@@ -35,8 +35,14 @@ var _camera: Camera2D
 var _painting_tile: bool = false
 var _erasing_drag: bool = false
 var _last_paint_cell: Vector2i = Vector2i(-999, -999)
+var _rect_fill_active: bool = false
+var _rect_fill_char: String = "="
+var _rect_start_cell: Vector2i = Vector2i.ZERO
+var _rect_end_cell: Vector2i = Vector2i.ZERO
 var _dragging_obj: bool = false
 var _dragging_offset_handle: bool = false
+var _drag_orig_pos: Vector2 = Vector2.ZERO
+var _drag_orig_offset: Array = [0.0, -96.0]
 var _drag_start_snap: Vector2 = Vector2.ZERO
 var _drag_grab_offset: Vector2 = Vector2.ZERO
 var _drag_changed: bool = false
@@ -271,7 +277,7 @@ func _populate_preview_visual(holder: Node2D, obj: Dictionary) -> void:
 	if obj_type == "ControlSign":
 		var lbl := Label.new()
 		lbl.text = str(props.get("text", "P1 & P2 CO-OP!"))
-		lbl.add_theme_font_size_override("font_size", 15)
+		lbl.add_theme_font_size_override("font_size", clampi(int(props.get("font_size", 15)), 10, 48))
 		lbl.add_theme_color_override("font_color", Color(0.35, 0.93, 1.0, 0.92))
 		holder.add_child(lbl)
 		return
@@ -295,6 +301,7 @@ func _populate_preview_visual(holder: Node2D, obj: Dictionary) -> void:
 		return
 
 	if obj_type == "LaserHazard":
+		holder.rotation_degrees = float(props.get("rotation_deg", 0.0))
 		var ht := int(props.get("hazard_type", 0))
 		var col := Color(1, 0.25, 0.35, 0.8) if ht == 0 else (Color(0.2, 0.9, 1, 0.8) if ht == 1 else Color(1, 0.55, 0.1, 0.8))
 		var beam := Polygon2D.new()
@@ -357,6 +364,8 @@ func _populate_preview_visual(holder: Node2D, obj: Dictionary) -> void:
 
 	var obj_icon := CustomLevelCatalog.icon_for_object(obj)
 	if obj_icon != "" and ResourceLoader.exists(obj_icon):
+		if obj_type in ["PressureButton", "JumpPad", "FormPortal", "GravityPortal", "DecoProp"]:
+			holder.rotation_degrees = float(props.get("rotation_deg", 0.0))
 		var spr := Sprite2D.new()
 		spr.texture = load(obj_icon) as Texture2D
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -489,6 +498,10 @@ func _gui_input(event: InputEvent) -> void:
 			_camera.position -= mm.relative / _camera.zoom
 			_overlay.queue_redraw()
 			return
+		if _rect_fill_active:
+			_rect_end_cell = world_to_cell(_hover_world)
+			_overlay.queue_redraw()
+			return
 		if _painting_tile:
 			var cell := world_to_cell(_hover_world)
 			if cell != _last_paint_cell:
@@ -539,9 +552,21 @@ func _gui_input(event: InputEvent) -> void:
 		if _panning:
 			return
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			if _rect_fill_active:
+				if mb.pressed:
+					_rect_fill_active = false
+					_overlay.queue_redraw()
+				return
 			if _dragging_obj or _dragging_offset_handle:
 				if mb.pressed:
-					# Cancel active drag without deleting the object under the cursor
+					# Cancel active drag and restore original position/offset
+					if _dragging_obj and selected_id != "":
+						_set_entity_pos(selected_id, _drag_orig_pos)
+						_rebuild_object_previews()
+					elif _dragging_offset_handle and selected_id != "":
+						var sel_c := find_object(selected_id)
+						if not sel_c.is_empty() and sel_c.get("props") is Dictionary:
+							(sel_c["props"] as Dictionary)["move_offset"] = _drag_orig_offset.duplicate()
 					_dragging_obj = false
 					_dragging_offset_handle = false
 					_drag_changed = false
@@ -581,16 +606,31 @@ func _handle_left_down(world_pos: Vector2, fine: bool) -> void:
 			_complete_wire_link(hit_uid)
 		return
 	if kind == "tile":
+		var cell := world_to_cell(world_pos)
+		if fine:
+			_rect_fill_active = true
+			_rect_fill_char = str(active_tool.get("char", "="))
+			_rect_start_cell = cell
+			_rect_end_cell = cell
+			_overlay.queue_redraw()
+			return
 		_painting_tile = true
 		_erasing_drag = false
 		_drag_changed = false
-		var cell := world_to_cell(world_pos)
 		_last_paint_cell = cell
 		if _paint_cell(cell, str(active_tool.get("char", "="))):
 			_repaint_terrain()
 			_drag_changed = true
 		return
 	if kind == "erase":
+		if fine:
+			var ecell := world_to_cell(world_pos)
+			_rect_fill_active = true
+			_rect_fill_char = " "
+			_rect_start_cell = ecell
+			_rect_end_cell = ecell
+			_overlay.queue_redraw()
+			return
 		var hit := _pick_entity_at(world_pos)
 		if hit != "" and hit != "spawn_p1" and hit != "spawn_p2":
 			delete_object(hit)
@@ -609,6 +649,9 @@ func _handle_left_down(world_pos: Vector2, fine: bool) -> void:
 		return
 
 	if _is_near_offset_handle(world_pos):
+		var sel_h := find_object(selected_id)
+		if not sel_h.is_empty():
+			_drag_orig_offset = _arr_prop(sel_h.get("props", {}) as Dictionary, "move_offset", [0.0, -96.0]).duplicate()
 		_dragging_offset_handle = true
 		_drag_changed = false
 		return
@@ -619,11 +662,28 @@ func _handle_left_down(world_pos: Vector2, fine: bool) -> void:
 		var cur_pos := _get_entity_pos(hit_id)
 		_dragging_obj = true
 		_drag_changed = false
+		_drag_orig_pos = cur_pos
 		_drag_start_snap = cur_pos
 		_drag_grab_offset = cur_pos - world_pos
 
 
 func _handle_left_up() -> void:
+	if _rect_fill_active:
+		_rect_fill_active = false
+		var x0 := mini(_rect_start_cell.x, _rect_end_cell.x)
+		var x1 := maxi(_rect_start_cell.x, _rect_end_cell.x)
+		var y0 := mini(_rect_start_cell.y, _rect_end_cell.y)
+		var y1 := maxi(_rect_start_cell.y, _rect_end_cell.y)
+		var changed := false
+		for cy in range(y0, y1 + 1):
+			for cx in range(x0, x1 + 1):
+				if _paint_cell(Vector2i(cx, cy), _rect_fill_char):
+					changed = true
+		if changed:
+			_repaint_terrain()
+			data_mutated.emit(true, "fill_tiles")
+		_overlay.queue_redraw()
+		return
 	if _painting_tile and _drag_changed:
 		data_mutated.emit(true, "paint_tiles")
 	elif _dragging_obj and _drag_changed:
@@ -721,27 +781,31 @@ func _paint_cell(cell: Vector2i, ch: String) -> bool:
 	return true
 
 
+func _rotate_rect(raw: Rect2, ang: float) -> Rect2:
+	if is_zero_approx(ang):
+		return raw
+	var corners := [
+		raw.position.rotated(ang),
+		Vector2(raw.end.x, raw.position.y).rotated(ang),
+		raw.end.rotated(ang),
+		Vector2(raw.position.x, raw.end.y).rotated(ang),
+	]
+	var box := Rect2(corners[0], Vector2.ZERO)
+	for c in corners:
+		box = box.expand(c)
+	return box
+
+
 func _get_object_local_rect(obj: Dictionary) -> Rect2:
 	var t := str(obj.get("type", ""))
 	var props := obj.get("props", {}) as Dictionary
+	var raw := Rect2(-28.0, -28.0, 56.0, 56.0)
 	match t:
 		"SpikeHazard":
 			var count := maxi(1, int(props.get("tile_count", 2)))
-			var raw := Rect2(-float(count) * 24.0, -34.0, float(count) * 48.0, 44.0)
+			raw = Rect2(-float(count) * 24.0, -34.0, float(count) * 48.0, 44.0)
 			var ori := clampi(int(props.get("orientation", 0)), 0, 3)
-			var ang: float = [0.0, PI, -PI * 0.5, PI * 0.5][ori]
-			if is_zero_approx(ang):
-				return raw
-			var corners := [
-				raw.position.rotated(ang),
-				Vector2(raw.end.x, raw.position.y).rotated(ang),
-				raw.end.rotated(ang),
-				Vector2(raw.position.x, raw.end.y).rotated(ang),
-			]
-			var box := Rect2(corners[0], Vector2.ZERO)
-			for c in corners:
-				box = box.expand(c)
-			return box
+			return _rotate_rect(raw, [0.0, PI, -PI * 0.5, PI * 0.5][ori])
 		"EnergyGate":
 			var gs := _arr_prop(props, "gate_size", [2, 3])
 			var w := float(gs[0]) * 48.0 if gs.size() >= 2 else 96.0
@@ -759,11 +823,11 @@ func _get_object_local_rect(obj: Dictionary) -> Rect2:
 		"DualExitGate":
 			return Rect2(-96.0, -64.0, 192.0, 116.0)
 		"LaserHazard":
-			return Rect2(-22.0, -70.0, 44.0, 140.0)
+			raw = Rect2(-22.0, -70.0, 44.0, 140.0)
 		"MechanizedPlatform":
 			return Rect2(-52.0, -18.0, 104.0, 36.0)
 		"FormPortal", "GravityPortal":
-			return Rect2(-32.0, -48.0, 64.0, 96.0)
+			raw = Rect2(-32.0, -48.0, 64.0, 96.0)
 		"ControlSign":
 			var txt := str(props.get("text", "P1 & P2 CO-OP!"))
 			var tw := clampf(float(txt.length()) * 9.0, 96.0, 360.0)
@@ -771,16 +835,21 @@ func _get_object_local_rect(obj: Dictionary) -> Rect2:
 		"DecoProp":
 			var pt := int(props.get("prop_type", 0))
 			if pt == 0:
-				return Rect2(-24.0, -96.0, 48.0, 96.0)
-			if pt == 3:
-				return Rect2(-24.0, 0.0, 48.0, 64.0)
-			if pt == 4:
-				return Rect2(-28.0, -64.0, 56.0, 64.0)
-			return Rect2(-24.0, -48.0, 48.0, 48.0)
+				raw = Rect2(-24.0, -96.0, 48.0, 96.0)
+			elif pt == 3:
+				raw = Rect2(-24.0, 0.0, 48.0, 64.0)
+			elif pt == 4:
+				raw = Rect2(-28.0, -64.0, 56.0, 64.0)
+			else:
+				raw = Rect2(-24.0, -48.0, 48.0, 48.0)
 		"PressureButton":
-			return Rect2(-26.0, -24.0, 52.0, 28.0)
+			raw = Rect2(-36.0, -16.0, 72.0, 26.0)
+		"JumpPad":
+			raw = Rect2(-28.0, -24.0, 56.0, 32.0)
 		_:
-			return Rect2(-28.0, -28.0, 56.0, 56.0)
+			raw = Rect2(-28.0, -28.0, 56.0, 56.0)
+	var rot_deg := float(props.get("rotation_deg", 0.0))
+	return _rotate_rect(raw, deg_to_rad(rot_deg))
 
 
 func _pick_entity_at(world_pos: Vector2) -> String:
@@ -932,6 +1001,9 @@ func rotate_selected() -> bool:
 		props["orientation"] = (int(props.get("orientation", 0)) + 1) % 4
 	elif t == "DecoProp":
 		props["flip_h"] = not bool(props.get("flip_h", false))
+	elif t in ["PressureButton", "JumpPad", "LaserHazard", "FormPortal", "GravityPortal"]:
+		var cur_rot := posmod(int(roundf(float(props.get("rotation_deg", 0.0)))), 360)
+		props["rotation_deg"] = (cur_rot + 90) % 360
 	else:
 		return false
 	_rebuild_object_previews()
@@ -1013,6 +1085,17 @@ class _CanvasOverlay extends Node2D:
 					_safe_dashed_line(sp, dst, Color(0.25, 0.95, 1.0, 0.9), 2.0, 6.0)
 					draw_rect(Rect2(dst - Vector2(48, 12), Vector2(96, 24)), Color(0.25, 0.95, 1.0, 0.3), true)
 					draw_circle(dst, 8.0, Color(1.0, 0.85, 0.2, 0.95))
+
+		if canvas._rect_fill_active:
+			var rx0 := mini(canvas._rect_start_cell.x, canvas._rect_end_cell.x)
+			var rx1 := maxi(canvas._rect_start_cell.x, canvas._rect_end_cell.x)
+			var ry0 := mini(canvas._rect_start_cell.y, canvas._rect_end_cell.y)
+			var ry1 := maxi(canvas._rect_start_cell.y, canvas._rect_end_cell.y)
+			var rbox := Rect2(Vector2(rx0 * 48.0, ry0 * 48.0), Vector2((rx1 - rx0 + 1) * 48.0, (ry1 - ry0 + 1) * 48.0))
+			var fcol := Color(1, 0.3, 0.3, 0.32) if canvas._rect_fill_char == " " else Color(0.2, 0.95, 1.0, 0.32)
+			var bcol := Color(1, 0.35, 0.35, 0.92) if canvas._rect_fill_char == " " else Color(0.3, 0.98, 1.0, 0.92)
+			draw_rect(rbox, fcol, true)
+			draw_rect(rbox, bcol, false, 2.0)
 
 		var preview_item: Dictionary = canvas._drag_ghost_item if not canvas._drag_ghost_item.is_empty() else canvas.active_tool
 		if canvas._hover_inside and not preview_item.is_empty():

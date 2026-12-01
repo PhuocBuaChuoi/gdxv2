@@ -6,31 +6,78 @@
 [ext_resource type="Script" path="res://ui/menu_dancer.gd" id="4_dancer"]
 [ext_resource type="Texture2D" path="res://assets/sprites/mechanized_platform.png" id="5_plat"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui_logo_gdxv2.png" id="6_logo"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_btn_primary.png" id="7_btn_pri"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_btn_primary_hover.png" id="8_btn_pri_h"]
-[ext_resource type="PackedScene" path="res://components/deco_prop.tscn" id="9_deco"]
+[ext_resource type="PackedScene" path="res://components/deco_prop.tscn" id="7_deco"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/coin_icon.png" id="8_coin"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_primary"]
-texture = ExtResource("7_btn_pri")
-texture_margin_left = 40.0
-texture_margin_top = 18.0
-texture_margin_right = 40.0
-texture_margin_bottom = 18.0
-content_margin_left = 30.0
-content_margin_top = 12.0
-content_margin_right = 30.0
-content_margin_bottom = 12.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary"]
+bg_color = Color(0.08, 0.25, 0.38, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.24, 0.95, 1, 0.98)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+shadow_color = Color(0.12, 0.85, 1, 0.25)
+shadow_size = 6
+shadow_offset = Vector2(0, 2)
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_primary_hover"]
-texture = ExtResource("8_btn_pri_h")
-texture_margin_left = 40.0
-texture_margin_top = 18.0
-texture_margin_right = 40.0
-texture_margin_bottom = 18.0
-content_margin_left = 30.0
-content_margin_top = 12.0
-content_margin_right = 30.0
-content_margin_bottom = 12.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_hover"]
+bg_color = Color(0.12, 0.34, 0.5, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.54, 0.98, 1, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+shadow_color = Color(0.2, 0.9, 1, 0.4)
+shadow_size = 8
+shadow_offset = Vector2(0, 2)
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shop"]
+bg_color = Color(0.16, 0.12, 0.04, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(1, 0.8, 0.26, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_coin_pill"]
+bg_color = Color(0.06, 0.08, 0.14, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.28, 0.88)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
 
 [node name="MainMenu" type="Control"]
 texture_filter = 1
@@ -52,7 +99,39 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.02, 0.045, 0.11, 0.48)
+color = Color(0.02, 0.045, 0.11, 0.45)
+
+[node name="CoinsPill" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = 74.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_coin_pill")
+
+[node name="CoinsRow" type="HBoxContainer" parent="CoinsPill"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="CoinIcon" type="TextureRect" parent="CoinsPill/CoinsRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+texture = ExtResource("8_coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CoinsLabel" type="Label" parent="CoinsPill/CoinsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.3, 1)
+theme_override_font_sizes/font_size = 21
+text = "0 Xu"
 
 [node name="P1Pedestal" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -66,12 +145,12 @@ position = Vector2(1580, 848)
 scale = Vector2(2.6, 2.0)
 texture = ExtResource("5_plat")
 
-[node name="DecoCrystalLeft" parent="." instance=ExtResource("9_deco")]
+[node name="DecoCrystalLeft" parent="." instance=ExtResource("7_deco")]
 position = Vector2(205, 824)
 scale = Vector2(1.4, 1.4)
 prop_type = 1
 
-[node name="DecoCrystalRight" parent="." instance=ExtResource("9_deco")]
+[node name="DecoCrystalRight" parent="." instance=ExtResource("7_deco")]
 position = Vector2(1715, 824)
 scale = Vector2(1.4, 1.4)
 prop_type = 1
@@ -80,6 +159,7 @@ flip_h = true
 [node name="DancerP1" type="Node2D" parent="."]
 position = Vector2(340, 792)
 script = ExtResource("4_dancer")
+player_id = 1
 dancer_color = Color(0, 0.9, 1, 1)
 phase = 0.0
 skin_name = "BIRD"
@@ -87,10 +167,29 @@ skin_name = "BIRD"
 [node name="DancerP2" type="Node2D" parent="."]
 position = Vector2(1580, 792)
 script = ExtResource("4_dancer")
+player_id = 2
 dancer_color = Color(1, 0.55, 0.1, 1)
 phase = 1.6
 skin_name = "FROG"
 flip_facing = true
+
+[node name="DanceHintLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -520.0
+offset_top = -126.0
+offset_right = 520.0
+offset_bottom = -96.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.56, 0.95, 1, 0.92)
+theme_override_font_sizes/font_size = 15
+text = "W/Space: P1 Nhảy · ↑: P2 Nhảy · Click nhân vật để tương tác!"
+horizontal_alignment = 1
 
 [node name="TitleLogo" type="TextureRect" parent="."]
 texture_filter = 1
@@ -98,10 +197,10 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -330.0
-offset_top = 42.0
-offset_right = 330.0
-offset_bottom = 266.0
+offset_left = -290.0
+offset_top = 34.0
+offset_right = 290.0
+offset_bottom = 224.0
 grow_horizontal = 2
 mouse_filter = 2
 texture = ExtResource("6_logo")
@@ -116,9 +215,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -285.0
-offset_top = -222.0
+offset_top = -255.0
 offset_right = 285.0
-offset_bottom = 228.0
+offset_bottom = 235.0
 mouse_filter = 2
 
 [node name="MenuBox" type="VBoxContainer" parent="."]
@@ -128,50 +227,58 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -222.0
-offset_top = -182.0
-offset_right = 222.0
-offset_bottom = 196.0
-theme_override_constants/separation = 12
+offset_left = -230.0
+offset_top = -230.0
+offset_right = 230.0
+offset_bottom = 212.0
+theme_override_constants/separation = 10
 
 [node name="ConsoleTag" type="Label" parent="MenuBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.42, 0.92, 1, 0.85)
+theme_override_colors/font_color = Color(0.42, 0.92, 1, 0.9)
 theme_override_font_sizes/font_size = 15
 text = "BẢNG ĐIỀU KHIỂN"
 horizontal_alignment = 1
 
 [node name="PlayBtn" type="Button" parent="MenuBox"]
-custom_minimum_size = Vector2(0, 60)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
-theme_override_styles/normal = SubResource("StyleBoxTexture_primary")
-theme_override_styles/hover = SubResource("StyleBoxTexture_primary_hover")
-theme_override_styles/focus = SubResource("StyleBoxTexture_primary_hover")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_primary_hover")
 text = "CHƠI NGAY"
 
 [node name="SelectBtn" type="Button" parent="MenuBox"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "CHỌN MÀN"
 
 [node name="EditorBtn" type="Button" parent="MenuBox"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "TẠO MÀN"
 
-[node name="SettingsBtn" type="Button" parent="MenuBox"]
-custom_minimum_size = Vector2(0, 56)
+[node name="ShopBtn" type="Button" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_shop")
+text = "SHOP SKIN"
+
+[node name="SettingsBtn" type="Button" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
 text = "CÀI ĐẶT"
 
 [node name="QuitBtn" type="Button" parent="MenuBox"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "THOÁT"
 
 [node name="SettingsPanel" type="PanelContainer" parent="."]
@@ -182,24 +289,24 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -285.0
-offset_top = 240.0
-offset_right = 285.0
+offset_left = -295.0
+offset_top = 244.0
+offset_right = 295.0
 offset_bottom = 392.0
 
 [node name="SettingsBox" type="VBoxContainer" parent="SettingsPanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="VolumeRow" type="HBoxContainer" parent="SettingsPanel/SettingsBox"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="VolumeLabel" type="Label" parent="SettingsPanel/SettingsBox/VolumeRow"]
-custom_minimum_size = Vector2(120, 0)
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 20
 text = "Âm lượng"
 
 [node name="VolumeSlider" type="HSlider" parent="SettingsPanel/SettingsBox/VolumeRow"]
@@ -220,21 +327,22 @@ horizontal_alignment = 2
 
 [node name="LangRow" type="HBoxContainer" parent="SettingsPanel/SettingsBox"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="LangLabel" type="Label" parent="SettingsPanel/SettingsBox/LangRow"]
-custom_minimum_size = Vector2(120, 0)
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 20
 text = "Ngôn ngữ"
 
 [node name="LangBtn" type="Button" parent="SettingsPanel/SettingsBox/LangRow"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 20
 text = "Tiếng Việt"
+expand_icon = true
 
 [node name="ControlsStrip" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -243,10 +351,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -520.0
-offset_top = -102.0
-offset_right = 520.0
-offset_bottom = -20.0
+offset_left = -560.0
+offset_top = -86.0
+offset_right = 560.0
+offset_bottom = -18.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -254,7 +362,7 @@ mouse_filter = 2
 [node name="ControlsLabel" type="Label" parent="ControlsStrip"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "P1: A/D Di chuyển · W/Space Nhảy · S Action   |   P2: ←/→ Di chuyển · ↑ Nhảy · ↓ Action   |   R: Checkpoint"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -262,6 +370,7 @@ vertical_alignment = 1
 [connection signal="pressed" from="MenuBox/PlayBtn" to="." method="_on_play_pressed"]
 [connection signal="pressed" from="MenuBox/SelectBtn" to="." method="_on_select_pressed"]
 [connection signal="pressed" from="MenuBox/EditorBtn" to="." method="_on_editor_pressed"]
+[connection signal="pressed" from="MenuBox/ShopBtn" to="." method="_on_shop_pressed"]
 [connection signal="pressed" from="MenuBox/SettingsBtn" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="MenuBox/QuitBtn" to="." method="_on_quit_pressed"]
 [connection signal="value_changed" from="SettingsPanel/SettingsBox/VolumeRow/VolumeSlider" to="." method="_on_volume_changed"]

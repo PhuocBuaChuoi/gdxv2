@@ -239,3 +239,84 @@ func test_locale_pack_switching() -> void:
 	LocalePack.set_locale(prev, true)
 	_despawn(menu)
 	_despawn(mgr)
+
+
+func test_five_locales_parity_and_flags() -> void:
+	var prev := LocalePack.get_locale()
+	assert_eq(LocalePack.SUPPORTED, ["vi", "en", "ja", "zh", "fr"], "Ho tro du 5 ngon ngu vi/en/ja/zh/fr")
+	var base_keys: Array = LocalePack.pack_keys("vi")
+	assert_true(base_keys.size() >= 200, "Pack VI co day du key (>=200)")
+	for code in LocalePack.SUPPORTED:
+		var tex := LocalePack.get_flag_texture(code)
+		assert_true(tex != null, "Co icon co/badge cho ngon ngu " + code)
+		LocalePack.set_locale(code, false)
+		var keys: Array = LocalePack.pack_keys(code)
+		assert_eq(keys.size(), base_keys.size(), "So key cua %s khop VI" % code)
+		for k in base_keys:
+			var val := LocalePack.tr_key(str(k))
+			assert_true(val != "" and val != str(k), "Key %s da dich trong %s" % [str(k), code])
+	LocalePack.set_locale("vi", false)
+	for expected in ["en", "ja", "zh", "fr", "vi"]:
+		LocalePack.cycle_locale()
+		assert_eq(LocalePack.get_locale(), expected, "Cycle ngon ngu toi " + expected)
+	LocalePack.set_locale(prev, false)
+
+
+func test_economy_skin_shop_and_menu_dancer_jump() -> void:
+	var prev_loc := LocalePack.get_locale()
+	LocalePack.set_locale("vi", false)
+	var temp_save := OS.get_temp_dir().path_join("gdxv2_shop_econ_tmp.cfg")
+	var mgr: Node = (load("res://autoloads/level_manager.gd") as Script).new()
+	mgr.set("save_path", temp_save)
+	host_root.add_child(mgr)
+	mgr.call("rescan")
+
+	# 1. Thuong xu qua man + qua dau tien
+	var earned1 := int(mgr.call("award_level_coins", 0, 1))
+	assert_eq(earned1, 80, "Qua man 1 lan dau (<=2 chet) duoc 30+20+30 = 80 xu")
+	var earned2 := int(mgr.call("award_level_coins", 0, 1))
+	assert_eq(earned2, 50, "Qua lai man 1 chi cong 30+20 = 50 xu")
+	assert_eq(int(mgr.get("coins")), 130, "Tong xu tich luy dung 130")
+
+	# 2. Mua & trang bi skin rieng cho P1 va P2
+	assert_true(not bool(mgr.call("buy_skin", "solar_dragon")), "Khong du 250 xu bi tu choi mua")
+	assert_true(bool(mgr.call("buy_skin", "cyber_cat")), "Du 130 xu mua duoc cyber_cat (60 xu)")
+	assert_eq(int(mgr.get("coins")), 70, "Sau khi mua con 70 xu")
+	assert_true(bool(mgr.call("equip_skin", 1, "cyber_cat")), "Trang bi cyber_cat cho P1")
+	assert_eq(str(mgr.call("get_equipped_skin", 1)), "cyber_cat", "P1 dung cyber_cat")
+	assert_eq(str(mgr.call("get_equipped_skin", 2)), "frog", "P2 van giu frog doc lap")
+
+	# Luu/tai lai khong mat xu hay skin
+	var mgr2: Node = (load("res://autoloads/level_manager.gd") as Script).new()
+	mgr2.set("save_path", temp_save)
+	host_root.add_child(mgr2)
+	mgr2.call("load_progress")
+	assert_eq(int(mgr2.get("coins")), 70, "Luu/tai lai xu thanh cong")
+	assert_true(bool(mgr2.call("is_skin_owned", "cyber_cat")), "Luu/tai lai skin da mua")
+	assert_eq(str(mgr2.call("get_equipped_skin", 1)), "cyber_cat", "Luu/tai lai skin trang bi P1")
+	_despawn(mgr2)
+
+	# 3. Skin Shop UI flow + MenuDancer trigger_jump
+	var shop: Control = (load("res://ui/skin_shop.tscn") as PackedScene).instantiate() as Control
+	shop.set("manager", mgr)
+	host_root.add_child(shop)
+	shop.call("select_player", 2)
+	assert_eq(str(shop.call("activate_skin", "bunny")), "bought", "Shop mua & trang bi bunny cho P2")
+	assert_eq(str(mgr.call("get_equipped_skin", 2)), "bunny", "P2 da doi sang bunny")
+	_despawn(shop)
+
+	var menu: Control = (load("res://ui/main_menu.tscn") as PackedScene).instantiate() as Control
+	menu.set("manager", mgr)
+	host_root.add_child(menu)
+	var d1 := menu.get_node("DancerP1") as MenuDancer
+	var d2 := menu.get_node("DancerP2") as MenuDancer
+	assert_true(bool(d1.trigger_jump(1.0)), "DancerP1 trigger_jump hoat dong")
+	assert_true(d1.is_jumping(), "DancerP1 dang trang thai nhay")
+	d1.call("_process", 0.08)
+	assert_true(d1.position.y < float(d1.get("_base_y")) - 10.0, "DancerP1 bat len cao khi nhay")
+	assert_true(bool(d2.trigger_jump(1.0)), "DancerP2 trigger_jump hoat dong")
+	_despawn(menu)
+
+	_despawn(mgr)
+	DirAccess.remove_absolute(temp_save)
+	LocalePack.set_locale(prev_loc, false)

@@ -7,10 +7,14 @@ const SELECT_SCENE := "res://ui/level_select.tscn"
 var manager: Node = null
 var _last_time: float = 0.0
 var _last_deaths: int = 0
+var _last_coins: int = 0
+var _last_first_clear: bool = false
 
 @onready var _title: Label = get_node_or_null("PanelBox/Title") as Label
 @onready var _time: Label = $PanelBox/TimeLabel
 @onready var _deaths: Label = $PanelBox/DeathsLabel
+@onready var _coins_row: Control = get_node_or_null("PanelBox/CoinsRow") as Control
+@onready var _coins_lbl: Label = get_node_or_null("PanelBox/CoinsRow/CoinsLabel") as Label
 @onready var _stars: Label = $PanelBox/StarsLabel
 @onready var _next_btn: Button = get_node_or_null("PanelBox/NextBtn") as Button
 @onready var _retry_btn: Button = get_node_or_null("PanelBox/RetryBtn") as Button
@@ -53,6 +57,9 @@ func _apply_locale() -> void:
 		_time.text = LocalePack.tr_key("win_time", [fmt_time(_last_time)])
 	if _deaths != null:
 		_deaths.text = LocalePack.tr_key("win_deaths", [_last_deaths])
+	if _coins_lbl != null:
+		var coin_key := "win_coins_first_bonus" if _last_first_clear else "win_coins_earned"
+		_coins_lbl.text = LocalePack.tr_key(coin_key, [_last_coins])
 
 
 func _on_level_completed(level_index: int, deaths: int, time_taken: float) -> void:
@@ -88,10 +95,21 @@ func show_result(time_taken: float, death_count: int) -> int:
 	_last_time = time_taken
 	_last_deaths = death_count
 	var stars := stars_for(death_count)
-	_apply_locale()
-	_stars.text = "★".repeat(stars) + "☆".repeat(3 - stars)
 	var mgr: Node = manager if manager != null else get_node_or_null("/root/LevelManager")
 	var playtesting := mgr != null and bool(mgr.get("is_playtest"))
+	if mgr != null and not playtesting and mgr.get("last_coins_earned") != null and int(mgr.get("last_coins_earned")) > 0:
+		_last_coins = int(mgr.get("last_coins_earned"))
+		_last_first_clear = bool(mgr.get("last_first_clear_bonus"))
+	elif not playtesting:
+		_last_coins = 30 + (20 if stars == 3 else (10 if stars == 2 else 0))
+		_last_first_clear = false
+	else:
+		_last_coins = 0
+		_last_first_clear = false
+	if _coins_row != null:
+		_coins_row.visible = (not playtesting) and _last_coins > 0
+	_apply_locale()
+	_stars.text = "★".repeat(stars) + "☆".repeat(3 - stars)
 	if _return_editor_btn != null:
 		_return_editor_btn.visible = playtesting
 	if _next_btn != null:
@@ -99,6 +117,9 @@ func show_result(time_taken: float, death_count: int) -> int:
 	if _menu_btn != null:
 		_menu_btn.visible = not playtesting
 	visible = true
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null and _last_coins > 0:
+		audio.call("play_sfx", "coin")
 	return stars
 
 

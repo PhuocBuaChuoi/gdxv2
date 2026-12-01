@@ -361,3 +361,62 @@ func test_solid_stone_tile_and_pixel_art_energy_gate() -> void:
 
 	host_root.remove_child(lvl)
 	lvl.free()
+
+
+func test_campaign_importer_recreates_all_six_stages_and_editor_fixes() -> void:
+	# 1. Import toan bo 6 man chien dich va validate + build scene phai pass sach se
+	for i in range(1, 7):
+		var spath := "res://levels/level_%02d.tscn" % i
+		var data := CampaignLevelImporter.import_scene(spath, "Template Stage %d" % i)
+		assert_true(not data.is_empty(), "Importer doc duoc " + spath)
+		var res := CustomLevelCatalog.validate_level_data(data)
+		assert_true(bool(res.get("ok", false)), "Man %d import khong loi validation: %s" % [i, str(res.get("errors", []))])
+		var built := CustomLevelBuilder.build_scene(data, 50 + i, "", true)
+		assert_true(built != null, "CustomLevelBuilder dung duoc ban sao Man %d" % i)
+		if built != null:
+			host_root.add_child(built)
+			if i == 3:
+				var top_btn := built.get_node_or_null("Mechanisms/buttontop") as PressureButton
+				assert_true(top_btn != null, "Man 3 co PressureButton tren tran")
+				if top_btn != null:
+					assert_near(fposmod(top_btn.rotation_degrees, 360.0), 180.0, 2.0, "Man 3 ButtonTop xoay 180 do tren tran")
+					var bot_btn := built.get_node_or_null("Mechanisms/buttonbottom") as PressureButton
+					assert_true(bot_btn != null and top_btn.get_node_or_null(top_btn.paired_button) == bot_btn, "Man 3 cap nut tren-duoi giu dung paired_button")
+			host_root.remove_child(built)
+			built.free()
+
+	# 2. Xoay PressureButton trong Editor + huy keo (Right-click cancel) tra ve vi tri cu
+	var ed := (load("res://ui/level_editor.tscn") as PackedScene).instantiate() as LevelEditor
+	host_root.add_child(ed)
+	var canvas := ed.get_node("RootVBox/MainHSplit/CanvasFrame/EditorCanvas") as EditorCanvas
+	var btn_item := CustomLevelCatalog.find_palette_item("pressure_button")
+	canvas.place_palette_item(btn_item, Vector2(360, 240))
+	var placed := (canvas.level_data["objects"] as Array).back() as Dictionary
+	var uid := str(placed["uid"])
+	assert_true(canvas.rotate_selected(), "Rotate PressureButton thanh cong")
+	assert_true(canvas.rotate_selected(), "Rotate lan 2 dua PressureButton ve 180 do")
+	assert_eq(int((placed["props"] as Dictionary).get("rotation_deg", 0)), 180, "rotation_deg = 180 cho nut gan tran")
+
+	var orig: Array = (canvas.find_object(uid)["pos"] as Array).duplicate()
+	canvas.set("_dragging_obj", true)
+	canvas.set("_drag_orig_pos", Vector2(float(orig[0]), float(orig[1])))
+	canvas.call("_set_entity_pos", uid, Vector2(600, 120))
+	var cancel_mb := InputEventMouseButton.new()
+	cancel_mb.button_index = MOUSE_BUTTON_RIGHT
+	cancel_mb.pressed = true
+	canvas.call("_gui_input", cancel_mb)
+	var restored := canvas.find_object(uid)["pos"] as Array
+	assert_near(float(restored[0]), float(orig[0]), 0.5, "Huy keo tra lai X cu")
+	assert_near(float(restored[1]), float(orig[1]), 0.5, "Huy keo tra lai Y cu")
+
+	# 3. Shift+Drag rectangle fill dat khoi da dac 'B' 2x2
+	canvas.set_tool(CustomLevelCatalog.find_palette_item("tile_stone"))
+	canvas.call("_handle_left_down", Vector2(240, 240), true)
+	canvas.set("_rect_end_cell", Vector2i(6, 6))
+	canvas.call("_handle_left_up")
+	var rows_after := canvas.level_data["ascii_map"] as Array
+	assert_eq(str(rows_after[5]).substr(5, 2), "BB", "Shift+Drag to hinh chu nhat hang 5 dung BB")
+	assert_eq(str(rows_after[6]).substr(5, 2), "BB", "Shift+Drag to hinh chu nhat hang 6 dung BB")
+
+	host_root.remove_child(ed)
+	ed.free()

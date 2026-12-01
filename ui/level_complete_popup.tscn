@@ -1,43 +1,55 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/level_complete_popup.gd" id="1"]
 [ext_resource type="Theme" path="res://resources/cyber_theme.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_panel_frame_gold.png" id="3_gold_panel"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_btn_primary.png" id="4_pri"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_btn_primary_hover.png" id="5_pri_h"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/coin_icon.png" id="3_coin"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_win_card"]
-texture = ExtResource("3_gold_panel")
-texture_margin_left = 42.0
-texture_margin_top = 42.0
-texture_margin_right = 42.0
-texture_margin_bottom = 42.0
-content_margin_left = 28.0
-content_margin_top = 24.0
-content_margin_right = 28.0
-content_margin_bottom = 24.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_win_card"]
+bg_color = Color(0.04, 0.075, 0.145, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 4
+border_color = Color(1, 0.82, 0.28, 0.92)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.58)
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pri"]
-texture = ExtResource("4_pri")
-texture_margin_left = 40.0
-texture_margin_top = 18.0
-texture_margin_right = 40.0
-texture_margin_bottom = 18.0
-content_margin_left = 30.0
-content_margin_top = 12.0
-content_margin_right = 30.0
-content_margin_bottom = 12.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pri"]
+bg_color = Color(0.08, 0.25, 0.36, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.24, 0.94, 1, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pri_h"]
-texture = ExtResource("5_pri_h")
-texture_margin_left = 40.0
-texture_margin_top = 18.0
-texture_margin_right = 40.0
-texture_margin_bottom = 18.0
-content_margin_left = 30.0
-content_margin_top = 12.0
-content_margin_right = 30.0
-content_margin_bottom = 12.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pri_h"]
+bg_color = Color(0.12, 0.34, 0.48, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.5, 0.98, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
 
 [node name="CompletePopup" type="Control"]
 texture_filter = 1
@@ -65,12 +77,12 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -295.0
-offset_top = -290.0
-offset_right = 295.0
-offset_bottom = 290.0
+offset_left = -310.0
+offset_top = -318.0
+offset_right = 310.0
+offset_bottom = 318.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxTexture_win_card")
+theme_override_styles/panel = SubResource("StyleBoxFlat_win_card")
 
 [node name="PanelBox" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -79,11 +91,11 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -232.0
-offset_top = -235.0
-offset_right = 232.0
-offset_bottom = 235.0
-theme_override_constants/separation = 12
+offset_left = -248.0
+offset_top = -270.0
+offset_right = 248.0
+offset_bottom = 270.0
+theme_override_constants/separation = 11
 
 [node name="Title" type="Label" parent="PanelBox"]
 layout_mode = 2
@@ -93,7 +105,7 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 5
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 40
 text = "HOÀN THÀNH!"
 horizontal_alignment = 1
 
@@ -105,7 +117,7 @@ theme_override_colors/font_shadow_color = Color(0.4, 0.22, 0, 0.9)
 theme_override_constants/outline_size = 4
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 54
+theme_override_font_sizes/font_size = 52
 text = "★★★"
 horizontal_alignment = 1
 
@@ -117,15 +129,35 @@ color = Color(1, 0.78, 0.25, 0.45)
 [node name="TimeLabel" type="Label" parent="PanelBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "Thời gian: 00:00.00"
 horizontal_alignment = 1
 
 [node name="DeathsLabel" type="Label" parent="PanelBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.68, 0.42, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "Số lần chết: 0"
+horizontal_alignment = 1
+
+[node name="CoinsRow" type="HBoxContainer" parent="PanelBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="CoinIcon" type="TextureRect" parent="PanelBox/CoinsRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("3_coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CoinsLabel" type="Label" parent="PanelBox/CoinsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.28, 1)
+theme_override_font_sizes/font_size = 21
+text = "+50 Xu"
 horizontal_alignment = 1
 
 [node name="Spacer" type="Control" parent="PanelBox"]
@@ -133,31 +165,31 @@ custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
 [node name="NextBtn" type="Button" parent="PanelBox"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-theme_override_styles/normal = SubResource("StyleBoxTexture_pri")
-theme_override_styles/hover = SubResource("StyleBoxTexture_pri_h")
-theme_override_styles/focus = SubResource("StyleBoxTexture_pri_h")
+theme_override_font_sizes/font_size = 23
+theme_override_styles/normal = SubResource("StyleBoxFlat_pri")
+theme_override_styles/hover = SubResource("StyleBoxFlat_pri_h")
+theme_override_styles/focus = SubResource("StyleBoxFlat_pri_h")
 text = "Màn Tiếp Theo"
 
 [node name="RetryBtn" type="Button" parent="PanelBox"]
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 22
 text = "Chơi Lại"
 
 [node name="MenuBtn" type="Button" parent="PanelBox"]
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 22
 text = "Về Chọn Màn"
 
 [node name="ReturnEditorBtn" type="Button" parent="PanelBox"]
 visible = false
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 22
 text = "Quay Lại Editor"
 
 [connection signal="pressed" from="PanelBox/NextBtn" to="." method="_on_next_pressed"]

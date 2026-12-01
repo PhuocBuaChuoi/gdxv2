@@ -30,9 +30,9 @@ ascii_map = PackedStringArray("================================================"
 
 [node name="ControlSign" type="Label" parent="."]
 offset_left = 72.0
-offset_top = 300.0
+offset_top = 184.0
 offset_right = 760.0
-offset_bottom = 368.0
+offset_bottom = 248.0
 mouse_filter = 2
 z_index = 1
 theme_override_colors/font_color = Color(0.35, 0.93, 1, 0.85)
@@ -164,11 +164,11 @@ position = Vector2(2180, 377)
 [node name="Checkpoints" type="Node2D" parent="."]
 
 [node name="Checkpoint1" parent="Checkpoints" instance=ExtResource("8_checkpoint")]
-position = Vector2(440, 420)
+position = Vector2(440, 380)
 checkpoint_order = 1
 
 [node name="Checkpoint2" parent="Checkpoints" instance=ExtResource("8_checkpoint")]
-position = Vector2(1540, 420)
+position = Vector2(1540, 380)
 checkpoint_order = 2
 
 [node name="SpawnP1" type="Marker2D" parent="."]

@@ -34,7 +34,7 @@ const PALETTE_ITEMS: Array[Dictionary] = [
 	{
 		"id": "control_sign", "kind": "object", "tab": 0, "type": "ControlSign", "container": "Root",
 		"label_key": "ed_obj_control_sign", "icon": "res://assets/sprites/deco_arrow_sign.png",
-		"default_props": {"text": "P1 & P2 CO-OP!"},
+		"default_props": {"text": "P1 & P2 CO-OP!", "font_size": 16},
 	},
 
 	# --- Tab 1: Hazards ---
@@ -60,19 +60,19 @@ const PALETTE_ITEMS: Array[Dictionary] = [
 		"id": "laser_neutral", "kind": "object", "tab": 1, "type": "LaserHazard", "container": "Hazards",
 		"scene": "res://components/laser_hazard.tscn",
 		"label_key": "ed_obj_laser_neutral", "icon": "res://assets/sprites/laser_emitter.png",
-		"default_props": {"hazard_type": 0, "period": 2.0, "duty": 0.5, "start_on": true},
+		"default_props": {"hazard_type": 0, "period": 2.0, "duty": 0.5, "start_on": true, "rotation_deg": 0},
 	},
 	{
 		"id": "laser_cyan", "kind": "object", "tab": 1, "type": "LaserHazard", "container": "Hazards",
 		"scene": "res://components/laser_hazard.tscn",
 		"label_key": "ed_obj_laser_cyan", "icon": "res://assets/sprites/laser_emitter.png",
-		"default_props": {"hazard_type": 1, "period": 2.0, "duty": 0.5, "start_on": true},
+		"default_props": {"hazard_type": 1, "period": 2.0, "duty": 0.5, "start_on": true, "rotation_deg": 0},
 	},
 	{
 		"id": "laser_orange", "kind": "object", "tab": 1, "type": "LaserHazard", "container": "Hazards",
 		"scene": "res://components/laser_hazard.tscn",
 		"label_key": "ed_obj_laser_orange", "icon": "res://assets/sprites/laser_emitter.png",
-		"default_props": {"hazard_type": 2, "period": 2.0, "duty": 0.5, "start_on": true},
+		"default_props": {"hazard_type": 2, "period": 2.0, "duty": 0.5, "start_on": true, "rotation_deg": 0},
 	},
 
 	# --- Tab 2: Portals, Pads & Orbs ---
@@ -110,19 +110,19 @@ const PALETTE_ITEMS: Array[Dictionary] = [
 		"id": "pad_yellow", "kind": "object", "tab": 2, "type": "JumpPad", "container": "Mechanisms",
 		"scene": "res://components/jump_pad.tscn",
 		"label_key": "ed_obj_pad_yellow", "icon": "res://assets/sprites/jump_pad_yellow.png",
-		"default_props": {"pad_type": 0},
+		"default_props": {"pad_type": 0, "rotation_deg": 0},
 	},
 	{
 		"id": "pad_pink", "kind": "object", "tab": 2, "type": "JumpPad", "container": "Mechanisms",
 		"scene": "res://components/jump_pad.tscn",
 		"label_key": "ed_obj_pad_pink", "icon": "res://assets/sprites/jump_pad_pink.png",
-		"default_props": {"pad_type": 1},
+		"default_props": {"pad_type": 1, "rotation_deg": 0},
 	},
 	{
 		"id": "pad_red", "kind": "object", "tab": 2, "type": "JumpPad", "container": "Mechanisms",
 		"scene": "res://components/jump_pad.tscn",
 		"label_key": "ed_obj_pad_red", "icon": "res://assets/sprites/jump_pad_red.png",
-		"default_props": {"pad_type": 2},
+		"default_props": {"pad_type": 2, "rotation_deg": 0},
 	},
 	{
 		"id": "orb_yellow", "kind": "object", "tab": 2, "type": "JumpOrb", "container": "Mechanisms",
@@ -148,7 +148,7 @@ const PALETTE_ITEMS: Array[Dictionary] = [
 		"id": "pressure_button", "kind": "object", "tab": 3, "type": "PressureButton", "container": "Mechanisms",
 		"scene": "res://components/pressure_button.tscn",
 		"label_key": "ed_obj_pressure_button", "icon": "res://assets/sprites/pressure_button.png",
-		"default_props": {"mode": 0, "activator": 0, "pair_window": 0.5, "paired_uid": ""},
+		"default_props": {"mode": 0, "activator": 0, "pair_window": 0.5, "paired_uid": "", "rotation_deg": 0},
 	},
 	{
 		"id": "mech_platform", "kind": "object", "tab": 3, "type": "MechanizedPlatform", "container": "Mechanisms",

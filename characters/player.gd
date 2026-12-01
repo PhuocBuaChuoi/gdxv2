@@ -26,7 +26,7 @@ const FORM_NAMES: Array[StringName] = [&"CUBE", &"SHIP", &"UFO", &"DASH"]
 
 @export_range(1, 2) var player_id: int = 1
 @export var gravity_direction: int = 1
-@export_enum("NONE", "BIRD", "BUNNY", "FROG") var skin: String = "NONE"
+@export var skin: String = "NONE"
 @export var ceiling_y: float = -48.0
 @export var floor_kill_y: float = 720.0
 @export var enforce_vertical_bounds: bool = true
@@ -489,15 +489,27 @@ func _update_visual() -> void:
 		outline_line.width = 3.0
 
 
+func set_skin(new_skin: String) -> void:
+	skin = new_skin.strip_edges().to_upper()
+	if skin == "":
+		skin = "NONE"
+	_skin_animation = ""
+	if is_inside_tree() and visual_root != null:
+		_setup_skin_visual()
+		_update_visual()
+		_sync_skin_rotation()
+
+
 func _setup_skin_visual() -> void:
 	if _skin_visual != null and is_instance_valid(_skin_visual):
 		_skin_visual.queue_free()
 		_skin_visual = null
+	_skin_body = null
 	var old := visual_root.get_node_or_null("SkinVisual")
 	if old != null:
 		old.free()
 	var skin_name := skin.to_lower()
-	if skin_name == "none" or not Skins.all_skins().has(skin_name):
+	if skin_name == "none" or not Skins.has_skin(skin_name):
 		skin = "NONE"
 		return
 	_skin_visual = Skins.make_skin_visual(skin_name, "idle", 8.0, 48.0)

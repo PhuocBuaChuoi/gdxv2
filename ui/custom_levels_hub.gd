@@ -38,7 +38,7 @@ func _ready() -> void:
 	_new_button.grab_focus()
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio != null:
-		audio.call("play_music")
+		audio.call("play_music", "menu")
 
 
 func _exit_tree() -> void:

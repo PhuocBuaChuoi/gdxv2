@@ -7,6 +7,10 @@ const LEVEL_DIR := "res://levels"
 const LEVEL_PREFIX := "level_"
 const EDITOR_SCENE := "res://ui/level_editor.tscn"
 const HUB_SCENE := "res://ui/custom_levels_hub.tscn"
+const Skins = preload("res://resources/character_skins.gd")
+
+signal coins_changed(new_total: int)
+signal skins_changed()
 
 var save_path: String = "user://save_data.cfg"
 var levels: Array[String] = []
@@ -15,6 +19,15 @@ var custom_meta: Dictionary = {}
 var current_index: int = -1
 var unlocked: int = 1
 var best: Dictionary = {}
+
+# Economy & Per-player Skins
+var coins: int = 0
+var claimed_first_clear: Dictionary = {}
+var owned_skins: Array[String] = ["bird", "frog"]
+var equipped_skin_p1: String = "bird"
+var equipped_skin_p2: String = "frog"
+var last_coins_earned: int = 0
+var last_first_clear_bonus: bool = false
 
 # Playtest & Custom Editor handoff state
 var is_playtest: bool = false
@@ -39,6 +52,8 @@ func _exit_tree() -> void:
 
 func _on_level_completed(level_index: int, deaths: int, time_taken: float) -> void:
 	if is_playtest:
+		last_coins_earned = 0
+		last_first_clear_bonus = false
 		return
 	record_result(level_index, time_taken, deaths)
 
@@ -267,7 +282,85 @@ func record_result(index: int, time_taken: float, death_count: int) -> void:
 	else:
 		best[key]["time"] = minf(float(best[key]["time"]), time_taken)
 		best[key]["deaths"] = mini(int(best[key]["deaths"]), death_count)
+	award_level_coins(index, death_count, key)
 	save_progress()
+
+
+func _result_key_for(index: int) -> String:
+	var key := str(index)
+	if is_custom_index(index):
+		var meta := custom_info_at(index)
+		var cid := str(meta.get("id", ""))
+		if cid != "":
+			key = "custom_" + cid
+	return key
+
+
+func award_level_coins(index: int, death_count: int, key_override: String = "") -> int:
+	if index < 0:
+		last_coins_earned = 0
+		last_first_clear_bonus = false
+		return 0
+	var key := key_override if key_override != "" else _result_key_for(index)
+	var is_custom := is_custom_index(index)
+	var base := 20 if is_custom else 30
+	var star_bonus := 20 if death_count < 3 else (10 if death_count < 6 else 0)
+	var first_bonus := 0
+	last_first_clear_bonus = not claimed_first_clear.has(key)
+	if last_first_clear_bonus:
+		claimed_first_clear[key] = true
+		first_bonus = 30
+	var earned := base + star_bonus + first_bonus
+	coins += earned
+	last_coins_earned = earned
+	coins_changed.emit(coins)
+	return earned
+
+
+func add_coins(amount: int) -> int:
+	coins = maxi(0, coins + amount)
+	coins_changed.emit(coins)
+	save_progress()
+	return coins
+
+
+func is_skin_owned(skin_id: String) -> bool:
+	var id := skin_id.to_lower()
+	return owned_skins.has(id) or id == "bird" or id == "frog"
+
+
+func get_equipped_skin(player_id: int) -> String:
+	var sid := equipped_skin_p2 if player_id == 2 else equipped_skin_p1
+	return sid if Skins.has_skin(sid) and is_skin_owned(sid) else ("frog" if player_id == 2 else "bird")
+
+
+func buy_skin(skin_id: String) -> bool:
+	var id := skin_id.to_lower()
+	if not Skins.has_skin(id) or is_skin_owned(id):
+		return false
+	var info := Skins.skin_info(id)
+	var price := int(info.get("price", 0))
+	if coins < price:
+		return false
+	coins -= price
+	owned_skins.append(id)
+	save_progress()
+	coins_changed.emit(coins)
+	skins_changed.emit()
+	return true
+
+
+func equip_skin(player_id: int, skin_id: String) -> bool:
+	var id := skin_id.to_lower()
+	if not Skins.has_skin(id) or not is_skin_owned(id):
+		return false
+	if player_id == 2:
+		equipped_skin_p2 = id
+	else:
+		equipped_skin_p1 = id
+	save_progress()
+	skins_changed.emit()
+	return true
 
 
 func best_record_for(index: int) -> Dictionary:
@@ -286,6 +379,11 @@ func save_progress() -> void:
 	cfg.load(save_path)
 	cfg.set_value("progress", "unlocked", unlocked)
 	cfg.set_value("progress", "best", best)
+	cfg.set_value("economy", "coins", coins)
+	cfg.set_value("economy", "claimed_first_clear", claimed_first_clear)
+	cfg.set_value("skins", "owned", owned_skins)
+	cfg.set_value("skins", "p1", equipped_skin_p1)
+	cfg.set_value("skins", "p2", equipped_skin_p2)
 	cfg.save(save_path)
 
 
@@ -296,3 +394,17 @@ func load_progress() -> void:
 	unlocked = int(cfg.get_value("progress", "unlocked", 1))
 	unlocked = clampi(unlocked, 1, maxi(campaign_total if campaign_total > 0 else level_count(), 1))
 	best = cfg.get_value("progress", "best", {}) as Dictionary
+	coins = maxi(0, int(cfg.get_value("economy", "coins", 0)))
+	var cfc: Variant = cfg.get_value("economy", "claimed_first_clear", {})
+	claimed_first_clear = (cfc as Dictionary).duplicate() if cfc is Dictionary else {}
+	owned_skins = ["bird", "frog"]
+	var saved_owned: Variant = cfg.get_value("skins", "owned", ["bird", "frog"])
+	if saved_owned is Array:
+		for item in (saved_owned as Array):
+			var sid := str(item).to_lower()
+			if Skins.has_skin(sid) and not owned_skins.has(sid):
+				owned_skins.append(sid)
+	var p1 := str(cfg.get_value("skins", "p1", "bird")).to_lower()
+	var p2 := str(cfg.get_value("skins", "p2", "frog")).to_lower()
+	equipped_skin_p1 = p1 if Skins.has_skin(p1) and is_skin_owned(p1) else "bird"
+	equipped_skin_p2 = p2 if Skins.has_skin(p2) and is_skin_owned(p2) else "frog"

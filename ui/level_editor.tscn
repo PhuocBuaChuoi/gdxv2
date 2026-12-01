@@ -51,6 +51,10 @@ placeholder_text = "Tên màn custom..."
 custom_minimum_size = Vector2(86, 38)
 layout_mode = 2
 
+[node name="TemplateOpt" type="OptionButton" parent="RootVBox/TopBar/TopRow"]
+custom_minimum_size = Vector2(126, 38)
+layout_mode = 2
+
 [node name="BgBtn" type="Button" parent="RootVBox/TopBar/TopRow"]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2

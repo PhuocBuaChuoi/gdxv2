@@ -1,14 +1,9 @@
 class_name CharacterSkins
 extends RefCounted
 
-## 3 skin nhân vật (nghiên cứu từ ảnh sheet thật, 2026-10-16).
-## Mỗi skin pick state hợp lý nhất từ frame có sẵn:
-##  - bird  (chim xanh 3x4): idle trước / chạy trái-phải / nhảy / lộn (trọng lực đảo)
-##  - bunny (thỏ trắng 4x8): ngồi idle / chạy / nhảy (hop) / ngồi xổm (tiếp đất)
-##  - frog  (ếch xanh 8x4):  idle ộp / chạy / nhảy / lộn lưng
-## Chết KHÔNG có state riêng (dùng death_explosion VFX theo T2.04).
-## Hướng mặt trong sheet cần verify lại trong editor khi gắn (ghi trong
-## resources/SPRITE_CASTING.md).
+## Quản lý 3 skin cơ bản (bird, bunny, frog) + 5 skin pixel-art mở rộng trong Shop.
+## Lưu ý: all_skins() giữ nguyên 3 skin cơ bản để bảo toàn tương thích unit test tài nguyên gốc;
+## all_playable_skins() và shop_catalog() trả về đầy đủ 8 skin cho gameplay, Menu & Shop.
 
 const Frames = preload("res://resources/asset_frames.gd")
 const Catalog = preload("res://resources/potential_assets.gd")
@@ -16,11 +11,24 @@ const Catalog = preload("res://resources/potential_assets.gd")
 const BIRD := "bird"
 const BUNNY := "bunny"
 const FROG := "frog"
+const CYBER_CAT := "cyber_cat"
+const ASTRO_BOT := "astro_bot"
+const PLASMA_FOX := "plasma_fox"
+const SHADOW_NINJA := "shadow_ninja"
+const SOLAR_DRAGON := "solar_dragon"
 
 const SKIN_SHEET := {
 	BIRD: "res://potential_Assets/414106291_1106212887401608_3683585317607262297_n.png",
 	BUNNY: "res://potential_Assets/843571651_1597512422056563_8475109056225243844_n.png",
 	FROG: "res://potential_Assets/849134050_4846796575550706_3729985077334381458_n.png",
+}
+
+const STRIP_SKINS := {
+	CYBER_CAT: "res://assets/sprites/skins/skin_cyber_cat.png",
+	ASTRO_BOT: "res://assets/sprites/skins/skin_astro_bot.png",
+	PLASMA_FOX: "res://assets/sprites/skins/skin_plasma_fox.png",
+	SHADOW_NINJA: "res://assets/sprites/skins/skin_shadow_ninja.png",
+	SOLAR_DRAGON: "res://assets/sprites/skins/skin_solar_dragon.png",
 }
 
 ## Frame index tính theo hàng trên-xuống, trái-sang-phải của sheet.
@@ -46,31 +54,106 @@ const SKIN_STATES := {
 	},
 }
 
+const STRIP_STATES := {
+	"idle": [0],
+	"run": [1, 2],
+	"jump": [3],
+}
+
+const SHOP_ITEMS := [
+	{"id": BIRD, "name_key": "skin_name_bird", "desc_key": "skin_desc_bird", "price": 0, "accent": Color(0.24, 0.94, 1.0)},
+	{"id": FROG, "name_key": "skin_name_frog", "desc_key": "skin_desc_frog", "price": 0, "accent": Color(0.32, 0.96, 0.54)},
+	{"id": BUNNY, "name_key": "skin_name_bunny", "desc_key": "skin_desc_bunny", "price": 40, "accent": Color(0.92, 0.96, 1.0)},
+	{"id": CYBER_CAT, "name_key": "skin_name_cyber_cat", "desc_key": "skin_desc_cyber_cat", "price": 60, "accent": Color(0.32, 0.92, 1.0)},
+	{"id": ASTRO_BOT, "name_key": "skin_name_astro_bot", "desc_key": "skin_desc_astro_bot", "price": 100, "accent": Color(0.46, 0.78, 1.0)},
+	{"id": PLASMA_FOX, "name_key": "skin_name_plasma_fox", "desc_key": "skin_desc_plasma_fox", "price": 140, "accent": Color(1.0, 0.56, 0.22)},
+	{"id": SHADOW_NINJA, "name_key": "skin_name_shadow_ninja", "desc_key": "skin_desc_shadow_ninja", "price": 180, "accent": Color(0.96, 0.34, 0.52)},
+	{"id": SOLAR_DRAGON, "name_key": "skin_name_solar_dragon", "desc_key": "skin_desc_solar_dragon", "price": 250, "accent": Color(1.0, 0.78, 0.24)},
+]
+
 
 static func all_skins() -> Array:
 	return [BIRD, BUNNY, FROG]
 
 
+static func all_playable_skins() -> Array:
+	return [BIRD, FROG, BUNNY, CYBER_CAT, ASTRO_BOT, PLASMA_FOX, SHADOW_NINJA, SOLAR_DRAGON]
+
+
+static func has_skin(skin_id: String) -> bool:
+	return all_playable_skins().has(skin_id.to_lower())
+
+
+static func shop_catalog() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item in SHOP_ITEMS:
+		out.append((item as Dictionary).duplicate())
+	return out
+
+
+static func skin_info(skin_id: String) -> Dictionary:
+	var key := skin_id.to_lower()
+	for item in SHOP_ITEMS:
+		if str(item["id"]) == key:
+			return (item as Dictionary).duplicate()
+	return {}
+
+
+static func is_strip_skin(skin_id: String) -> bool:
+	return STRIP_SKINS.has(skin_id.to_lower())
+
+
 static func sheet_of(skin: String) -> String:
-	return str(SKIN_SHEET.get(skin, ""))
+	var key := skin.to_lower()
+	if SKIN_SHEET.has(key):
+		return str(SKIN_SHEET[key])
+	if STRIP_SKINS.has(key):
+		return str(STRIP_SKINS[key])
+	return ""
 
 
 static func states(skin: String) -> Dictionary:
-	return (SKIN_STATES.get(skin, {}) as Dictionary).duplicate()
+	var key := skin.to_lower()
+	if is_strip_skin(key):
+		return STRIP_STATES.duplicate()
+	return (SKIN_STATES.get(key, {}) as Dictionary).duplicate()
 
 
 static func has_state(skin: String, state: String) -> bool:
-	return (SKIN_STATES.get(skin, {}) as Dictionary).has(state)
+	var key := skin.to_lower()
+	if is_strip_skin(key):
+		return STRIP_STATES.has(state)
+	return (SKIN_STATES.get(key, {}) as Dictionary).has(state)
+
+
+static func _strip_frame_texture(path: String, idx: int) -> Texture2D:
+	var tex := load(path) as Texture2D
+	if tex == null:
+		return null
+	var fw := mini(64, maxi(1, int(tex.get_width() / 4)))
+	var fh := maxi(1, int(tex.get_height()))
+	var atlas := AtlasTexture.new()
+	atlas.atlas = tex
+	atlas.region = Rect2(float(clampi(idx, 0, 3) * fw), 0.0, float(fw), float(fh))
+	return atlas
 
 
 ## Texture từng frame của state (Atlas trực tiếp hoặc đã tách nền).
 static func state_frames(skin: String, state: String) -> Array:
+	var key := skin.to_lower()
 	var out: Array = []
-	var sheet := sheet_of(skin)
+	var sheet := sheet_of(key)
 	if sheet == "":
 		return out
+	if is_strip_skin(key):
+		var indices := STRIP_STATES.get(state, [0]) as Array
+		for i in indices:
+			var at := _strip_frame_texture(sheet, int(i))
+			if at != null:
+				out.append(at)
+		return out
 	var use_alpha: bool = bool(Frames.grid(sheet).get("has_alpha", true))
-	for i in ((SKIN_STATES.get(skin, {}) as Dictionary).get(state, []) as Array):
+	for i in ((SKIN_STATES.get(key, {}) as Dictionary).get(state, []) as Array):
 		var idx: int = clampi(int(i), 0, maxi(Frames.frame_count(sheet) - 1, 0))
 		if use_alpha:
 			out.append(Frames.frame_texture(sheet, idx))
@@ -79,21 +162,34 @@ static func state_frames(skin: String, state: String) -> Array:
 	return out
 
 
+static func preview_texture(skin_id: String) -> Texture2D:
+	var frames := state_frames(skin_id, "idle")
+	if frames.is_empty():
+		return null
+	return frames[0] as Texture2D
+
+
 ## VisualRoot chạy animation state, gắn vào player/enemy được ngay.
 static func make_skin_visual(skin: String, state: String, fps: float = 8.0, target_height: float = 48.0, modulate: Color = Color.WHITE) -> Node2D:
+	var key := skin.to_lower()
 	var root := Node2D.new()
 	root.name = "VisualRoot"
-	var frames_list: Array = state_frames(skin, state)
+	var frames_list: Array = state_frames(key, state)
 	var anim := AnimatedSprite2D.new()
 	anim.name = "Body"
 	anim.centered = true
+	anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var frames := SpriteFrames.new()
 	frames.set_animation_speed("default", maxf(fps, 0.01))
 	for t in frames_list:
 		frames.add_frame("default", t, 1.0 / maxf(fps, 0.01))
 	anim.frames = frames
-	var fs: Vector2i = Frames.grid(sheet_of(skin)).get("frame_size", Vector2i(1, 1))
-	anim.scale = Frames.fit_scale(fs, target_height)
+	if is_strip_skin(key):
+		var s := target_height / 54.0
+		anim.scale = Vector2(s, s)
+	else:
+		var fs: Vector2i = Frames.grid(sheet_of(key)).get("frame_size", Vector2i(1, 1))
+		anim.scale = Frames.fit_scale(fs, target_height)
 	anim.modulate = modulate
 	if frames.get_frame_count("default") > 0:
 		anim.play("default")

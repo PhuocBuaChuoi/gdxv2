@@ -1,0 +1,194 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://ui/skin_shop.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://levels/stage_background.tscn" id="2_bg"]
+[ext_resource type="Theme" path="res://resources/cyber_theme.tres" id="3_theme"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/coin_icon.png" id="4_coin"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_coin_pill"]
+bg_color = Color(0.08, 0.06, 0.02, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.28, 0.92)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_preview_box"]
+bg_color = Color(0.03, 0.06, 0.12, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.88, 1, 0.75)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+
+[node name="SkinShop" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_script")
+
+[node name="StageBackground" parent="." instance=ExtResource("2_bg")]
+dim = 0.6
+
+[node name="DimBackdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.02, 0.04, 0.095, 0.5)
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 68
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 68
+theme_override_constants/margin_bottom = 36
+
+[node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderPanel" type="PanelContainer" parent="SafeMargin/MainVBox"]
+layout_mode = 2
+
+[node name="HeaderHBox" type="HBoxContainer" parent="SafeMargin/MainVBox/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="TitleVBox" type="VBoxContainer" parent="SafeMargin/MainVBox/HeaderPanel/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="TitleLabel" type="Label" parent="SafeMargin/MainVBox/HeaderPanel/HeaderHBox/TitleVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "CỬA HÀNG SKIN"
+
+[node name="SubtitleLabel" type="Label" parent="SafeMargin/MainVBox/HeaderPanel/HeaderHBox/TitleVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.9, 0.98, 0.92)
+theme_override_font_sizes/font_size = 17
+text = "Dùng xu qua màn để mua & trang bị skin riêng cho P1 và P2"
+autowrap_mode = 2
+
+[node name="CoinsPill" type="PanelContainer" parent="SafeMargin/MainVBox/HeaderPanel/HeaderHBox"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_coin_pill")
+
+[node name="CoinsHBox" type="HBoxContainer" parent="SafeMargin/MainVBox/HeaderPanel/HeaderHBox/CoinsPill"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CoinIcon" type="TextureRect" parent="SafeMargin/MainVBox/HeaderPanel/HeaderHBox/CoinsPill/CoinsHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("4_coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CoinsLabel" type="Label" parent="SafeMargin/MainVBox/HeaderPanel/HeaderHBox/CoinsPill/CoinsHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.3, 1)
+theme_override_font_sizes/font_size = 24
+text = "0 Xu"
+
+[node name="BackBtn" type="Button" parent="SafeMargin/MainVBox/HeaderPanel/HeaderHBox"]
+custom_minimum_size = Vector2(170, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 20
+text = "Quay Lại"
+
+[node name="TargetBar" type="PanelContainer" parent="SafeMargin/MainVBox"]
+layout_mode = 2
+
+[node name="TargetHBox" type="HBoxContainer" parent="SafeMargin/MainVBox/TargetBar"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="P1SelectBtn" type="Button" parent="SafeMargin/MainVBox/TargetBar/TargetHBox"]
+custom_minimum_size = Vector2(260, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Nhân vật P1 (Cyan)"
+
+[node name="P1PreviewBox" type="PanelContainer" parent="SafeMargin/MainVBox/TargetBar/TargetHBox"]
+custom_minimum_size = Vector2(76, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_preview_box")
+
+[node name="P1PreviewAnchor" type="Control" parent="SafeMargin/MainVBox/TargetBar/TargetHBox/P1PreviewBox"]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+
+[node name="StatusLabel" type="Label" parent="SafeMargin/MainVBox/TargetBar/TargetHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.4, 1, 0.72, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="P2PreviewBox" type="PanelContainer" parent="SafeMargin/MainVBox/TargetBar/TargetHBox"]
+custom_minimum_size = Vector2(76, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_preview_box")
+
+[node name="P2PreviewAnchor" type="Control" parent="SafeMargin/MainVBox/TargetBar/TargetHBox/P2PreviewBox"]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+
+[node name="P2SelectBtn" type="Button" parent="SafeMargin/MainVBox/TargetBar/TargetHBox"]
+custom_minimum_size = Vector2(260, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Nhân vật P2 (Cam)"
+
+[node name="CatalogPanel" type="PanelContainer" parent="SafeMargin/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CatalogScroll" type="ScrollContainer" parent="SafeMargin/MainVBox/CatalogPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="SkinGrid" type="GridContainer" parent="SafeMargin/MainVBox/CatalogPanel/CatalogScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 4
+
+[connection signal="pressed" from="SafeMargin/MainVBox/HeaderPanel/HeaderHBox/BackBtn" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="SafeMargin/MainVBox/TargetBar/TargetHBox/P1SelectBtn" to="." method="_on_select_p1"]
+[connection signal="pressed" from="SafeMargin/MainVBox/TargetBar/TargetHBox/P2SelectBtn" to="." method="_on_select_p2"]
