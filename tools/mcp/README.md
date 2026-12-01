@@ -124,6 +124,8 @@ Action id: `p1_left|p1_right|p1_jump|p1_action` và bộ `p2_*` tương ứng; `
 | `session_gate_blocked.json` | level_03: P1 đi trên trần đâm vào vách ngăn (trước fix: kẹt `x=1225.9`) |
 | `session_gate_open.json` | level_03: bấm cả 2 nút đồng thời rồi đi qua cửa (sau fix: `x=1908`) |
 | `session_gate_open_06.json` | level_06: bản tương tự (sau fix: `x=1801.9`) |
+| `hunt_box_pit.mjs` | soft-lock: chơi thật màn 2, đẩy hộp xuống hố gai rồi thử R / nút HOLD / cổng đích |
+| `hud_probe.mjs` | đo HUD ở `--resolution WxH`: inset so với viền thẻ + chữ có tràn label không |
 
 Mẫu một bước trong `--script`:
 
@@ -251,3 +253,44 @@ Bằng chứng live (`tools/mcp/runs/level_06.json`, step `floor_button`):
 hộp **680 → 909.8**, `is_on = true`, P2 đứng ở 810.6 (ngoài bàn nút), tức
 chỉ có hộp giữ nút sàn. Nút là HOLD nên trước đó không thể "ăn may": nếu hộp trượt khỏi
 864..936 thì `is_on` sai ngay và run fail.
+
+## Vòng 4 — soft-lock hộp rơi xuống hố gai (màn 2, đã sửa)
+
+Chơi thật bằng `node tools/mcp/hunt_box_pit.mjs` (route tàu của L2, P2 xuống đất bên
+phải hộp rồi giữ `p2_left`): hộp 1120 → 1080 → 991 (nút) → 901 → 782 → **rơi xuống hố
+gai**, dừng ở `x=438.34, y=508.3, sleeping=true`; frame `.tmp/mcp/runs/box_pit.png`.
+Đo state ngay sau đó: `is_on=false`, `door.is_open=false`, `gate._done=false`. Trước fix,
+bấm R (`game_restart_checkpoint`) chỉ hồi sinh 2 player, hộp **vẫn 438.34/508.3** ⇒ nút
+HOLD chỉ mở khi có người đứng đè, mà `DualExitGate` đòi cả 2 player ⇒ **màn không thể
+thắng** (chỉ thoát bằng pause → Restart, mất cả màn).
+
+14. `components/floating_box.gd` — hộp không nằm trong nhóm `checkpoint_resettable`
+    nên không có đường về. Thêm `_home` lúc `_ready` + `reset_to_checkpoint()` (về chỗ
+    cũ, zero velocity, bỏ ngủ); `level_controller` đã sẵn vòng lặp reset nhóm này.
+    Sau fix, cùng run: hộp rơi xuống `x=522.06, y=508.3` (P2 còn sống ở gờ 765,
+    `attempts=0`), bấm R → hộp **về 1120/412.3**, `attempts=1`; P2 bước lên nút →
+    `is_on=true, door=true`, bước ra → `false` (frame `box_pit_after_respawn.png`).
+15. `components/pressure_button.gd::reset_to_checkpoint` — xoá sạch `_bodies` khi hồi
+    sinh, nhưng vật đang **đứng yên** trên bàn (hộp) không bắn `body_entered` lần nữa,
+    nên nút tắt vĩnh viễn dù hộp vẫn nằm trên: đo được hộp `x=989.15` (trong bàn
+    964..1036) mà `is_on=false` sau một lần P2 chết. Giờ chỉ reset latch/press_time và
+    tính lại `is_on` từ `_bodies`; `body_exited` (do hồi sinh dịch player ra) tự lo phần
+    còn lại.
+
+Hồi quy: `tests/test_phase6_tools.gd::test_hold_button_keeps_resting_body_after_respawn`
+và `tests/test_phase7_levels.gd::test_level_02_coop_box_returns_home_on_respawn`.
+
+### HUD ở độ phân giải khác 960×540
+
+`node tools/mcp/hud_probe.mjs --resolution 1280x720` (và `1024x768`, `960x540`) — chạy
+thật rồi đọc rect trong game:
+
+| Cửa sổ | Viewport | Inset trái/phải | Chữ rộng nhất | Kết quả |
+|---|---|---|---|---|
+| 960×540 | 1920×1080 | 46 / 46 | 160 ≤ 270 | vừa khung |
+| 1280×720 | 1920×1080 | 46 / 46 | 160 ≤ 270 | vừa khung |
+| 1024×768 (4:3) | 1920×1440 | 46 / 46 | 160 ≤ 270 | vừa khung |
+
+Inset đo từ mép thẻ, viền thẻ vẽ 36px ⇒ còn 10px nền tối mỗi bên; ảnh
+`.tmp/mcp/runs/hud_<WxH>.png`. Không phải sửa anchor: các cột neo theo cạnh phải nên
+inset không đổi khi viewport đổi tỉ lệ; assertion `test_phase8_ui.gd` giữ mốc ≥ 40px.

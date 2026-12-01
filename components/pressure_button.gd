@@ -35,10 +35,15 @@ func _ready() -> void:
 ## T5.04.5 — mở latch/kết thúc trạng thái TOGGLE khi hồi sinh để cửa không bị
 ## giữ mở (hoặc giữ đóng) sai so với trạng thái lúc lưu checkpoint.
 func reset_to_checkpoint(_snapshot: CheckpointSnapshot = null) -> void:
-	_bodies.clear()
+	# KHONG xoa _bodies: hoi sinh dich player ra khoi ban thi Area2D tu ban
+	# body_exited, con vat dung yen tren ban (CoopBox) thi khong ban body_entered
+	# lan nua - xoa tay o day lam nut tat vinh vien du hop van nam tren ban.
 	_latched = false
 	_press_time = -10.0
-	_set_on(false)
+	if mode == 1:
+		_set_on(false)
+	else:
+		_set_on(_bodies.size() > 0)
 
 
 func is_latched() -> bool:

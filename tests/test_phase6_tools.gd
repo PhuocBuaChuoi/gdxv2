@@ -176,6 +176,22 @@ func test_pressure_button_modes() -> void:
 	_despawn(p2)
 
 
+## Bug that soft-locked level 2: hoi sinh xoa _bodies, nhung CoopBox dang nam
+## tren ban khong ban body_entered lan nua -> nut tat mai du hop van de.
+func test_hold_button_keeps_resting_body_after_respawn() -> void:
+	var btn := _spawn("res://components/pressure_button.tscn")
+	var box: Node = (load("res://components/coop_box.tscn") as PackedScene).instantiate()
+	host_root.add_child(box)
+	btn.call("_on_body_entered", box)
+	assert_true(bool(btn.get("is_on")), "T6.06 HOLD: hop nam tren ban -> bat")
+	btn.call("reset_to_checkpoint")
+	assert_true(bool(btn.get("is_on")), "T6.06 HOLD: hoi sinh khong duoc quen vat dang nam tren ban")
+	btn.call("_on_body_exited", box)
+	assert_true(not bool(btn.get("is_on")), "T6.06 HOLD: vat roi khoi ban -> tat")
+	_despawn(btn)
+	_despawn(box)
+
+
 func test_pressure_button_filters_and_pair() -> void:
 	var p1 := _player(1)
 	var p2 := _player(2)

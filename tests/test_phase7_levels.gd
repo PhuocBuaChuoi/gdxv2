@@ -366,6 +366,23 @@ func test_level_02_coop_design_guarantees() -> void:
 	lvl.free()
 
 
+## Soft-lock man 2: hop bi day xuong ho gai thi khong the lay lai, nut HOLD chi
+## mo khi co player de, con cong dich doi ca 2 player -> khong the thang. Hoi
+## sinh/R phai dua hop ve vi tri dau man.
+func test_level_02_coop_box_returns_home_on_respawn() -> void:
+	var lvl: Node = (load("res://levels/level_02.tscn") as PackedScene).instantiate()
+	host_root.add_child(lvl)
+	var box := lvl.get_node("Mechanisms/CoopBox") as RigidBody2D
+	var home := box.global_position
+	box.global_position = Vector2(438.0, 508.0) # day xuong ho gai
+	box.linear_velocity = Vector2(-120.0, 180.0)
+	lvl.call("_on_level_reset_to_checkpoint", null)
+	assert_eq(box.global_position, home, "level_02: hop roi xuong ho phai ve cho cu khi hoi sinh")
+	assert_eq(box.linear_velocity, Vector2.ZERO, "level_02: hop ve cho cu thi dung yen")
+	host_root.remove_child(lvl)
+	lvl.free()
+
+
 func test_level_03_loads_and_paints() -> void:
 	var ps: PackedScene = load("res://levels/level_03.tscn") as PackedScene
 	assert_true(ps != null, "level_03 load duoc")
