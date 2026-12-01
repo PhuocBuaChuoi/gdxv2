@@ -795,6 +795,15 @@ func _collision_rect(n: Node2D) -> Rect2:
 	elif cs.shape is CapsuleShape2D:
 		var cap := cs.shape as CapsuleShape2D
 		size = Vector2(cap.radius * 2.0, cap.height)
+	elif cs.shape is ConvexPolygonShape2D:
+		var pts := (cs.shape as ConvexPolygonShape2D).points
+		if not pts.is_empty():
+			var min_p := pts[0]
+			var max_p := pts[0]
+			for pt: Vector2 in pts:
+				min_p = Vector2(minf(min_p.x, pt.x), minf(min_p.y, pt.y))
+				max_p = Vector2(maxf(max_p.x, pt.x), maxf(max_p.y, pt.y))
+			size = max_p - min_p
 	if size == Vector2.ZERO:
 		return Rect2()
 	var center: Vector2 = n.global_position + cs.position
@@ -825,3 +834,37 @@ func test_all_five_stage_background_themes() -> void:
 	assert_eq(seen_sigs.size(), 5, "Ca 5 theme background dung 5 texture khac nhau")
 	host_root.remove_child(bg)
 	bg.free()
+
+
+func test_all_six_levels_have_bedrock_under_spikes_and_clear_gates() -> void:
+	for lvl_name: String in ["level_01", "level_02", "level_03", "level_04", "level_05", "level_06"]:
+		var lvl: Node = (load("res://levels/%s.tscn" % lvl_name) as PackedScene).instantiate()
+		host_root.add_child(lvl)
+		var layer := lvl.get_node("TerrainLayer") as TileMapLayer
+		var hazards := lvl.get_node("Hazards")
+		for h in hazards.get_children():
+			if h is SpikeHazard:
+				var spike := h as SpikeHazard
+				if spike.orientation == 0 and spike.global_position.x >= 0.0:
+					var tc := maxi(1, spike.tile_count)
+					var cy := floori((spike.global_position.y + 24.0) / 48.0)
+					for k in range(tc):
+						var sx := spike.global_position.x + (float(k) - float(tc - 1) * 0.5) * 48.0
+						var cx := floori(sx / 48.0)
+						assert_true(_cell_blocks(layer, Vector2i(cx, cy)),
+							"%s/%s: gai o (%d,%d) phai co gach nen ben duoi (khong lo lung)" % [lvl_name, spike.name, cx, cy])
+		var mechs := lvl.get_node("Mechanisms")
+		for m in mechs.get_children():
+			if m is EnergyGate:
+				var gate := m as EnergyGate
+				var gsz := gate.gate_pixel_size()
+				var x0 := floori((gate.global_position.x - gsz.x * 0.5 + 4.0) / 48.0)
+				var x1 := floori((gate.global_position.x + gsz.x * 0.5 - 4.0) / 48.0)
+				var y0 := floori((gate.global_position.y - gsz.y * 0.5 + 4.0) / 48.0)
+				var y1 := floori((gate.global_position.y + gsz.y * 0.5 - 4.0) / 48.0)
+				for cy in range(y0, y1 + 1):
+					for cx in range(x0, x1 + 1):
+						assert_true(not _cell_blocks(layer, Vector2i(cx, cy)),
+							"%s/%s: cua bi chong vao o gach (%d,%d)" % [lvl_name, gate.name, cx, cy])
+		host_root.remove_child(lvl)
+		lvl.free()

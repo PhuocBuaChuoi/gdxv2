@@ -15,6 +15,7 @@ script = ExtResource("1_button")
 shape = SubResource("Rectangle_pressure_button")
 
 [node name="Glow" type="Polygon2D" parent="."]
+visible = false
 polygon = PackedVector2Array(-48, -12, 48, -12, 48, 16, -48, 16)
 color = Color(0.3, 1.0, 0.55, 0.0)
 z_index = -1

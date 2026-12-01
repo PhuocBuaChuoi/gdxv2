@@ -31,10 +31,10 @@ background = "BRIGHT"
 ascii_map = PackedStringArray("================================================", "================================================", "                                                ", "    .       .       .               .       .   ", "                                                ", "========-=====================                  ", "                                                ", "                                                ", "                                                ", "================================================", "################################################", "################################################")
 
 [node name="ControlSign" type="Label" parent="."]
-offset_left = 72.0
-offset_top = 300.0
-offset_right = 820.0
-offset_bottom = 370.0
+offset_left = 450.0
+offset_top = 294.0
+offset_right = 1160.0
+offset_bottom = 362.0
 mouse_filter = 2
 z_index = 1
 theme_override_colors/font_color = Color(0.35, 0.93, 1, 0.85)

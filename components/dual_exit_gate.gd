@@ -30,9 +30,16 @@ func _process(delta: float) -> void:
 	var portal_field := get_node_or_null("PortalField") as Polygon2D
 	var charge_bar := get_node_or_null("ChargeBar") as Line2D
 	var crest := get_node_or_null("DiamondCrest") as Polygon2D
+	var gate_spr := get_node_or_null("GateSprite") as Sprite2D
 	
 	var now := Time.get_ticks_msec() / 1000.0
 	var both := both_inside()
+	if gate_spr != null:
+		if both:
+			var gp := 0.85 + 0.15 * sin(now * 16.0)
+			gate_spr.self_modulate = Color(1.25 * gp, 1.15 * gp, 0.85 * gp, 1.0)
+		else:
+			gate_spr.self_modulate = Color.WHITE
 	
 	# 1. Arch pulse
 	if arch != null:

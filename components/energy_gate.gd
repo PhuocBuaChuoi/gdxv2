@@ -122,7 +122,7 @@ func _apply_open(value: bool, instant: bool = false) -> void:
 		if is_instance_valid(line):
 			line.visible = false
 	if _border != null:
-		_border.visible = true
+		_border.visible = false
 		_border.default_color.a = 0.14 if value else 0.65
 	if _tween != null and _tween.is_valid():
 		_tween.kill()

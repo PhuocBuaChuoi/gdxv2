@@ -1156,7 +1156,7 @@ async function playLevel6(r) {
   // 3) Stop clear of the ceiling laser (kill edge 708 - 22 = 686), wait for the
   //    dark phase, then fly the top lane at y~200: under the raised bridge
   //    (152) and the ceiling spike (126), above the slab (240).
-  await r.walk(1, 660, { timeoutFrames: 400 });
+  await r.walk(1, 620, { sampleEvery: 2, timeoutFrames: 400 });
   if (!(await r.waitCycle(LASER_TOP))) throw new Error("ceiling laser never switched off");
   r.note("laser_off_p1");
   // Fly the 152..240 lane (bridge raised) only until past the ceiling spike at

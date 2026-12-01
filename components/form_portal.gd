@@ -78,11 +78,15 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _flash() -> void:
 	var frame := get_node_or_null("Frame") as Polygon2D
-	if frame == null:
-		return
-	var tween := create_tween()
-	tween.tween_property(frame, "modulate:a", 1.0, 0.05)
-	tween.tween_property(frame, "modulate:a", 0.72, 0.20)
+	if frame != null:
+		var tween := create_tween()
+		tween.tween_property(frame, "modulate:a", 1.0, 0.05)
+		tween.tween_property(frame, "modulate:a", 0.72, 0.20)
+	var spr := get_node_or_null("PortalSprite") as Sprite2D
+	if spr != null:
+		spr.self_modulate = Color(1.5, 1.5, 1.5, 1.0)
+		var stween := create_tween()
+		stween.tween_property(spr, "self_modulate", Color.WHITE, 0.22)
 
 
 func _player_allowed(body: Node2D) -> bool:

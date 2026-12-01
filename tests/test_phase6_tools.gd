@@ -562,3 +562,28 @@ func test_breakable_block_rebuild_has_no_duplicate_sprites() -> void:
 	_despawn(block)
 
 
+func test_pixel_art_components_hide_duplicate_procedural_layers() -> void:
+	var specs: Array[Dictionary] = [
+		{"scene": "res://components/jump_pad.tscn", "show": "Sprite", "hide": ["Pad", "Glow", "NeonEdge", "Base"]},
+		{"scene": "res://components/jump_orb.tscn", "show": "Sprite", "hide": ["Orb", "Glow", "Ring"]},
+		{"scene": "res://components/dash_orb.tscn", "show": "Sprite", "hide": ["Glow", "GlowRing"]},
+		{"scene": "res://components/coop_box.tscn", "show": "Sprite", "hide": ["Body", "InnerPlate", "CoreGlow", "CrossLines", "NeonOutline"]},
+		{"scene": "res://components/gravity_portal.tscn", "show": "PortalSprite", "hide": ["Backdrop", "PortalLine", "GlowRing", "Core"]},
+		{"scene": "res://components/form_portal.tscn", "show": "PortalSprite", "hide": ["Glow", "Frame", "Inner", "BackGlow", "NeonBorder"]},
+		{"scene": "res://components/dual_exit_gate.tscn", "show": "GateSprite", "hide": ["VortexBackdrop", "PortalField", "WaveLine1", "WaveLine2", "SynergyRing", "PostLeft", "PostRight", "Arch", "ArchGlow"]},
+		{"scene": "res://components/energy_gate.tscn", "show": "GateSprite", "hide": ["Panel", "Border", "ScanLines"]},
+		{"scene": "res://components/pressure_button.tscn", "show": "Visual/ButtonSprite", "hide": ["Glow", "Visual/Plate", "Visual/PlateTop", "Visual/Base", "Visual/BaseLine"]},
+	]
+	for spec: Dictionary in specs:
+		var spath: String = str(spec["scene"])
+		var node := _spawn(spath)
+		var main_vis := node.get_node_or_null(str(spec["show"])) as CanvasItem
+		assert_true(main_vis != null and main_vis.visible, "%s sprite %s phai hien thi" % [spath.get_file(), str(spec["show"])])
+		for hidden_path: String in (spec["hide"] as Array):
+			var hn := node.get_node_or_null(hidden_path) as CanvasItem
+			assert_true(hn != null, "%s giu node %s cho tuong thich" % [spath.get_file(), hidden_path])
+			if hn != null:
+				assert_true(not hn.visible, "%s an lop ve tay trung lap %s" % [spath.get_file(), hidden_path])
+		_despawn(node)
+
+

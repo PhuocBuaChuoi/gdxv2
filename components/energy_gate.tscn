@@ -34,6 +34,7 @@ polygon = PackedVector2Array(-48, -72, 48, -72, 48, 72, -48, 72)
 color = Color(0.06, 0.42, 0.52, 0.45)
 
 [node name="Border" type="Line2D" parent="."]
+visible = false
 points = PackedVector2Array(-48, -72, 48, -72, 48, 72, -48, 72, -48, -72)
 width = 2.0
 default_color = Color(0.25, 0.95, 1, 0.65)
