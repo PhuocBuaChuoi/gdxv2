@@ -12,6 +12,10 @@ const PALETTE_ITEMS: Array[Dictionary] = [
 		"label_key": "ed_obj_tile_solid", "icon": "res://assets/sprites/ai_tile_cyber_block.png",
 	},
 	{
+		"id": "tile_stone", "kind": "tile", "tab": 0, "char": "B",
+		"label_key": "ed_obj_tile_stone", "icon": "res://assets/sprites/tile_stone_solid.png",
+	},
+	{
 		"id": "tile_oneway", "kind": "tile", "tab": 0, "char": "-",
 		"label_key": "ed_obj_tile_oneway", "icon": "res://assets/sprites/mechanized_platform.png",
 	},
@@ -155,7 +159,7 @@ const PALETTE_ITEMS: Array[Dictionary] = [
 	{
 		"id": "energy_gate", "kind": "object", "tab": 3, "type": "EnergyGate", "container": "Mechanisms",
 		"scene": "res://components/energy_gate.tscn",
-		"label_key": "ed_obj_energy_gate", "icon": "res://assets/sprites/breakable_dash_wall.png",
+		"label_key": "ed_obj_energy_gate", "icon": "res://assets/sprites/energy_gate.png",
 		"default_props": {"gate_size": [2, 3], "require_all": true, "open_time": 0.18, "linked_uids": []},
 	},
 	{

@@ -19,7 +19,8 @@ extends Node2D
 ## Review diff dễ, không cần mở editor. Xem levels/AUTHORING.md.
 @export var ascii_map: PackedStringArray = []
 
-const ASCII_SOLID := "#="
+const ASCII_SOLID := "#=B"
+const ASCII_STONE := "B"
 const ASCII_ONEWAY := "-"
 const ASCII_DECO := "."
 
@@ -213,7 +214,9 @@ func paint_terrain() -> void:
 		var row: String = ascii_map[y]
 		for x in range(row.length()):
 			var ch: String = row.substr(x, 1)
-			if ASCII_SOLID.contains(ch):
+			if ch == ASCII_STONE:
+				layer.set_cell(Vector2i(x, y), 0, Vector2i(0, 0))
+			elif ASCII_SOLID.contains(ch):
 				layer.set_cell(Vector2i(x, y), 0, solid_variant_at(x, y))
 			elif ch == ASCII_ONEWAY:
 				layer.set_cell(Vector2i(x, y), 0, Vector2i(2, 0))

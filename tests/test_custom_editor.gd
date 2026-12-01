@@ -325,3 +325,39 @@ func test_round2_editor_and_store_hardening() -> void:
 
 	host_root.remove_child(ed)
 	ed.free()
+
+
+func test_solid_stone_tile_and_pixel_art_energy_gate() -> void:
+	# 1. Palette co cong cu dat Khoi Da Dac (char 'B') va render o (0,0) khong vien neon
+	var stone_item := CustomLevelCatalog.find_palette_item("tile_stone")
+	assert_true(not stone_item.is_empty(), "Palette co tile_stone (Khoi Da Dac)")
+	assert_eq(str(stone_item.get("char", "")), "B", "tile_stone dung ky tu B")
+	assert_true(ResourceLoader.exists(str(stone_item.get("icon", ""))), "Icon tile_stone ton tai")
+
+	var data := CustomLevelCatalog.default_level_data("StoneAndGate", 32, 12)
+	var rows := data["ascii_map"] as Array
+	rows[6] = "    BBB" + " ".repeat(25)
+	(data["objects"] as Array).append({
+		"uid": "gate_px",
+		"type": "EnergyGate",
+		"container": "Mechanisms",
+		"pos": [480.0, 408.0],
+		"props": {"gate_size": [2, 3], "linked_uids": []},
+	})
+	var lvl := CustomLevelBuilder.build_scene(data, 99, "", true)
+	assert_true(lvl != null, "CustomLevelBuilder dung duoc man co da dac B + EnergyGate")
+	host_root.add_child(lvl)
+	var terrain := lvl.get_node("TerrainLayer") as TileMapLayer
+	assert_eq(terrain.get_cell_atlas_coords(Vector2i(4, 6)), Vector2i(0, 0), "O da dac B dung atlas (0,0) dac khong vien neon")
+	assert_eq(terrain.get_cell_atlas_coords(Vector2i(5, 6)), Vector2i(0, 0), "O da dac B o giua dung atlas (0,0)")
+
+	var gate := lvl.get_node_or_null("Mechanisms/gate_px") as EnergyGate
+	assert_true(gate != null, "EnergyGate duoc tao trong man")
+	var gate_spr := gate.get_node_or_null("GateSprite") as NinePatchRect
+	assert_true(gate_spr != null and gate_spr.texture != null, "EnergyGate co NinePatchRect pixel-art GateSprite")
+	assert_eq(gate_spr.texture.resource_path, "res://assets/sprites/energy_gate.png", "EnergyGate dung sprite pixel-art khi dong")
+	gate.call("_apply_open", true, true)
+	assert_eq(gate_spr.texture.resource_path, "res://assets/sprites/energy_gate_open.png", "EnergyGate doi sang khung mo khi is_open=true")
+
+	host_root.remove_child(lvl)
+	lvl.free()

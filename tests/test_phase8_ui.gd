@@ -107,7 +107,17 @@ func test_hud_wiring() -> void:
 	var need_r: float = _card_frame_inset(panel_r) + 4.0
 	assert_true(left_inset >= need_l, "T8.03 cot chu trai khong de len vien the (inset " + str(left_inset) + " >= " + str(need_l) + ")")
 	assert_true(right_inset >= need_r, "T8.03 cot chu phai khong de len vien the (inset " + str(right_inset) + " >= " + str(need_r) + ")")
+	var top_l: Control = hud.get_node("TopLeft") as Control
+	var top_r: Control = hud.get_node("TopRight") as Control
+	assert_true(top_l.get_global_rect().position.y - panel_l.get_global_rect().position.y >= 6.0, "T8.03 chu trai khong cham vien tren")
+	assert_true(panel_l.get_global_rect().end.y - top_l.get_global_rect().end.y >= 6.0, "T8.03 chu trai khong cham vien duoi")
+	assert_true(top_r.get_global_rect().position.y - panel_r.get_global_rect().position.y >= 6.0, "T8.03 chu phai khong cham vien tren")
 	assert_true(forms.get_global_rect().end.x <= hud_r.end.x, "T8.03 nhan form nam trong HUD")
+	lvl.set_meta("is_custom_level", true)
+	lvl.set_meta("custom_level_name", "Màn 2 - Không Lực Co-op")
+	hud.call("_refresh_title")
+	assert_true(panel_l.offset_right - panel_l.offset_left >= 240.0, "T8.03 PanelLeft tu noi rong cho ten man custom dai")
+	assert_true(top_l.offset_right <= panel_l.offset_right - 14.0, "T8.03 ten man custom khong tran vien phai")
 	assert_true(not (lvl.get_node("LevelHUD/AttemptLabel") as Label).visible, "T8.03 label legacy an de tranh chong HUD")
 	Events.player_form_changed.emit(1, &"SHIP")
 	assert_eq(forms.text, "P1: SHIP   P2: CUBE", "T8.03 doi dang P1 qua Events")

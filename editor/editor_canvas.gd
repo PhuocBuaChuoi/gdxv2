@@ -14,6 +14,7 @@ const BG_SCENE := preload("res://levels/stage_background.tscn")
 const TEX_EMITTER := preload("res://assets/sprites/laser_emitter.png")
 const TEX_COOP_BOX := preload("res://assets/sprites/coop_box.png")
 const TEX_BREAKABLE := preload("res://assets/sprites/breakable_dash_wall.png")
+const TEX_ENERGY_GATE := preload("res://assets/sprites/energy_gate.png")
 
 var level_data: Dictionary = {}
 var active_tool: Dictionary = {"kind": "select"} # kind: select | erase | tile | spawn | object | link
@@ -197,7 +198,9 @@ func _repaint_terrain() -> void:
 		var row := str(rows[y])
 		for x in range(row.length()):
 			var ch := row.substr(x, 1)
-			if ch == "#" or ch == "=":
+			if ch == "B":
+				_terrain.set_cell(Vector2i(x, y), 0, Vector2i(0, 0))
+			elif ch == "#" or ch == "=":
 				_terrain.set_cell(Vector2i(x, y), 0, _solid_variant_at(rows, x, y))
 			elif ch == "-":
 				_terrain.set_cell(Vector2i(x, y), 0, Vector2i(2, 0))
@@ -221,7 +224,7 @@ func _is_solid(rows: Array, x: int, y: int) -> bool:
 	if x < 0 or x >= row.length():
 		return false
 	var ch := row.substr(x, 1)
-	return ch == "#" or ch == "="
+	return ch == "#" or ch == "=" or ch == "B"
 
 
 func _rebuild_object_previews() -> void:
@@ -277,10 +280,18 @@ func _populate_preview_visual(holder: Node2D, obj: Dictionary) -> void:
 		var gs := _arr_prop(props, "gate_size", [2, 3])
 		var w := float(gs[0]) * 48.0 if gs.size() >= 2 else 96.0
 		var h := float(gs[1]) * 48.0 if gs.size() >= 2 else 144.0
-		var poly := Polygon2D.new()
-		poly.polygon = PackedVector2Array([Vector2(-w * 0.5, -h * 0.5), Vector2(w * 0.5, -h * 0.5), Vector2(w * 0.5, h * 0.5), Vector2(-w * 0.5, h * 0.5)])
-		poly.color = Color(0.08, 0.52, 0.66, 0.55)
-		holder.add_child(poly)
+		var gate_rect := NinePatchRect.new()
+		gate_rect.texture = TEX_ENERGY_GATE
+		gate_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		gate_rect.patch_margin_left = 16
+		gate_rect.patch_margin_top = 16
+		gate_rect.patch_margin_right = 16
+		gate_rect.patch_margin_bottom = 16
+		gate_rect.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE
+		gate_rect.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE
+		gate_rect.position = Vector2(-w * 0.5, -h * 0.5)
+		gate_rect.size = Vector2(w, h)
+		holder.add_child(gate_rect)
 		return
 
 	if obj_type == "LaserHazard":

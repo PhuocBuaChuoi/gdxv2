@@ -36,6 +36,9 @@ func _ready() -> void:
 	_apply_locale()
 	_refresh_levels()
 	_new_button.grab_focus()
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.call("play_music")
 
 
 func _exit_tree() -> void:

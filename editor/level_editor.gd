@@ -62,6 +62,9 @@ func _ready() -> void:
 	LocalePack.subscribe(Callable(self, "_on_locale_changed"))
 	_apply_locale()
 	_set_status(LocalePack.tr_key("ed_status_ready"))
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.call("play_music")
 
 
 func _exit_tree() -> void:
