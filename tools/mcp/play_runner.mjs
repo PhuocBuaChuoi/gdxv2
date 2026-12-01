@@ -758,11 +758,24 @@ async function playLevel1(r) {
     await r.frames(20);
     r.note("after_stack", { p1: await r.player(1), p2: await r.player(2) });
   }
-  // 7) P2 stands on ButtonC (HOLD) -> the lift carries P1 up to the plateau.
+  // 7) P1 must stand ON ButtonC (HOLD) so the lift carries P2 up from 1898.
+  //    A plain walk can stop ~24px past the plate (measured x=2076 while the
+  //    plate ends at ~2052): the button reads off, the lift never rises and P2
+  //    is stranded below the wall, so verify is_on and step back until it holds.
+  const BTN_C = "/root/LevelRoot/Mechanisms/ButtonC";
+  const btnCOn = async () => !!(await r.inspect(BTN_C, ["is_on"])).is_on;
   await r.walkRetry(2, 2016, { tol: 10, timeoutFrames: 400 });
   await r.frames(170);
   r.note("p1_after_lift", await r.player(1));
   await r.walkRetry(1, 2060, { timeoutFrames: 400 });
+  for (let i = 0; i < 10 && !(await btnCOn()); i += 1) {
+    await r.press("p1_left");
+    await r.frames(6);
+    await r.release("p1_left");
+    await r.frames(14);
+  }
+  r.note("button_c", { is_on: await btnCOn(), p1: await r.player(1) });
+  await r.frames(40);
   // 8) Both enter the dual exit gate.
   await r.walkRetry(2, 2218, { timeoutFrames: 400 });
   await r.walkRetry(1, 2218, { timeoutFrames: 400 });

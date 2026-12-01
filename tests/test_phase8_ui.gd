@@ -71,6 +71,19 @@ func test_level_select_cards() -> void:
 	_despawn(mgr)
 
 
+## Do day cua phan vien the ma chu phai nam trong: StyleBoxTexture ve vien theo
+## texture_margin, StyleBoxFlat ve theo border_width.
+func _card_frame_inset(panel: Control) -> float:
+	var sb := panel.get_theme_stylebox("panel")
+	if sb is StyleBoxTexture:
+		var t := sb as StyleBoxTexture
+		return maxf(t.texture_margin_left, t.texture_margin_right)
+	if sb is StyleBoxFlat:
+		var f := sb as StyleBoxFlat
+		return maxf(f.border_width_left, f.border_width_right)
+	return 0.0
+
+
 func test_hud_wiring() -> void:
 	var lvl: Node = (load("res://levels/base_level.tscn") as PackedScene).instantiate()
 	host_root.add_child(lvl)
@@ -88,8 +101,12 @@ func test_hud_wiring() -> void:
 	var panel_r: Control = hud.get_node("PanelRight") as Control
 	var left_inset: float = (hud.get_node("TopLeft") as Control).get_global_rect().position.x - panel_l.get_global_rect().position.x
 	var right_inset: float = panel_r.get_global_rect().end.x - forms.get_global_rect().end.x
-	assert_true(left_inset >= 40.0, "T8.03 cot chu trai khong de len vien the (inset " + str(left_inset) + ")")
-	assert_true(right_inset >= 40.0, "T8.03 cot chu phai khong de len vien the (inset " + str(right_inset) + ")")
+	# Nguong lay tu chinh stylebox cua the (texture margin 36px hoac border 2-4px),
+	# khong hard-code: doi khung the thi assertion van bat dung viec chu de len vien.
+	var need_l: float = _card_frame_inset(panel_l) + 4.0
+	var need_r: float = _card_frame_inset(panel_r) + 4.0
+	assert_true(left_inset >= need_l, "T8.03 cot chu trai khong de len vien the (inset " + str(left_inset) + " >= " + str(need_l) + ")")
+	assert_true(right_inset >= need_r, "T8.03 cot chu phai khong de len vien the (inset " + str(right_inset) + " >= " + str(need_r) + ")")
 	assert_true(forms.get_global_rect().end.x <= hud_r.end.x, "T8.03 nhan form nam trong HUD")
 	assert_true(not (lvl.get_node("LevelHUD/AttemptLabel") as Label).visible, "T8.03 label legacy an de tranh chong HUD")
 	Events.player_form_changed.emit(1, &"SHIP")
@@ -169,12 +186,25 @@ func test_audio_manager() -> void:
 	var am: Node = (load("res://autoloads/audio_manager.gd") as Script).new()
 	host_root.add_child(am)
 	var names: Array = am.call("sfx_names")
-	for s in ["click", "jump", "checkpoint", "death", "portal", "win"]:
+	for s in ["click", "jump", "checkpoint", "death", "portal", "win", "door", "tether"]:
 		assert_true(names.has(s), "T8.06 co sfx " + s)
 		var stream: AudioStreamWAV = am.get("_sfx")[s]
 		assert_true(stream.data.size() > 100, "T8.06 %s co du lieu" % s)
 		assert_eq(stream.mix_rate, 22050, "T8.06 mix rate chuan")
+		assert_eq(stream.format, AudioStreamWAV.FORMAT_16_BITS, "T8.06 %s dung 16-bit PCM khong re" % s)
 		assert_true(bool(am.call("play_sfx", s)), "T8.06 phat %s khong crash" % s)
+	var bgm: AudioStreamWAV = am.get("_music_stream")
+	assert_true(bgm != null, "T8.06 co stream nhac nen")
+	if bgm != null:
+		assert_eq(bgm.format, AudioStreamWAV.FORMAT_16_BITS, "T8.06 nhac nen 16-bit signed PCM")
+		assert_eq(bgm.mix_rate, 22050, "T8.06 nhac nen mix rate 22050")
+		assert_eq(bgm.loop_mode, AudioStreamWAV.LOOP_FORWARD, "T8.06 nhac nen loop muot")
+		# Kiem tra khong bi lech DC (bug cu ghi unsigned 128 vao signed 8-bit gay re/no)
+		var samples := mini(bgm.data.size() / 2, 4096)
+		var sum_norm := 0.0
+		for i in range(samples):
+			sum_norm += float(bgm.data.decode_s16(i * 2)) / 32768.0
+		assert_true(absf(sum_norm / float(maxi(samples, 1))) < 0.08, "T8.06 song nhac can bang quanh 0 (khong DC/re)")
 	assert_true(not bool(am.call("play_sfx", "khong-co")), "T8.06 ten la tra false")
 	am.call("set_volume", -12.0)
 	assert_near(float(am.get("volume_db")), -12.0, 0.001, "T8.06 chinh am luong")

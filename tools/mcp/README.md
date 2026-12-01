@@ -126,6 +126,7 @@ Action id: `p1_left|p1_right|p1_jump|p1_action` và bộ `p2_*` tương ứng; `
 | `session_gate_open_06.json` | level_06: bản tương tự (sau fix: `x=1801.9`) |
 | `hunt_box_pit.mjs` | soft-lock: chơi thật màn 2, đẩy hộp xuống hố gai rồi thử R / nút HOLD / cổng đích |
 | `hud_probe.mjs` | đo HUD ở `--resolution WxH`: inset so với viền thẻ + chữ có tràn label không |
+| `stress_reset.mjs` | level_01: bật TOGGLE → R → kiểm nút/bệ/player; hai player chồng nhau → R |
 
 Mẫu một bước trong `--script`:
 
@@ -294,3 +295,39 @@ thật rồi đọc rect trong game:
 Inset đo từ mép thẻ, viền thẻ vẽ 36px ⇒ còn 10px nền tối mỗi bên; ảnh
 `.tmp/mcp/runs/hud_<WxH>.png`. Không phải sửa anchor: các cột neo theo cạnh phải nên
 inset không đổi khi viewport đổi tỉ lệ; assertion `test_phase8_ui.gd` giữ mốc ≥ 40px.
+
+## Vòng 5 — chơi thật màn 1/3/4/5 và các tổ hợp reset
+
+Chơi trọn bằng `play_runner` (input thật):
+
+| Màn | Kết quả | attempts | Ghi chú |
+|---|---|---|---|
+| 1 | PASSED gateDone | 5 | sau khi sửa route ButtonC (dưới) |
+| 3 | PASSED gateDone | 0 | |
+| 4 | PASSED gateDone | 0 | phải chạy **không** `--shots` |
+| 5 | PASSED gateDone | 2 | 2 death cũ ở bước walk P2 |
+
+**Route màn 1 đứng 24px lệch chỗ** (harness): sau khi stack, P1 leo lên plateau và
+dừng ở `x=2076` trong khi bàn `ButtonC` (HOLD) kết thúc ở ~2052 ⇒ `is_on=false`, bệ
+`Lift` không bao giờ nâng P2, P2 kẹt dưới chân tường ở `x=1898` và **3 run liên tiếp**
+đều `NOT COMPLETED` dù P1 đã ở trên. Sửa: kiểm `ButtonC.is_on`, nếu tắt thì lùi P1
+từng nhịp 6 frame đến khi nút bật (đo sau fix: P1 `x=2006`, `is_on=true`, P2 được bệ
+đưa lên `2222` rồi cả hai vào cổng → PASSED). Đây là lỗi của route, không phải của màn:
+người chơi thật chỉ cần bước lùi lại.
+
+`--shots` vẫn đổi kết quả các route phụ thuộc **thời gian** (laser chu kỳ): L4 với
+`--shots 90` chết ở `x=1174, y=349` (DASH) và fail; cùng code chạy không ảnh thì PASSED
+`attempts=0`. Ảnh live chỉ hoãn tới lúc nhả phím, nhưng frame trôi thêm vẫn đổi pha laser.
+
+**Tổ hợp reset trên màn 1** (`node tools/mcp/stress_reset.mjs`, 9/9 check PASS):
+
+| Bước | State đo được |
+|---|---|
+| spawn | `ButtonA=false`, `WalkwayCyan1.y=240` |
+| P1 đứng ButtonA (TOGGLE) | `is_on=true`, bệ `y=240→360` |
+| bấm R khi nút đang latch | `is_on=false`, bệ về `240`, P1/P2 `(824, 952)` unlocked |
+| P1 bấm lại | `is_on=true`, bệ `360` (vẫn chơi được) |
+| P2 đứng trên đầu P1 (`x=1037/1071`) rồi R | respawn tách nhau `(824, 952)`, unlocked, nút off |
+
+Không có trạng thái kẹt/cổng mở sai sau các tổ hợp này; state lưu ở
+`runs/stress_reset_level01.json`.

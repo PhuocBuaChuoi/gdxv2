@@ -192,6 +192,23 @@ func test_hold_button_keeps_resting_body_after_respawn() -> void:
 	_despawn(box)
 
 
+## TOGGLE phai nha latch khi hoi sinh, ke ca khi player van con trong _bodies
+## (nhanh mode==1 cua reset_to_checkpoint; neu quen thi cua/lift mo vinh vien).
+func test_toggle_button_reset_clears_latch() -> void:
+	var btn := _spawn("res://components/pressure_button.tscn")
+	var p1 := _player(1)
+	btn.set("mode", 1)
+	btn.call("_on_body_entered", p1)
+	assert_true(bool(btn.get("is_on")), "T6.06 TOGGLE: cham la bat")
+	btn.call("reset_to_checkpoint")
+	assert_true(not bool(btn.get("is_on")), "T6.06 TOGGLE: hoi sinh phai nha latch")
+	btn.call("_on_body_exited", p1)
+	btn.call("_on_body_entered", p1)
+	assert_true(bool(btn.get("is_on")), "T6.06 TOGGLE: cham lai sau hoi sinh van bat")
+	_despawn(btn)
+	_despawn(p1)
+
+
 func test_pressure_button_filters_and_pair() -> void:
 	var p1 := _player(1)
 	var p2 := _player(2)
