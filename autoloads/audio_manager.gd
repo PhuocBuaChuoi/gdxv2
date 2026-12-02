@@ -5,6 +5,7 @@ extends Node
 
 const RATE := 22050
 const MUTE_THRESHOLD_DB := -23.9
+const SFX_KEYS := ["click", "jump", "checkpoint", "death", "portal", "win", "door", "tether", "coin", "buy"]
 
 var volume_db: float = 0.0
 var _sfx: Dictionary = {}
@@ -17,15 +18,21 @@ var _active_track: String = ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build_all()
+	# Không sinh toàn bộ PCM đồng bộ lúc mở game — chỉ nạp/giải nén theo tài nguyên khi dùng.
 
 
 func sfx_names() -> Array:
+	_ensure_all_built()
 	return _sfx.keys()
 
 
 func has_sfx(sfx_name: String) -> bool:
-	return _sfx.has(sfx_name)
+	if _sfx.has(sfx_name):
+		return true
+	if SFX_KEYS.has(sfx_name):
+		_ensure_sfx_item(sfx_name)
+		return _sfx.has(sfx_name)
+	return false
 
 
 func _effective_sfx_db() -> float:
@@ -41,7 +48,7 @@ func _effective_music_db() -> float:
 
 
 func play_sfx(sfx_name: String) -> bool:
-	if not _sfx.has(sfx_name):
+	if not has_sfx(sfx_name):
 		return false
 	if DisplayServer.get_name() == "headless":
 		return true
@@ -76,9 +83,20 @@ func _exit_tree() -> void:
 
 
 func _pick_stream(track: String) -> AudioStream:
-	if track == "menu" and _menu_music_stream != null:
+	if track == "menu":
+		if _menu_music_stream == null:
+			var ext_menu := _load_optional_external_track("bgm_menu")
+			_menu_music_stream = ext_menu if ext_menu != null else _menu_synth_loop()
 		return _menu_music_stream
-	return _game_music_stream if _game_music_stream != null else _music_stream
+	if _game_music_stream == null:
+		var ext_game := _load_optional_external_track("bgm_game")
+		if ext_game != null:
+			_game_music_stream = ext_game
+		else:
+			if _music_stream == null:
+				_music_stream = _chiptune_loop()
+			_game_music_stream = _music_stream
+	return _game_music_stream
 
 
 ## Hỗ trợ track = "game" (mặc định, giữ tương thích tham số rỗng) hoặc "menu".
@@ -114,6 +132,8 @@ func stop_music() -> void:
 
 
 func has_music() -> bool:
+	if _music_stream == null and _game_music_stream == null:
+		_pick_stream("game")
 	return _music_stream != null or _game_music_stream != null
 
 
@@ -122,6 +142,17 @@ func is_music_playing() -> bool:
 
 
 func _load_optional_external_track(base_name: String) -> AudioStream:
+	var vault := get_node_or_null("/root/AssetVault")
+	if vault != null and vault.has_method("has_entry"):
+		var pcm_key := "res://assets/audio/" + base_name + ".pcm16"
+		if bool(vault.call("has_entry", pcm_key)):
+			var raw: PackedByteArray = vault.call("get_bytes", pcm_key) as PackedByteArray
+			if raw.size() > 64:
+				var w := _wrap_16bit(raw)
+				w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				w.loop_begin = 0
+				w.loop_end = raw.size() / 2
+				return w
 	for ext: String in [".ogg", ".wav", ".mp3"]:
 		var path: String = "res://assets/audio/" + base_name + ext
 		if ResourceLoader.exists(path):
@@ -131,23 +162,47 @@ func _load_optional_external_track(base_name: String) -> AudioStream:
 	return null
 
 
-func _build_all() -> void:
-	_sfx["click"] = _tone(1046.5, 1318.5, 0.055, 0.38)
-	_sfx["jump"] = _tone(380.0, 760.0, 0.12, 0.42)
-	_sfx["checkpoint"] = _tone_seq([523.25, 659.25, 783.99], 0.085, 0.42)
-	_sfx["death"] = _death_sfx(0.28, 0.48)
-	_sfx["portal"] = _tone(660.0, 330.0, 0.22, 0.42)
-	_sfx["win"] = _tone_seq([523.25, 659.25, 783.99, 1046.5], 0.095, 0.45)
-	_sfx["door"] = _tone(260.0, 520.0, 0.16, 0.40)
-	_sfx["tether"] = _tone(220.0, 440.0, 0.16, 0.30)
-	_sfx["coin"] = _tone_seq([987.77, 1318.51], 0.072, 0.44)
-	_sfx["buy"] = _tone_seq([523.25, 659.25, 783.99, 1046.5, 1318.51], 0.062, 0.42)
+func _ensure_sfx_item(sfx_name: String) -> void:
+	if _sfx.has(sfx_name):
+		return
+	match sfx_name:
+		"click":
+			_sfx["click"] = _tone(1046.5, 1318.5, 0.055, 0.38)
+		"jump":
+			_sfx["jump"] = _tone(380.0, 760.0, 0.12, 0.42)
+		"checkpoint":
+			_sfx["checkpoint"] = _tone_seq([523.25, 659.25, 783.99], 0.085, 0.42)
+		"death":
+			_sfx["death"] = _death_sfx(0.28, 0.48)
+		"portal":
+			_sfx["portal"] = _tone(660.0, 330.0, 0.22, 0.42)
+		"win":
+			_sfx["win"] = _tone_seq([523.25, 659.25, 783.99, 1046.5], 0.095, 0.45)
+		"door":
+			_sfx["door"] = _tone(260.0, 520.0, 0.16, 0.40)
+		"tether":
+			_sfx["tether"] = _tone(220.0, 440.0, 0.16, 0.30)
+		"coin":
+			_sfx["coin"] = _tone_seq([987.77, 1318.51], 0.072, 0.44)
+		"buy":
+			_sfx["buy"] = _tone_seq([523.25, 659.25, 783.99, 1046.5, 1318.51], 0.062, 0.42)
 
-	_music_stream = _chiptune_loop()
-	var ext_game := _load_optional_external_track("bgm_game")
-	var ext_menu := _load_optional_external_track("bgm_menu")
-	_game_music_stream = ext_game if ext_game != null else _music_stream
-	_menu_music_stream = ext_menu if ext_menu != null else _menu_synth_loop()
+
+func _ensure_all_built() -> void:
+	for k in SFX_KEYS:
+		_ensure_sfx_item(k)
+	if _music_stream == null:
+		_music_stream = _chiptune_loop()
+	if _game_music_stream == null:
+		var ext_game := _load_optional_external_track("bgm_game")
+		_game_music_stream = ext_game if ext_game != null else _music_stream
+	if _menu_music_stream == null:
+		var ext_menu := _load_optional_external_track("bgm_menu")
+		_menu_music_stream = ext_menu if ext_menu != null else _menu_synth_loop()
+
+
+func _build_all() -> void:
+	_ensure_all_built()
 
 
 ## 8 ô nhịp (64 bước móc đơn @ 138 BPM): A section (Am->F->C->G) + B section (Dm->Am->F->E7).

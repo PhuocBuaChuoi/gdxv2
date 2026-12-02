@@ -4,6 +4,7 @@ extends Control
 
 const MENU_SCENE := "res://ui/main_menu.tscn"
 const Skins = preload("res://resources/character_skins.gd")
+const PanelDecor = preload("res://ui/themed_panel_decor.gd")
 const COIN_TEX := preload("res://assets/sprites/ui/coin_icon.png")
 
 var manager: Node = null
@@ -28,15 +29,33 @@ func _ready() -> void:
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio != null:
 		audio.call("play_music", "menu")
-	var bg := get_node_or_null("StageBackground")
-	if bg != null:
-		bg.set("background", UiThemeManager.stage_backdrop())
+	var header_panel := get_node_or_null("SafeMargin/MainVBox/HeaderPanel") as Control
+	if header_panel != null:
+		PanelDecor.attach(header_panel, false, 22.0, false)
+	var catalog_panel := get_node_or_null("SafeMargin/MainVBox/CatalogPanel") as Control
+	if catalog_panel != null:
+		PanelDecor.attach(catalog_panel, true, 26.0, false)
 	LocalePack.subscribe(Callable(self, "_on_locale_changed"))
+	UiThemeManager.subscribe(Callable(self, "_on_theme_changed"))
+	_apply_theme_visuals()
 	rebuild()
 
 
 func _exit_tree() -> void:
 	LocalePack.unsubscribe(Callable(self, "_on_locale_changed"))
+	UiThemeManager.unsubscribe(Callable(self, "_on_theme_changed"))
+
+
+func _on_theme_changed(_theme_id: String) -> void:
+	_apply_theme_visuals()
+
+
+func _apply_theme_visuals() -> void:
+	var bg := get_node_or_null("StageBackground")
+	if bg != null:
+		bg.set("background", UiThemeManager.stage_backdrop())
+	if _title_lbl != null:
+		_title_lbl.add_theme_color_override("font_color", UiThemeManager.accent_color())
 
 
 func _process(delta: float) -> void:
@@ -166,12 +185,17 @@ func _populate_preview_anchor(anchor: Control, skin_id: String, flip_h: bool) ->
 	for c in anchor.get_children():
 		anchor.remove_child(c)
 		c.free()
-	var vis := Skins.make_skin_visual(skin_id, "idle", 7.0, 44.0, Color.WHITE)
-	vis.position = Vector2(26, 26)
+	var vis := Skins.make_skin_visual(skin_id, "idle", 7.0, 40.0, Color.WHITE)
+	var box_sz := anchor.custom_minimum_size
+	if box_sz.x <= 0.0 or box_sz.y <= 0.0:
+		box_sz = Vector2(52.0, 52.0)
+	vis.position = box_sz * 0.5
+	var sx := -1.0 if (flip_h and skin_id.to_lower() != Skins.BIRD) else 1.0
+	vis.scale = Vector2(sx, 1.0)
 	var spr := vis.get_node_or_null("Body") as AnimatedSprite2D
 	if spr != null:
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.flip_h = flip_h
+		spr.flip_h = false
 	anchor.add_child(vis)
 
 

@@ -85,6 +85,8 @@ func _card_frame_inset(panel: Control) -> float:
 
 
 func test_hud_wiring() -> void:
+	var prev_loc := LocalePack.get_locale()
+	LocalePack.set_locale("en", false)
 	var lvl: Node = (load("res://levels/base_level.tscn") as PackedScene).instantiate()
 	host_root.add_child(lvl)
 	var hud: Control = lvl.get_node_or_null("LevelHUD/HUD") as Control
@@ -130,6 +132,7 @@ func test_hud_wiring() -> void:
 	hud.call("_process", 0.0)
 	assert_eq(time_l.text, "00:00.50", "T8.03 dong ho theo controller")
 	_despawn(lvl)
+	LocalePack.set_locale(prev_loc, false)
 
 
 func test_completion_popup_listens_to_level_event() -> void:

@@ -10,12 +10,33 @@
 // Evidence: tools/mcp/runs/level_0N.json (positions over time, attempts,
 // exit-gate is_done, runtime errors, screenshots).
 
+import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startServer, REPO } from "./godot_mcp_client.mjs";
 
 const RUNS_DIR = join(REPO, "tools", "mcp", "runs");
 const SHOTS_DIR = join(REPO, ".tmp", "mcp", "runs");
+// --record <dir> turns on the MCP recorder (record_mark, real-time capture):
+// each level's run is written straight to <dir>/level_0N.mp4, with the game's
+// own audio. No screenshots, no ffmpeg, no external screen grabber.
+const REC_DIR = arg("--record", null);
+const RESOLUTION = arg("--resolution", "960x540");
+
+// record_mark (real-time) pipes the frames to ffmpeg, so it needs FFMPEG_PATH.
+// Fall back to the binary imageio-ffmpeg ships (full build with libx264/aac).
+if (REC_DIR && !process.env.FFMPEG_PATH) {
+  try {
+    const ff = execFileSync(
+      "python",
+      ["-c", "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"],
+      { encoding: "utf8" }
+    ).trim();
+    if (ff) process.env.FFMPEG_PATH = ff;
+  } catch {
+    // no ffmpeg on this machine: record_mark will say so
+  }
+}
 
 function arg(flag, dflt) {
   const i = process.argv.indexOf(flag);
@@ -1243,8 +1264,10 @@ async function runLevel(server, num) {
     await r.callRaw("run_project", {
       projectPath: REPO,
       scene: spec.scene,
-      engineArgs: ["--resolution", "960x540"],
-      options: { quiet: true, session },
+      engineArgs: ["--resolution", RESOLUTION],
+      // A real-time recording captures the real window, so it cannot run
+      // behind the server's hidden desktop: show the window while recording.
+      options: { quiet: !REC_DIR, session },
     }, 180000);
     const ready = await r.waitReady(1);
     if (ready == null) {
@@ -1252,6 +1275,15 @@ async function runLevel(server, num) {
       throw new Error(`game state unreadable after run_project (properties=${JSON.stringify(dbg?.properties ?? null)})`);
     }
     r.note("spawn", { p1: ready, p2: await r.player(2) });
+    if (REC_DIR) {
+      const clip = `${REC_DIR}/level_0${num}.mp4`;
+      const mark = await r.callRaw(
+        "record_mark",
+        { mark: "start", options: { fps: 30, maxSeconds: 600, path: clip, overwrite: true } },
+        60000
+      );
+      r.note("record_start", { clip, result: String(mark?.text ?? "").slice(0, 300) });
+    }
     await spec.play(r);
     await r.frames(90);
     const done = await r.gateDone();
@@ -1290,6 +1322,15 @@ async function runLevel(server, num) {
     return false;
   } finally {
     clearTimeout(watchdog);
+    // Stop the recorder BEFORE the project goes away, so the clip is finalized.
+    if (REC_DIR) {
+      try {
+        const stopped = await r.callRaw("record_mark", { mark: "stop" }, 180000);
+        console.log(`RECORD level ${num}: ${String(stopped?.text ?? "").slice(0, 500)}`);
+      } catch (err) {
+        console.error(`RECORD level ${num} stop failed: ${err.message}`);
+      }
+    }
     try {
       await r.call("stop_project", {}, 60000);
     } catch {}

@@ -7,11 +7,21 @@ const SELECT_SCENE := "res://ui/level_select.tscn"
 const HUB_SCENE := "res://ui/custom_levels_hub.tscn"
 const SHOP_SCENE := "res://ui/skin_shop.tscn"
 const Skins = preload("res://resources/character_skins.gd")
+const PanelDecor = preload("res://ui/themed_panel_decor.gd")
+const KeybindMgr = preload("res://resources/keybind_manager.gd")
+const KeybindSection = preload("res://ui/keybind_settings_section.gd")
 
 var manager: Node = null
+var _settings_title: Label = null
+var _keybinds_section: VBoxContainer = null
+var _settings_close_btn: Button = null
+var _keybind_cb: Callable
 
 @onready var _stage_bg: Node = get_node_or_null("StageBackground")
+@onready var _menu_card: Control = get_node_or_null("MenuCard") as Control
+@onready var _menu_box: Control = get_node_or_null("MenuBox") as Control
 @onready var _settings: Control = $SettingsPanel
+@onready var _settings_box: VBoxContainer = $SettingsPanel/SettingsBox
 @onready var _volume: HSlider = $SettingsPanel/SettingsBox/VolumeRow/VolumeSlider
 @onready var _volume_val: Label = $SettingsPanel/SettingsBox/VolumeRow/VolumeValue
 @onready var _console_tag: Label = $MenuBox/ConsoleTag
@@ -39,7 +49,13 @@ var manager: Node = null
 func _ready() -> void:
 	if manager == null:
 		manager = get_node_or_null("/root/LevelManager")
+	KeybindMgr.apply_saved_bindings()
 	_settings.visible = false
+	_setup_settings_extensions()
+	if _menu_card != null:
+		PanelDecor.attach(_menu_card, true, 26.0, true)
+	if _settings != null:
+		PanelDecor.attach(_settings, true, 26.0, false)
 	var audio: Node = get_node_or_null("/root/AudioManager")
 	if audio != null and _volume != null:
 		var db := float(audio.get("volume_db"))
@@ -49,15 +65,79 @@ func _ready() -> void:
 		audio.call("play_music", "menu")
 	LocalePack.subscribe(Callable(self, "_on_locale_changed"))
 	UiThemeManager.subscribe(Callable(self, "_on_theme_changed"))
+	_keybind_cb = Callable(self, "_on_keybinds_changed")
+	KeybindMgr.subscribe(_keybind_cb)
 	UiThemeManager.apply_saved_theme()
 	_apply_theme_visuals()
 	_apply_locale()
 	_refresh_economy_and_skins()
+	if OS.get_cmdline_user_args().has("--self-check"):
+		_run_release_self_check.call_deferred()
+
+
+func _setup_settings_extensions() -> void:
+	if _settings_box == null:
+		return
+	_settings_title = Label.new()
+	_settings_title.name = "SettingsTitle"
+	_settings_title.add_theme_font_size_override("font_size", 26)
+	_settings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_settings_box.add_child(_settings_title)
+	_settings_box.move_child(_settings_title, 0)
+
+	_keybinds_section = KeybindSection.new()
+	_keybinds_section.name = "KeybindSettingsSection"
+	_settings_box.add_child(_keybinds_section)
+
+	_settings_close_btn = Button.new()
+	_settings_close_btn.name = "CloseSettingsBtn"
+	_settings_close_btn.custom_minimum_size = Vector2(0, 42)
+	_settings_close_btn.add_theme_font_size_override("font_size", 19)
+	_settings_close_btn.pressed.connect(_on_settings_close_pressed)
+	_settings_box.add_child(_settings_close_btn)
+
+
+func _run_release_self_check() -> void:
+	var mgr: Node = manager if manager != null else get_node_or_null("/root/LevelManager")
+	var av: Node = get_node_or_null("/root/AssetVault")
+	var eos: Node = get_node_or_null("/root/EosEacManager")
+	var camp_cnt := int(mgr.get("campaign_total")) if mgr != null else -1
+	var lvls: Array = (mgr.get("levels") as Array) if mgr != null else []
+	var all_loadable := camp_cnt >= 6
+	for i in range(6):
+		if not ResourceLoader.exists("res://levels/level_%02d.tscn" % (i + 1)):
+			all_loadable = false
+	var vault_ok := bool(av.call("is_mounted")) if av != null else false
+	var ufo_ok := (av.call("get_texture", "res://assets/sprites/player_ufo.png") != null) if av != null else false
+	var eos_ok := Engine.has_singleton("IEOS")
+	var eos_ver := str(eos.get("sdk_version")) if eos != null else ""
+	print("RELEASE_SELF_CHECK=" + JSON.stringify({
+		"scene": "MainMenu",
+		"campaign_total": camp_cnt,
+		"levels_head": lvls.slice(0, 6),
+		"all_6_campaign_exist": all_loadable,
+		"vault_mounted": vault_ok,
+		"vault_ufo_loaded": ufo_ok,
+		"eos_loaded": eos_ok,
+		"eos_version": eos_ver,
+	}))
+	var ok := (camp_cnt == 6 and all_loadable and vault_ok and ufo_ok and eos_ok)
+	get_tree().quit(0 if ok else 2)
 
 
 func _exit_tree() -> void:
 	LocalePack.unsubscribe(Callable(self, "_on_locale_changed"))
 	UiThemeManager.unsubscribe(Callable(self, "_on_theme_changed"))
+	if _keybind_cb.is_valid():
+		KeybindMgr.unsubscribe(_keybind_cb)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _settings != null and _settings.visible and event.is_action_pressed("ui_cancel"):
+		if _keybinds_section != null and _keybinds_section.is_capturing():
+			return
+		_on_settings_close_pressed()
+		get_viewport().set_input_as_handled()
 
 
 func _on_locale_changed(_locale: String) -> void:
@@ -70,6 +150,13 @@ func _on_theme_changed(_theme_id: String) -> void:
 	_apply_locale()
 
 
+func _on_keybinds_changed() -> void:
+	if _controls_label != null:
+		_controls_label.text = KeybindMgr.build_controls_hint()
+	if _dance_hint_label != null:
+		_dance_hint_label.text = KeybindMgr.build_dance_hint()
+
+
 func _apply_theme_visuals() -> void:
 	if _stage_bg != null:
 		_stage_bg.set("background", UiThemeManager.stage_backdrop())
@@ -77,6 +164,8 @@ func _apply_theme_visuals() -> void:
 	var accent: Color = pal.get("accent", Color(0.24, 0.95, 1.0)) as Color
 	if _console_tag != null:
 		_console_tag.add_theme_color_override("font_color", accent)
+	if _settings_title != null:
+		_settings_title.add_theme_color_override("font_color", accent)
 	if _play_btn != null:
 		var p_norm := _play_btn.get_theme_stylebox("normal")
 		if p_norm is StyleBoxFlat:
@@ -131,10 +220,14 @@ func _apply_locale() -> void:
 	if _theme_btn != null:
 		var pal := UiThemeManager.palette()
 		_theme_btn.text = LocalePack.tr_key(str(pal.get("name_key", "theme_cyber_cyan")))
+	if _settings_title != null:
+		_settings_title.text = LocalePack.tr_key("settings_title")
+	if _settings_close_btn != null:
+		_settings_close_btn.text = LocalePack.tr_key("settings_close")
 	if _controls_label != null:
-		_controls_label.text = LocalePack.tr_key("controls_hint")
+		_controls_label.text = KeybindMgr.build_controls_hint()
 	if _dance_hint_label != null:
-		_dance_hint_label.text = LocalePack.tr_key("menu_dance_hint")
+		_dance_hint_label.text = KeybindMgr.build_dance_hint()
 
 
 func _play_index(mgr: Node) -> int:
@@ -173,8 +266,27 @@ func _on_shop_pressed() -> bool:
 func _on_settings_pressed() -> void:
 	AudioManager.play_sfx("click")
 	_settings.visible = not _settings.visible
+	if not _settings.visible and _keybinds_section != null:
+		_keybinds_section.cancel_capture()
+	if _menu_card != null:
+		_menu_card.visible = not _settings.visible
+	if _menu_box != null:
+		_menu_box.visible = not _settings.visible
 	if _dance_hint_label != null:
 		_dance_hint_label.visible = not _settings.visible
+
+
+func _on_settings_close_pressed() -> void:
+	AudioManager.play_sfx("click")
+	if _keybinds_section != null:
+		_keybinds_section.cancel_capture()
+	_settings.visible = false
+	if _menu_card != null:
+		_menu_card.visible = true
+	if _menu_box != null:
+		_menu_box.visible = true
+	if _dance_hint_label != null:
+		_dance_hint_label.visible = true
 
 
 func _on_lang_pressed() -> void:

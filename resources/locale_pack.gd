@@ -27,22 +27,44 @@ static var _cache: Dictionary = {}
 static var _listeners: Array[Callable] = []
 
 
+static func _vault() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		return tree.root.get_node_or_null("AssetVault")
+	return null
+
+
+static func _ensure_code_loaded(code: String) -> void:
+	if _cache.has(code) or not SUPPORTED.has(code):
+		return
+	var path := str(PACK_PATHS.get(code, ""))
+	if path == "":
+		return
+	var raw := ""
+	var vault := _vault()
+	if vault != null and vault.has_method("get_text"):
+		raw = str(vault.call("get_text", path))
+	if raw == "" and FileAccess.file_exists(path):
+		raw = FileAccess.get_file_as_string(path)
+	if raw != "":
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			_cache[code] = parsed
+
+
 static func _ensure_loaded() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	for code in SUPPORTED:
-		var path := str(PACK_PATHS.get(code, ""))
-		if path != "" and FileAccess.file_exists(path):
-			var raw := FileAccess.get_file_as_string(path)
-			var parsed: Variant = JSON.parse_string(raw)
-			if parsed is Dictionary:
-				_cache[code] = parsed
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
 		var saved := str(cfg.get_value("settings", "locale", DEFAULT_LOCALE))
 		if SUPPORTED.has(saved):
 			_locale = saved
+	# Giải nén/nạp đúng gói ngôn ngữ đang dùng theo yêu cầu (lazy per-resource)
+	_ensure_code_loaded(_locale)
+	if _locale != DEFAULT_LOCALE:
+		_ensure_code_loaded(DEFAULT_LOCALE)
 
 
 static func subscribe(cb: Callable) -> void:
@@ -61,13 +83,21 @@ static func get_locale() -> String:
 
 static func pack_keys(code: String) -> Array:
 	_ensure_loaded()
+	_ensure_code_loaded(code)
 	var pack := _cache.get(code, {}) as Dictionary
 	return pack.keys()
 
 
 static func get_flag_texture(code: String) -> Texture2D:
 	var path := str(FLAG_PATHS.get(code, ""))
-	if path != "" and ResourceLoader.exists(path):
+	if path == "":
+		return null
+	var vault := _vault()
+	if vault != null and vault.has_method("get_texture"):
+		var vtex := vault.call("get_texture", path) as Texture2D
+		if vtex != null:
+			return vtex
+	if ResourceLoader.exists(path):
 		return load(path) as Texture2D
 	return null
 
@@ -75,6 +105,7 @@ static func get_flag_texture(code: String) -> Texture2D:
 static func set_locale(code: String, persist: bool = true) -> void:
 	_ensure_loaded()
 	var target := code if SUPPORTED.has(code) else DEFAULT_LOCALE
+	_ensure_code_loaded(target)
 	var changed := _locale != target
 	_locale = target
 	if persist:

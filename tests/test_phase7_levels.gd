@@ -165,6 +165,12 @@ func test_level_01_loads_and_paints() -> void:
 
 
 func test_level_01_uses_animated_character_skins() -> void:
+	var lm := host_root.get_node_or_null("LevelManager")
+	var prev_p1 := str(lm.get("equipped_skin_p1")) if lm != null else "bird"
+	var prev_p2 := str(lm.get("equipped_skin_p2")) if lm != null else "frog"
+	if lm != null:
+		lm.set("equipped_skin_p1", "bird")
+		lm.set("equipped_skin_p2", "frog")
 	var lvl: Node = (load("res://levels/level_01.tscn") as PackedScene).instantiate()
 	host_root.add_child(lvl)
 	var p1: Node = lvl.get_node("Players/PlayerP1")
@@ -188,6 +194,9 @@ func test_level_01_uses_animated_character_skins() -> void:
 	assert_true(p1.get_node("VisualRoot/OutlineLine") is Line2D, "skin van giu vien neon procedural")
 	host_root.remove_child(lvl)
 	lvl.free()
+	if lm != null:
+		lm.set("equipped_skin_p1", prev_p1)
+		lm.set("equipped_skin_p2", prev_p2)
 
 
 func test_level_01_coop_design_guarantees() -> void:

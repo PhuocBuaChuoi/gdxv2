@@ -63,9 +63,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -270.0
-offset_top = -245.0
+offset_top = -278.0
 offset_right = 270.0
-offset_bottom = 245.0
+offset_bottom = 278.0
 mouse_filter = 2
 
 [node name="MenuBox" type="VBoxContainer" parent="."]
@@ -76,10 +76,10 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -212.0
-offset_top = -196.0
+offset_top = -234.0
 offset_right = 212.0
-offset_bottom = 196.0
-theme_override_constants/separation = 14
+offset_bottom = 234.0
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="MenuBox"]
 layout_mode = 2
@@ -119,6 +119,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 23
 text = "Chơi Lại Từ Đầu"
 
+[node name="SettingsBtn" type="Button" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Cài Đặt"
+
 [node name="SelectBtn" type="Button" parent="MenuBox"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
@@ -135,5 +141,6 @@ text = "Quay Lại Editor"
 [connection signal="pressed" from="MenuBox/ResumeBtn" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="MenuBox/CheckpointBtn" to="." method="_on_checkpoint_pressed"]
 [connection signal="pressed" from="MenuBox/RestartBtn" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="MenuBox/SettingsBtn" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="MenuBox/SelectBtn" to="." method="_on_select_pressed"]
 [connection signal="pressed" from="MenuBox/ReturnEditorBtn" to="." method="_on_return_editor_pressed"]

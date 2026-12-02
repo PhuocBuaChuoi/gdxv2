@@ -102,11 +102,12 @@ func test_events_signals() -> void:
 
 func test_settings_cross_check() -> void:
 	var main_scene: String = str(ProjectSettings.get_setting("application/run/main_scene"))
+	assert_eq(main_scene, "res://ui/main_menu.tscn", "diem vao game la MainMenu")
 	assert_true(FileAccess.file_exists(main_scene), "main_scene tro file ton tai")
 	var icon: String = str(ProjectSettings.get_setting("application/config/icon"))
 	assert_true(FileAccess.file_exists(icon), "icon tro file ton tai")
 	var inst: Node = (load(main_scene) as PackedScene).instantiate()
-	assert_true(inst is Node2D, "main scene goc la Node2D")
+	assert_true(inst is Control, "main scene goc la Control (MainMenu)")
 	inst.free()
 
 

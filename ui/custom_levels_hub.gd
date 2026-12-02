@@ -2,6 +2,7 @@ extends Control
 
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const STATUS_TOAST_DURATION := 3.0
+const PanelDecor = preload("res://ui/themed_panel_decor.gd")
 
 @onready var _title_label: Label = $SafeMargin/MainVBox/HeaderPanel/HeaderHBox/TitleVBox/TitleLabel
 @onready var _subtitle_label: Label = $SafeMargin/MainVBox/HeaderPanel/HeaderHBox/TitleVBox/SubtitleLabel
@@ -23,16 +24,30 @@ const STATUS_TOAST_DURATION := 3.0
 @onready var _confirm_import_button: Button = $ImportOverlay/ImportCenter/ImportDialog/DialogVBox/DialogButtons/ConfirmImportButton
 
 var _locale_cb: Callable
+var _theme_cb: Callable
 var _status_timer: float = 0.0
 var _entries: Array[Dictionary] = []
 var _row_card_style: StyleBoxFlat
+var _input_style: StyleBoxFlat
 
 
 func _ready() -> void:
 	_build_styles()
 	_connect_signals()
+	var header_panel := get_node_or_null("SafeMargin/MainVBox/HeaderPanel") as Control
+	if header_panel != null:
+		PanelDecor.attach(header_panel, false, 22.0, false)
+	var body_panel := get_node_or_null("SafeMargin/MainVBox/BodyPanel") as Control
+	if body_panel != null:
+		PanelDecor.attach(body_panel, true, 26.0, false)
+	var import_dialog := get_node_or_null("ImportOverlay/ImportCenter/ImportDialog") as Control
+	if import_dialog != null:
+		PanelDecor.attach(import_dialog, true, 22.0, false)
 	_locale_cb = Callable(self, "_on_locale_changed")
 	LocalePack.subscribe(_locale_cb)
+	_theme_cb = Callable(self, "_on_theme_changed")
+	UiThemeManager.subscribe(_theme_cb)
+	_apply_theme_visuals()
 	_apply_locale()
 	_refresh_levels()
 	_new_button.grab_focus()
@@ -44,6 +59,32 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _locale_cb.is_valid():
 		LocalePack.unsubscribe(_locale_cb)
+	if _theme_cb.is_valid():
+		UiThemeManager.unsubscribe(_theme_cb)
+
+
+func _on_theme_changed(_theme_id: String) -> void:
+	_apply_theme_visuals()
+
+
+func _apply_theme_visuals() -> void:
+	var bg := get_node_or_null("StageBackground")
+	if bg != null:
+		bg.set("background", UiThemeManager.stage_backdrop())
+	var pal := UiThemeManager.palette()
+	var accent: Color = pal.get("accent", Color(0.22, 0.94, 1.0)) as Color
+	var accent_soft: Color = pal.get("accent_soft", Color(0.18, 0.72, 0.92, 0.55)) as Color
+	var bg_dark: Color = pal.get("bg_dark", Color(0.04, 0.07, 0.14, 0.96)) as Color
+	if _title_label != null:
+		_title_label.add_theme_color_override("font_color", accent)
+	if _import_title_label != null:
+		_import_title_label.add_theme_color_override("font_color", accent)
+	if _row_card_style != null:
+		_row_card_style.bg_color = bg_dark
+		_row_card_style.border_color = Color(accent_soft.r, accent_soft.g, accent_soft.b, 0.65)
+	if _input_style != null:
+		_input_style.bg_color = bg_dark.darkened(0.25)
+		_input_style.border_color = Color(accent.r, accent.g, accent.b, 0.72)
 
 
 func _process(delta: float) -> void:
@@ -79,23 +120,23 @@ func _build_styles() -> void:
 	_row_card_style.content_margin_right = 18.0
 	_row_card_style.content_margin_bottom = 12.0
 
-	var input_style := StyleBoxFlat.new()
-	input_style.bg_color = Color(0.04, 0.07, 0.14, 0.96)
-	input_style.border_width_left = 1
-	input_style.border_width_top = 1
-	input_style.border_width_right = 1
-	input_style.border_width_bottom = 1
-	input_style.border_color = Color(0.22, 0.85, 1.0, 0.65)
-	input_style.corner_radius_top_left = 4
-	input_style.corner_radius_top_right = 4
-	input_style.corner_radius_bottom_right = 4
-	input_style.corner_radius_bottom_left = 4
-	input_style.content_margin_left = 12.0
-	input_style.content_margin_top = 10.0
-	input_style.content_margin_right = 12.0
-	input_style.content_margin_bottom = 10.0
-	_import_input.add_theme_stylebox_override("normal", input_style)
-	_import_input.add_theme_stylebox_override("focus", input_style)
+	_input_style = StyleBoxFlat.new()
+	_input_style.bg_color = Color(0.04, 0.07, 0.14, 0.96)
+	_input_style.border_width_left = 1
+	_input_style.border_width_top = 1
+	_input_style.border_width_right = 1
+	_input_style.border_width_bottom = 1
+	_input_style.border_color = Color(0.22, 0.85, 1.0, 0.65)
+	_input_style.corner_radius_top_left = 4
+	_input_style.corner_radius_top_right = 4
+	_input_style.corner_radius_bottom_right = 4
+	_input_style.corner_radius_bottom_left = 4
+	_input_style.content_margin_left = 12.0
+	_input_style.content_margin_top = 10.0
+	_input_style.content_margin_right = 12.0
+	_input_style.content_margin_bottom = 10.0
+	_import_input.add_theme_stylebox_override("normal", _input_style)
+	_import_input.add_theme_stylebox_override("focus", _input_style)
 
 	var input_path := _import_input.get_path()
 	var cancel_path := _cancel_import_button.get_path()

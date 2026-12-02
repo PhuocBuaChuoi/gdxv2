@@ -4,6 +4,7 @@ extends Control
 
 const MENU_SCENE := "res://ui/main_menu.tscn"
 const PAGE_SIZE := 6
+const PanelDecor = preload("res://ui/themed_panel_decor.gd")
 
 var manager: Node = null
 var _page: int = 0
@@ -24,12 +25,31 @@ func _ready() -> void:
 	var audio: Node = get_node_or_null("/root/AudioManager")
 	if audio != null:
 		audio.call("play_music", "menu")
+	var cards_panel := get_node_or_null("CardsPanel") as Control
+	if cards_panel != null:
+		PanelDecor.attach(cards_panel, true, 28.0, true)
 	LocalePack.subscribe(Callable(self, "_on_locale_changed"))
+	UiThemeManager.subscribe(Callable(self, "_on_theme_changed"))
+	_apply_theme_visuals()
 	rebuild()
 
 
 func _exit_tree() -> void:
 	LocalePack.unsubscribe(Callable(self, "_on_locale_changed"))
+	UiThemeManager.unsubscribe(Callable(self, "_on_theme_changed"))
+
+
+func _on_theme_changed(_theme_id: String) -> void:
+	_apply_theme_visuals()
+
+
+func _apply_theme_visuals() -> void:
+	var bg := get_node_or_null("StageBackground")
+	if bg != null:
+		bg.set("background", UiThemeManager.stage_backdrop())
+	var accent := UiThemeManager.accent_color()
+	if _title != null:
+		_title.add_theme_color_override("font_color", accent)
 
 
 func _on_locale_changed(_locale: String) -> void:

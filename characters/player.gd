@@ -12,6 +12,8 @@ const Palette = preload("res://resources/color_palette.gd")
 const Skins = preload("res://resources/character_skins.gd")
 const TEX_SHIP_P1 := preload("res://assets/sprites/player_ship.png")
 const TEX_SHIP_P2 := preload("res://assets/sprites/player_ship_p2.png")
+const TEX_UFO_P1 := preload("res://assets/sprites/player_ufo.png")
+const TEX_UFO_P2 := preload("res://assets/sprites/player_ufo_p2.png")
 const BASE_GRAVITY: float = 1800.0
 const MOVE_SPEED: float = 420.0
 const MOVE_ACCEL: float = 4000.0
@@ -58,6 +60,7 @@ var _skin_visual: Node2D
 var _skin_body: AnimatedSprite2D
 var _skin_animation: String = ""
 var _ship_sprite: Sprite2D = null
+var _ufo_sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -73,6 +76,7 @@ func _ready() -> void:
 	_update_head_platform()
 
 	_setup_ship_visual()
+	_setup_ufo_visual()
 	switch_form(&"CUBE")
 	_setup_skin_visual()
 	_setup_vfx()
@@ -466,6 +470,22 @@ func _setup_ship_visual() -> void:
 	ship_container.add_child(_ship_sprite)
 
 
+func _setup_ufo_visual() -> void:
+	var ufo_container := visual_root.get_node_or_null("FormVisuals/UfoVisual") as Node2D
+	if ufo_container == null:
+		return
+	for c in ufo_container.get_children():
+		ufo_container.remove_child(c)
+		c.queue_free()
+	_ufo_sprite = Sprite2D.new()
+	_ufo_sprite.name = "UfoSprite"
+	_ufo_sprite.texture = TEX_UFO_P1 if player_id == 1 else TEX_UFO_P2
+	_ufo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ufo_sprite.centered = true
+	_ufo_sprite.z_index = 2
+	ufo_container.add_child(_ufo_sprite)
+
+
 func _update_visual() -> void:
 	"""Cập nhật màu sắc theo player_id và form."""
 	var fill_poly: Polygon2D = visual_root.get_node_or_null("FillPolygon") as Polygon2D
@@ -475,9 +495,12 @@ func _update_visual() -> void:
 	
 	var has_skin_active: bool = _skin_visual != null and _skin_visual.visible
 	var has_ship_art: bool = form == &"SHIP" and _ship_sprite != null
+	var has_ufo_art: bool = form == &"UFO" and _ufo_sprite != null
 	if _ship_sprite != null:
 		_ship_sprite.flip_v = gravity_direction < 0
-	var hide_poly: bool = has_skin_active or has_ship_art
+	if _ufo_sprite != null:
+		_ufo_sprite.flip_v = gravity_direction < 0
+	var hide_poly: bool = has_skin_active or has_ship_art or has_ufo_art
 	if fill_poly != null:
 		# Khi skin (Bird/Frog/Bunny) hoac art Tau dang hien thi, an khoi bao vuong/hitbox de sprite dep, ro rang
 		fill_poly.visible = not hide_poly
@@ -563,12 +586,10 @@ func _update_skin_animation() -> void:
 	if _skin_body == null:
 		return
 	_set_skin_animation(_skin_state_for_animation())
-	if _skin_animation == "run" and skin.to_lower() != Skins.BIRD:
-		_skin_body.flip_h = velocity.x < -35.0
-	else:
-		_skin_body.flip_h = false
-	# Skin khong co frame "flip" (bunny) van phai lat ngua khi dao trong luc.
-	_skin_body.flip_v = gravity_direction < 0 and not Skins.has_state(skin.to_lower(), "flip")
+	# Huong ngang va lat nguoc trong luc deu da duoc xu ly nhat quan trong _sync_skin_rotation()
+	# (target_angle = PI khi gravity_direction < 0), tranh double-flip tren bunny va 5 skin shop.
+	_skin_body.flip_h = false
+	_skin_body.flip_v = false
 	# Cube rotation communicates gameplay in the neon outline; keep the
 	# authored character upright so it stays readable during jumps.
 	_sync_skin_rotation()
@@ -580,9 +601,10 @@ func _sync_skin_rotation() -> void:
 	_skin_visual.visible = (form == &"CUBE")
 	if not _skin_visual.visible:
 		return
-	# Giu dau nhan vat (skin chim/ech/tho) luon luon huong len tren trong khong gian the gioi,
+	# Giu dau nhan vat (skin chim/ech/tho/shop) luon luon huong len tren trong khong gian the gioi,
 	# trong khi visual_root (khoi Cube) van xoay tron 360 do kieu Geometry Dash ban dau.
-	var facing: float = float(last_facing_dir if last_facing_dir != 0 else 1)
+	var skin_key := skin.to_lower()
+	var facing: float = 1.0 if skin_key == Skins.BIRD else float(last_facing_dir if last_facing_dir != 0 else 1)
 	var target_angle: float = 0.0 if gravity_direction > 0 else PI
 	var target_scale := Vector2(facing if gravity_direction > 0 else -facing, 1.0)
 	_skin_visual.global_transform = Transform2D(target_angle, target_scale, 0.0, visual_root.global_position)

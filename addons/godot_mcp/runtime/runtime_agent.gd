@@ -7,15 +7,16 @@ var _handlers
 var _hello_elapsed := 1.0
 var _log_elapsed := 0.0
 var _enabled := false
-var _capture_handler = preload("res://addons/godot_mcp/runtime/runtime_capture.gd").new()
+var _capture_handler = null
 
 func _enter_tree() -> void:
-    if Engine.is_editor_hint() or not EngineDebugger.is_active():
+    if not OS.is_debug_build() or Engine.is_editor_hint() or not EngineDebugger.is_active():
         set_process(false)
         return
     process_mode = Node.PROCESS_MODE_ALWAYS
     _enabled = true
-    _handlers = preload("res://addons/godot_mcp/runtime/runtime_handlers.gd").new(get_tree(),self)
+    _capture_handler = (load("res://addons/godot_mcp/runtime/runtime_capture.gd") as Script).new()
+    _handlers = (load("res://addons/godot_mcp/runtime/runtime_handlers.gd") as Script).new(get_tree(),self)
     if ClassDB.class_exists("Logger") and OS.has_method("add_logger") and FileAccess.file_exists("res://.godot-mcp/generated/runtime_logger.gd"):
         var script = load("res://.godot-mcp/generated/runtime_logger.gd")
         if script != null and script.can_instantiate():

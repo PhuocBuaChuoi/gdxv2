@@ -13,12 +13,28 @@ config_version=5
 config/name="gdxv2"
 config/description="2D Game built with Godot 4.7.2"
 config/version="0.1.0"
-run/main_scene="res://scenes/main/Main.tscn"
+run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/sprites/icon.svg"
+config/icon="res://assets/sprites/app_icon.png"
+config/windows_native_icon="res://assets/sprites/app_icon.ico"
+boot_splash/bg_color=Color(0.04, 0.055, 0.1, 1)
+boot_splash/image="res://assets/sprites/app_icon.png"
+boot_splash/fullsize=false
 
 [autoload]
 
+EOSGRuntime="*res://addons/epic-online-services-godot/runtime.gd"
+HPlatform="*res://addons/epic-online-services-godot/heos/hplatform.gd"
+HAuth="*res://addons/epic-online-services-godot/heos/hauth.gd"
+HAchievements="*res://addons/epic-online-services-godot/heos/hachievements.gd"
+HFriends="*res://addons/epic-online-services-godot/heos/hfriends.gd"
+HStats="*res://addons/epic-online-services-godot/heos/hstats.gd"
+HLeaderboards="*res://addons/epic-online-services-godot/heos/hleaderboards.gd"
+HLobbies="*res://addons/epic-online-services-godot/heos/hlobbies.gd"
+HP2P="*res://addons/epic-online-services-godot/heos/hp2p.gd"
+HSessions="*res://addons/epic-online-services-godot/heos/hsessions.gd"
+AssetVault="*res://autoloads/asset_vault.gd"
+EosEacManager="*res://autoloads/eos_eac_manager.gd"
 Events="*res://autoloads/events.gd"
 LevelManager="*res://autoloads/level_manager.gd"
 AudioManager="*res://autoloads/audio_manager.gd"
@@ -33,7 +49,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg", "res://addons/epic-online-services-godot/plugin.cfg")
 
 [gui]
 

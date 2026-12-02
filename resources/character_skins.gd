@@ -60,6 +60,61 @@ const STRIP_STATES := {
 	"jump": [3],
 }
 
+## Đo từ bounding box pixel thực tế (opaque bounds) của từng skin để chuẩn hóa tỉ lệ & căn tâm
+## đồng nhất giữa Gameplay (48px), MainMenu Dancer (86px) và SkinShop Preview (40px / 88px).
+const SKIN_METRICS := {
+	BIRD: {
+		"content_height": 80.0,
+		"content_width": 74.0,
+		"center_offset": Vector2(-0.2, 5.7),
+		"scale_bias": 1.0,
+	},
+	BUNNY: {
+		"content_height": 29.0,
+		"content_width": 27.0,
+		"center_offset": Vector2(0.0, 2.5),
+		"scale_bias": 0.96,
+	},
+	FROG: {
+		"content_height": 65.0,
+		"content_width": 62.0,
+		"center_offset": Vector2(0.0, 1.4),
+		"scale_bias": 1.0,
+	},
+	CYBER_CAT: {
+		"content_height": 48.0,
+		"content_width": 48.0,
+		"center_offset": Vector2(-4.0, 0.0),
+		"scale_bias": 1.0,
+	},
+	ASTRO_BOT: {
+		"content_height": 55.5,
+		"content_width": 46.0,
+		"center_offset": Vector2(-2.8, -3.8),
+		"scale_bias": 1.0,
+	},
+	PLASMA_FOX: {
+		"content_height": 50.0,
+		"content_width": 50.0,
+		"center_offset": Vector2(-5.0, -1.0),
+		"scale_bias": 1.0,
+	},
+	SHADOW_NINJA: {
+		"content_height": 52.0,
+		"content_width": 50.0,
+		"center_offset": Vector2(-5.0, -2.0),
+		"scale_bias": 1.0,
+	},
+	SOLAR_DRAGON: {
+		"content_height": 56.0,
+		"content_width": 58.0,
+		"center_offset": Vector2(1.0, -3.0),
+		"scale_bias": 0.98,
+	},
+}
+
+static var _preview_cache: Dictionary = {}
+
 const SHOP_ITEMS := [
 	{"id": BIRD, "name_key": "skin_name_bird", "desc_key": "skin_desc_bird", "price": 0, "accent": Color(0.24, 0.94, 1.0)},
 	{"id": FROG, "name_key": "skin_name_frog", "desc_key": "skin_desc_frog", "price": 0, "accent": Color(0.32, 0.96, 0.54)},
@@ -162,11 +217,96 @@ static func state_frames(skin: String, state: String) -> Array:
 	return out
 
 
+static func skin_metrics(skin_id: String) -> Dictionary:
+	var key := skin_id.to_lower()
+	if SKIN_METRICS.has(key):
+		return (SKIN_METRICS[key] as Dictionary).duplicate()
+	return {
+		"content_height": 48.0,
+		"content_width": 48.0,
+		"center_offset": Vector2.ZERO,
+		"scale_bias": 1.0,
+	}
+
+
+static func visual_scale(skin_id: String, target_height: float = 48.0) -> Vector2:
+	var key := skin_id.to_lower()
+	if target_height <= 0.0:
+		return Vector2.ONE
+	if SKIN_METRICS.has(key):
+		var m := SKIN_METRICS[key] as Dictionary
+		var ch := maxf(float(m.get("content_height", 48.0)), 1.0)
+		var bias := float(m.get("scale_bias", 1.0))
+		var s := (target_height * bias) / ch
+		return Vector2(s, s)
+	if is_strip_skin(key):
+		var s := target_height / 52.0
+		return Vector2(s, s)
+	var fs: Vector2i = Frames.grid(sheet_of(key)).get("frame_size", Vector2i(1, 1))
+	return Frames.fit_scale(fs, target_height)
+
+
+static func visual_offset(skin_id: String) -> Vector2:
+	var key := skin_id.to_lower()
+	if SKIN_METRICS.has(key):
+		var m := SKIN_METRICS[key] as Dictionary
+		var co: Vector2 = m.get("center_offset", Vector2.ZERO) as Vector2
+		return -co
+	return Vector2.ZERO
+
+
+static func _crop_preview_image(src_tex: Texture2D) -> Texture2D:
+	if src_tex == null:
+		return null
+	var img := src_tex.get_image()
+	if img == null or img.is_empty():
+		return src_tex
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var min_x := w
+	var min_y := h
+	var max_x := -1
+	var max_y := -1
+	for y in range(h):
+		for x in range(w):
+			if img.get_pixel(x, y).a > 0.15:
+				if x < min_x:
+					min_x = x
+				if y < min_y:
+					min_y = y
+				if x > max_x:
+					max_x = x
+				if y > max_y:
+					max_y = y
+	if max_x < min_x or max_y < min_y:
+		return src_tex
+	var bw := max_x - min_x + 1
+	var bh := max_y - min_y + 1
+	var side := maxi(bw, bh)
+	var pad := maxi(2, int(ceil(float(side) * 0.12)))
+	var canvas_size := side + pad * 2
+	var out := Image.create(canvas_size, canvas_size, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0, 0, 0, 0))
+	var dst_x := (canvas_size - bw) / 2
+	var dst_y := (canvas_size - bh) / 2
+	out.blit_rect(img, Rect2i(min_x, min_y, bw, bh), Vector2i(dst_x, dst_y))
+	return ImageTexture.create_from_image(out)
+
+
 static func preview_texture(skin_id: String) -> Texture2D:
-	var frames := state_frames(skin_id, "idle")
+	var key := skin_id.to_lower()
+	if _preview_cache.has(key):
+		return _preview_cache[key] as Texture2D
+	var frames := state_frames(key, "idle")
 	if frames.is_empty():
 		return null
-	return frames[0] as Texture2D
+	var cropped := _crop_preview_image(frames[0] as Texture2D)
+	if cropped != null:
+		_preview_cache[key] = cropped
+	return cropped
 
 
 ## VisualRoot chạy animation state, gắn vào player/enemy được ngay.
@@ -184,12 +324,8 @@ static func make_skin_visual(skin: String, state: String, fps: float = 8.0, targ
 	for t in frames_list:
 		frames.add_frame("default", t, 1.0 / maxf(fps, 0.01))
 	anim.frames = frames
-	if is_strip_skin(key):
-		var s := target_height / 54.0
-		anim.scale = Vector2(s, s)
-	else:
-		var fs: Vector2i = Frames.grid(sheet_of(key)).get("frame_size", Vector2i(1, 1))
-		anim.scale = Frames.fit_scale(fs, target_height)
+	anim.scale = visual_scale(key, target_height)
+	anim.offset = visual_offset(key)
 	anim.modulate = modulate
 	if frames.get_frame_count("default") > 0:
 		anim.play("default")

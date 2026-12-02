@@ -3,13 +3,16 @@ extends Control
 ## T8.05 — Bảng tổng kết hoàn thành màn: thời gian, số chết, sao, Màn tiếp + đa ngôn ngữ.
 
 const SELECT_SCENE := "res://ui/level_select.tscn"
+const PanelDecor = preload("res://ui/themed_panel_decor.gd")
 
 var manager: Node = null
 var _last_time: float = 0.0
 var _last_deaths: int = 0
 var _last_coins: int = 0
 var _last_first_clear: bool = false
+var _theme_cb: Callable
 
+@onready var _card: Panel = get_node_or_null("Card") as Panel
 @onready var _title: Label = get_node_or_null("PanelBox/Title") as Label
 @onready var _time: Label = $PanelBox/TimeLabel
 @onready var _deaths: Label = $PanelBox/DeathsLabel
@@ -26,9 +29,14 @@ func _ready() -> void:
 	if manager == null:
 		manager = get_node_or_null("/root/LevelManager")
 	visible = false
+	if _card != null:
+		PanelDecor.attach(_card, true, 28.0, true)
 	if not Events.level_completed.is_connected(_on_level_completed):
 		Events.level_completed.connect(_on_level_completed)
 	LocalePack.subscribe(Callable(self, "_on_locale_changed"))
+	_theme_cb = Callable(self, "_on_theme_changed")
+	UiThemeManager.subscribe(_theme_cb)
+	_apply_theme_visuals()
 	_apply_locale()
 
 
@@ -36,6 +44,34 @@ func _exit_tree() -> void:
 	if Events.level_completed.is_connected(_on_level_completed):
 		Events.level_completed.disconnect(_on_level_completed)
 	LocalePack.unsubscribe(Callable(self, "_on_locale_changed"))
+	if _theme_cb.is_valid():
+		UiThemeManager.unsubscribe(_theme_cb)
+
+
+func _on_theme_changed(_theme_id: String) -> void:
+	_apply_theme_visuals()
+
+
+func _apply_theme_visuals() -> void:
+	var pal := UiThemeManager.palette()
+	var accent: Color = pal.get("accent", Color(0.32, 0.96, 1.0)) as Color
+	var bg_dark: Color = pal.get("bg_dark", Color(0.04, 0.075, 0.145, 0.96)) as Color
+	if _title != null:
+		_title.add_theme_color_override("font_color", accent)
+	if _card != null:
+		var sb := _card.get_theme_stylebox("panel")
+		if sb is StyleBoxFlat:
+			var f := (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			f.bg_color = bg_dark
+			f.border_color = accent
+			_card.add_theme_stylebox_override("panel", f)
+	if _next_btn != null:
+		var nb := _next_btn.get_theme_stylebox("normal")
+		if nb is StyleBoxFlat:
+			var nf := (nb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			nf.border_color = accent
+			nf.bg_color = bg_dark.lightened(0.12)
+			_next_btn.add_theme_stylebox_override("normal", nf)
 
 
 func _on_locale_changed(_locale: String) -> void:

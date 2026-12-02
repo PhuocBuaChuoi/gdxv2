@@ -67,7 +67,7 @@ func refresh_skin() -> void:
 
 	if resolved != "none" and Skins.has_skin(resolved):
 		var initial_state := _desired_ground_anim()
-		_skin_node = Skins.make_skin_visual(resolved, initial_state, 8.0, 96.0, Color.WHITE)
+		_skin_node = Skins.make_skin_visual(resolved, initial_state, 8.0, 86.0, Color.WHITE)
 		if _skin_node != null:
 			_apply_sprite_facing()
 			add_child(_skin_node)
@@ -98,10 +98,9 @@ func _apply_sprite_facing() -> void:
 	if spr == null:
 		return
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if _active_skin_key == Skins.BIRD:
-		spr.flip_h = false
-	else:
-		spr.flip_h = flip_facing
+	spr.flip_h = false
+	var sx := -1.0 if (flip_facing and _active_skin_key != Skins.BIRD) else 1.0
+	_skin_node.scale = Vector2(sx, 1.0)
 
 
 func _set_skin_anim(state: String) -> void:

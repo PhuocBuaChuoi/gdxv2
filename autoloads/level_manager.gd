@@ -5,6 +5,14 @@ extends Node
 
 const LEVEL_DIR := "res://levels"
 const LEVEL_PREFIX := "level_"
+const CORE_CAMPAIGN_LEVELS := [
+	"res://levels/level_01.tscn",
+	"res://levels/level_02.tscn",
+	"res://levels/level_03.tscn",
+	"res://levels/level_04.tscn",
+	"res://levels/level_05.tscn",
+	"res://levels/level_06.tscn",
+]
 const EDITOR_SCENE := "res://ui/level_editor.tscn"
 const HUB_SCENE := "res://ui/custom_levels_hub.tscn"
 const Skins = preload("res://resources/character_skins.gd")
@@ -62,18 +70,29 @@ func _on_level_completed(level_index: int, deaths: int, time_taken: float) -> vo
 func rescan() -> void:
 	levels.clear()
 	custom_meta.clear()
-	# 1. Quét 6 màn chiến dịch gốc (level_*.tscn) giữ cố định ở vị trí đầu 0..campaign_total-1
+	# 1. Quét 6 màn chiến dịch gốc (hỗ trợ cả bản export .pck đổi đuôi sang .tscn.remap)
 	var campaign_files: Array[String] = []
+	var seen: Dictionary = {}
 	var dir := DirAccess.open(LEVEL_DIR)
 	if dir != null:
 		dir.list_dir_begin()
 		var f: String = dir.get_next()
 		while f != "":
-			if not dir.current_is_dir() and f.begins_with(LEVEL_PREFIX) and f.ends_with(".tscn"):
-				campaign_files.append(LEVEL_DIR + "/" + f)
+			if not dir.current_is_dir():
+				var clean_f := f.trim_suffix(".remap")
+				if clean_f.begins_with(LEVEL_PREFIX) and clean_f.ends_with(".tscn"):
+					var full := LEVEL_DIR + "/" + clean_f
+					if not seen.has(full):
+						seen[full] = true
+						campaign_files.append(full)
 			f = dir.get_next()
 		dir.list_dir_end()
-		campaign_files.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	# Đảm bảo tuyệt đối 6 màn chiến dịch lõi luôn được nạp trong bản biên dịch .pck
+	for core_path in CORE_CAMPAIGN_LEVELS:
+		if not seen.has(core_path) and ResourceLoader.exists(core_path):
+			seen[core_path] = true
+			campaign_files.append(core_path)
+	campaign_files.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	for path in campaign_files:
 		levels.append(path)
 	campaign_total = campaign_files.size()

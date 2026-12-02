@@ -25,6 +25,9 @@ const BG_TEXTURES := {
 
 var _drift: float = 0.0
 
+static var _cached_tile_key: String = ""
+static var _cached_tile_tex: Texture2D = null
+
 @onready var _layer: ParallaxLayer = $FarLayer
 @onready var _sprite: Sprite2D = $FarLayer/Sprite2D
 
@@ -41,18 +44,40 @@ func _process(delta: float) -> void:
 	scroll_offset.x = _drift
 
 
+func _load_bg_on_demand(path: String) -> Texture2D:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		var vault := tree.root.get_node_or_null("AssetVault")
+		if vault != null and vault.has_method("get_texture"):
+			var vtex := vault.call("get_texture", path) as Texture2D
+			if vtex != null:
+				return vtex
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return null
+
+
 func apply_background() -> void:
 	var tex: Texture2D = custom_texture
+	var cache_key := ""
 	if tex == null:
 		var path: String = str(BG_TEXTURES.get(background, BG_TEXTURES["FOREST"]))
-		if ResourceLoader.exists(path):
-			tex = load(path) as Texture2D
+		tex = _load_bg_on_demand(path)
+		cache_key = path
 		if tex == null:
 			var fallback: String = Catalog.BACKGROUND_FOREST if background != "BRIGHT" else Catalog.BACKGROUND_BRIGHT
 			tex = load(fallback) as Texture2D
+			cache_key = fallback
 	if tex == null or tex.get_width() <= 0:
 		return
-	var tile_tex := _tileable_texture(tex)
+	var tile_tex: Texture2D = null
+	if cache_key != "" and _cached_tile_key == cache_key and _cached_tile_tex != null:
+		tile_tex = _cached_tile_tex
+	else:
+		tile_tex = _tileable_texture(tex)
+		if cache_key != "":
+			_cached_tile_key = cache_key
+			_cached_tile_tex = tile_tex
 	_sprite.texture = tile_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var vw: float = float(ProjectSettings.get_setting("display/window/size/viewport_width", 1920))

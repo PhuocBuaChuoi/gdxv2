@@ -52,17 +52,35 @@ godot_*.zip
 __pycache__/
 *.pyc
 
-# Godot Engine binary folder (local only, not committed)
+# Godot Engine binary folder & dev/agent caches (local only, not committed)
 godot_engine/
 artifacts/
-.godot-mcp/runtime/
-.godot-mcp/sessions/
-.godot-mcp/generated/
-.godot-mcp/config.json
-.godot-mcp/addon-backups/
+.godot-mcp/
+.cloud-attachments/
+.agents/
+CLIXAD.md
+override.cfg
 
-# MCP live-play screenshots/logs
+# MCP live-play screenshots/logs/probes
 .tmp/
+tools/mcp/probe_record.mjs
 
 # scratch probes (khong commit)
 scratch/
+
+# Release build outputs, secrets & sensitive credentials
+build/
+packaging/secrets/
+resources/eos_credentials.cfg
+*.aeskey
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+*.vpak
+*.pck
+*.log
+*.tmp
+addons/epic-online-services-godot/bin/**/*.pdb
