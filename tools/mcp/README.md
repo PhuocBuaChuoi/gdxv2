@@ -49,6 +49,22 @@ node tools/mcp/godot_mcp_client.mjs --schema take_screenshot
 `--play` nhận thêm `--jump-every`, `--shot-every`, `--hold p1_left|p1_right`,
 `--session`, `--out .tmp/mcp`. Ảnh + log nằm trong `.tmp/mcp/` (đã gitignore).
 
+## Quay video gameplay thật (mp4) — dùng cho promo
+
+`record_mark` của server (real-time capture) ghi thẳng **cửa sổ game** ra H.264 + audio,
+không cần OBS, không cần quay màn hình ngoài. Hai điều kiện: `ffmpeg.exe` và cửa sổ game
+phải hiện (nên `run_project` chạy với `quiet: false`).
+
+```bash
+# ffmpeg: script tự lấy binary của imageio-ffmpeg; hoặc export FFMPEG_PATH=<ffmpeg.exe>
+node tools/mcp/play_runner.mjs --all --record artifacts/promo --resolution 1280x720
+python tools/movie/build_promo.py    # title card tiếng Việt + ghép 6 clip
+```
+
+Kết quả: `artifacts/promo/level_0N.mp4` (mỗi màn, 1280x720, 30 fps, AAC) và
+`artifacts/promo/gdxv2_promo.mp4` (bản promo đầy đủ). Mỗi màn vẫn ghi
+`tools/mcp/runs/level_0N.json` để kiểm `passed/gateDone/errors`.
+
 ## Chơi + xem màn hình live + can thiệp trong lúc chạy
 
 Hai chế độ, cùng một server `leftos/godot-mcp` và cùng đường input thật
