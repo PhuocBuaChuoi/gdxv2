@@ -1,44 +1,40 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/level_hud.gd" id="1"]
+[ext_resource type="Theme" path="res://resources/cyber_theme.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_left"]
-bg_color = Color(0.03, 0.06, 0.13, 0.82)
-border_width_left = 3
-border_width_top = 1
-border_width_right = 1
+bg_color = Color(0.035, 0.065, 0.125, 0.84)
+border_width_left = 4
+border_width_top = 2
+border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.18, 0.85, 1, 0.85)
-corner_radius_top_left = 6
-corner_radius_top_right = 14
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 14
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
-shadow_color = Color(0.05, 0.65, 1, 0.18)
-shadow_size = 8
+border_color = Color(0.22, 0.9, 1, 0.88)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_right"]
-bg_color = Color(0.03, 0.06, 0.13, 0.82)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 3
+bg_color = Color(0.035, 0.065, 0.125, 0.84)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 4
 border_width_bottom = 2
-border_color = Color(1, 0.65, 0.15, 0.85)
-corner_radius_top_left = 14
-corner_radius_top_right = 6
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 6
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
-shadow_color = Color(1, 0.5, 0.05, 0.18)
-shadow_size = 8
+border_color = Color(1, 0.82, 0.28, 0.88)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
 
 [node name="HUD" type="Control"]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -46,42 +42,49 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("2_theme")
 script = ExtResource("1")
 
 [node name="PanelLeft" type="Panel" parent="."]
 layout_mode = 0
-offset_left = 18.0
+offset_left = 16.0
 offset_top = 12.0
-offset_right = 230.0
-offset_bottom = 90.0
+offset_right = 316.0
+offset_bottom = 92.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card_left")
 
 [node name="TopLeft" type="VBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 32.0
-offset_top = 18.0
-offset_right = 216.0
+offset_left = 34.0
+offset_top = 20.0
+offset_right = 298.0
 offset_bottom = 84.0
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 3
 
 [node name="LevelLabel" type="Label" parent="TopLeft"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_colors/font_color = Color(0.35, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.12, 0.95)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 2
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 20
 text = "Màn 1"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="AttemptLabel" type="Label" parent="TopLeft"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.86, 0.98, 0.9)
+theme_override_colors/font_color = Color(0.84, 0.93, 1, 0.95)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 0.9)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 2
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 15
 text = "Attempt 1"
 
 [node name="PanelRight" type="Panel" parent="."]
@@ -89,10 +92,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -330.0
+offset_left = -316.0
 offset_top = 12.0
-offset_right = -18.0
-offset_bottom = 90.0
+offset_right = -16.0
+offset_bottom = 92.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card_right")
@@ -102,30 +105,34 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -316.0
-offset_top = 18.0
-offset_right = -32.0
+offset_left = -298.0
+offset_top = 20.0
+offset_right = -34.0
 offset_bottom = 84.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 3
 
 [node name="TimeLabel" type="Label" parent="TopRight"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.25, 1)
+theme_override_colors/font_color = Color(1, 0.88, 0.34, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.01, 0.95)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 2
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 20
 text = "00:00.00"
 horizontal_alignment = 2
 
 [node name="FormsLabel" type="Label" parent="TopRight"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.93, 1, 0.95)
+theme_override_colors/font_color = Color(0.9, 0.96, 1, 0.98)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 0.9)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 2
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 15
 text = "P1: CUBE   P2: CUBE"
 horizontal_alignment = 2

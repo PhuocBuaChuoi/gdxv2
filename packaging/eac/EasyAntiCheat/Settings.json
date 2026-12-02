@@ -1,0 +1,11 @@
+{
+  "title": "GDXv2 — Neon Co-op",
+  "executable": "gdxv2.exe",
+  "productid": "fa9ef3b2340e411cb99136cb2bb586a4",
+  "sandboxid": "cd4acf1314014fda8586e62fd4b82c4d",
+  "deploymentid": "18542a1209f84494bd7e8e0b23c6f23d",
+  "requested_splash": "EasyAntiCheat/SplashScreen.png",
+  "wait_for_game_process_exit": "true",
+  "hide_bootstrapper": "false",
+  "hide_gui": "false"
+}

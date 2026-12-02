@@ -1,0 +1,8 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("Segoe UI", "Yu Gothic UI", "Microsoft YaHei UI", "Meiryo", "MS Gothic", "SimSun", "Arial Unicode MS", "DejaVu Sans")
+antialiasing = 1
+hinting = 1
+subpixel_positioning = 1
+oversampling = 1.0

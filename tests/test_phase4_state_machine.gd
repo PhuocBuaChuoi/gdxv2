@@ -88,16 +88,72 @@ func test_ship_horizontal_thrust_and_gravity_orientation() -> void:
 	player.current_state.physics_update(0.1)
 	Input.action_release("p1_right")
 	assert_true(player.velocity.x > 0.0, "T4.04 ship responds horizontally")
+	player.velocity.y = 0.0
+	player.current_state.physics_update(0.1)
+	assert_near(player.velocity.y, 0.0, 0.001, "T4.04 idle ship hovers without sinking (gd=1)")
+	player.velocity.y = -120.0
+	player.current_state.physics_update(0.2)
+	assert_near(player.velocity.y, 0.0, 0.001, "T4.04 ship brakes vertical drift to hover")
+	Input.action_press("p1_action")
+	player.current_state.physics_update(0.1)
+	Input.action_release("p1_action")
+	assert_true(player.velocity.y > 0.0, "T4.04 ship descends on action input (gd=1)")
 	player.set_gravity_direction(-1)
 	player.velocity.y = 0.0
 	player.current_state.physics_update(0.1)
-	assert_true(player.velocity.y < 0.0, "T4.04 inverted ship fall direction")
+	assert_near(player.velocity.y, 0.0, 0.001, "T4.04 inverted idle ship stays hovering without drifting")
+	Input.action_press("p1_jump")
+	player.current_state.physics_update(0.1)
+	Input.action_release("p1_jump")
+	assert_true(player.velocity.y > 0.0, "T4.04 inverted ship thrust moves opposite to gravity")
+	Input.action_press("p1_action")
+	player.velocity.y = 0.0
+	player.current_state.physics_update(0.1)
+	Input.action_release("p1_action")
+	assert_true(player.velocity.y < 0.0, "T4.04 inverted ship descend direction moves along gravity")
 	var platform := player.get_node("HeadPlatform") as AnimatableBody2D
 	player.visual_root.rotation = 0.4
 	player.current_state.physics_update(0.01)
 	assert_near(platform.global_rotation, 0.0, 0.001, "T4.04 carrier stays globally horizontal")
 	host_root.remove_child(player)
 	player.free()
+
+func test_form_switch_cleans_previous_form_state() -> void:
+	var player := (load("res://characters/player.tscn") as PackedScene).instantiate() as GdxPlayer
+	host_root.add_child(player)
+	# 1. DASH -> CUBE giua luc luot: khong duoc mang theo 950 px/s va goc nghieng.
+	player.switch_form(&"DASH")
+	(player.current_state as DashState).activate_dash(1)
+	player.switch_form(&"CUBE")
+	assert_true(absf(player.velocity.x) <= CubeState.BASE_SPEED, "T4.08 doi dang tu Dash khong giu toc do luot (vx=%s)" % str(player.velocity.x))
+	assert_near(fposmod(rad_to_deg(player.visual_root.rotation), 90.0), 0.0, 0.01, "T4.08 vao Cube thi goc ve boi so 90")
+	# 2. SHIP -> CUBE: sensor tether phai tat va tia keo phai an.
+	player.switch_form(&"SHIP")
+	Input.action_press("p1_action")
+	player.current_state.physics_update(1.0 / 120.0)
+	Input.action_release("p1_action")
+	var beam := player.get_node_or_null("TetherBeam") as Area2D
+	assert_true(beam != null, "T4.05 tether gan vao Player (khong theo VisualRoot xoay)")
+	if beam != null:
+		assert_true((beam.get_node("TetherLine") as Line2D).visible, "T4.05 giu action thi tia keo hien")
+		assert_true(beam.monitoring, "T4.05 dang la tau thi sensor tether bat")
+	player.switch_form(&"CUBE")
+	if beam != null:
+		assert_true(not beam.monitoring, "T4.05 roi dang tau phai tat sensor tether")
+		assert_true(not (beam.get_node("TetherLine") as Line2D).visible, "T4.05 roi dang tau phai an tia keo")
+	host_root.remove_child(player)
+	player.free()
+
+
+func test_form_name_is_validated() -> void:
+	var player := (load("res://characters/player.tscn") as PackedScene).instantiate() as GdxPlayer
+	host_root.add_child(player)
+	player.switch_form(&"NOT_A_FORM")
+	assert_eq(player.form, &"CUBE", "T4.08 form la fallback ve CUBE")
+	assert_true(player.current_state is CubeState, "T4.08 form la van co state song")
+	host_root.remove_child(player)
+	player.free()
+
 
 func test_cube_jump_squash_is_applied() -> void:
 	var player := (load("res://characters/player.tscn") as PackedScene).instantiate() as GdxPlayer
@@ -300,6 +356,38 @@ func test_skin_head_stays_upright_while_cube_rotates() -> void:
 			var up := -skin_visual.global_transform.y.normalized()
 			assert_true(up.is_equal_approx(Vector2.UP), "dau nhan vat luon huong thang len tren khi khoi xoay (facing=%d, angle=%.2f, up=%s)" % [facing, angle, str(up)])
 	host_root.remove_child(player)
+	player.free()
+
+
+func test_ship_smooth_turnaround_and_tether_reach() -> void:
+	var player := (load("res://characters/player.tscn") as PackedScene).instantiate() as GdxPlayer
+	var box := RigidBody2D.new()
+	host_root.add_child(player)
+	host_root.add_child(box)
+	player.switch_form(&"SHIP")
+	var ship := player.current_state as ShipState
+	var beam := ship.get_tether_beam()
+	var reach := beam.get_node_or_null("TetherReachShape") as CollisionShape2D
+	assert_true(reach != null and reach.shape is RectangleShape2D, "Tether co them TetherReachShape bao phu tia keo")
+	if reach != null and reach.shape is RectangleShape2D:
+		assert_eq((reach.shape as RectangleShape2D).size, Vector2(88, 132), "TetherReachShape size 88x132")
+
+	# Counter-thrust nhanh khi dang roi nhanh ma nhan bay len
+	player.velocity.y = 350.0
+	Input.action_press("p1_jump")
+	ship.physics_update(0.1)
+	Input.action_release("p1_jump")
+	assert_true(player.velocity.y < 0.0, "Ship dao chieu muot va nhanh khi counter-thrust (vy=%s)" % str(player.velocity.y))
+
+	# Tether danh thuc RigidBody2D khi tac dung luc keo
+	box.global_position = player.global_position + Vector2(28, 72)
+	box.sleeping = true
+	ship.apply_tether_force(box, 0.05)
+	assert_true(not box.sleeping, "apply_tether_force danh thuc RigidBody2D de keo/can giua")
+
+	host_root.remove_child(box)
+	host_root.remove_child(player)
+	box.free()
 	player.free()
 
 

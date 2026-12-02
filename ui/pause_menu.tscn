@@ -1,14 +1,51 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="1"]
+[ext_resource type="Theme" path="res://resources/cyber_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pri"]
+bg_color = Color(0.08, 0.25, 0.36, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.24, 0.94, 1, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pri_h"]
+bg_color = Color(0.12, 0.34, 0.48, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.5, 0.98, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
 
 [node name="PauseMenu" type="Control"]
 process_mode = 3
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 visible = false
+theme = ExtResource("2_theme")
 script = ExtResource("1")
 
 [node name="Dim" type="ColorRect" parent="."]
@@ -16,7 +53,20 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0, 0, 0, 0.6)
+color = Color(0.01, 0.03, 0.08, 0.76)
+
+[node name="Card" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -270.0
+offset_top = -278.0
+offset_right = 270.0
+offset_bottom = 278.0
+mouse_filter = 2
 
 [node name="MenuBox" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -25,39 +75,72 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -160.0
-offset_top = -120.0
-offset_right = 160.0
-offset_bottom = 120.0
+offset_left = -212.0
+offset_top = -234.0
+offset_right = 212.0
+offset_bottom = 234.0
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="MenuBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(0.3, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.12, 0.24, 0.95)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 5
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 42
 text = "TẠM DỪNG"
 horizontal_alignment = 1
 
-[node name="ResumeBtn" type="Button" parent="MenuBox"]
+[node name="AccentRule" type="ColorRect" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+color = Color(0.22, 0.85, 1, 0.45)
+
+[node name="ResumeBtn" type="Button" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_pri")
+theme_override_styles/hover = SubResource("StyleBoxFlat_pri_h")
+theme_override_styles/focus = SubResource("StyleBoxFlat_pri_h")
 text = "Tiếp Tục"
 
 [node name="CheckpointBtn" type="Button" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 23
 text = "Về Checkpoint (R)"
 
 [node name="RestartBtn" type="Button" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 23
 text = "Chơi Lại Từ Đầu"
 
-[node name="SelectBtn" type="Button" parent="MenuBox"]
+[node name="SettingsBtn" type="Button" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 23
+text = "Cài Đặt"
+
+[node name="SelectBtn" type="Button" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
 text = "Về Chọn Màn"
+
+[node name="ReturnEditorBtn" type="Button" parent="MenuBox"]
+visible = false
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Quay Lại Editor"
 
 [connection signal="pressed" from="MenuBox/ResumeBtn" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="MenuBox/CheckpointBtn" to="." method="_on_checkpoint_pressed"]
 [connection signal="pressed" from="MenuBox/RestartBtn" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="MenuBox/SettingsBtn" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="MenuBox/SelectBtn" to="." method="_on_select_pressed"]
+[connection signal="pressed" from="MenuBox/ReturnEditorBtn" to="." method="_on_return_editor_pressed"]

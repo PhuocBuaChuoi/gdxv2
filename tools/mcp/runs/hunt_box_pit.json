@@ -1,0 +1,313 @@
+{
+  "level": 2,
+  "scene": "res://levels/level_02.tscn",
+  "error": null,
+  "log": [
+    {
+      "kind": "launched",
+      "session": "gdx-boxpit",
+      "projectPath": "C:\\Users\\Doan Nhat Phuoc\\Downloads\\gdxv2",
+      "processId": 2052,
+      "quiet": true,
+      "prep": {
+        "build": "no-csproj",
+        "import": "not-needed"
+      },
+      "godot": "C:\\Users\\Doan Nhat Phuoc\\AppData\\Local\\Programs\\Godot\\godot.exe",
+      "version": "0.47.1+8b43bba",
+      "window": {
+        "width": 960,
+        "height": 540
+      },
+      "log": "C:\\Users\\Doan Nhat Phuoc\\Downloads\\gdxv2\\.godot\\godot-mcp\\run-gdx-boxpit.log"
+    },
+    {
+      "kind": "spawn",
+      "p1": {
+        "x": 120,
+        "y": 409.9921875,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "locked": false
+      },
+      "p2": {
+        "x": 180,
+        "y": 409.9921875,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "locked": false
+      },
+      "box": {
+        "x": 1120,
+        "y": 412.3,
+        "vx": 0,
+        "sleeping": false
+      },
+      "button": false,
+      "door": false
+    },
+    {
+      "kind": "p2_on_ship",
+      "x": 372.517791748047,
+      "y": 358.984039306641,
+      "vx": 0,
+      "vy": 0,
+      "form": "CUBE",
+      "locked": false
+    },
+    {
+      "kind": "fly",
+      "targetX": 900,
+      "reached": {
+        "x": 911.7,
+        "y": 362.7,
+        "form": "SHIP"
+      },
+      "frames": 21
+    },
+    {
+      "kind": "after_flight",
+      "p1": {
+        "x": 960.002258300781,
+        "y": 353.700134277344,
+        "vx": 0,
+        "vy": 0,
+        "form": "SHIP",
+        "locked": false
+      },
+      "p2": {
+        "x": 939.52001953125,
+        "y": 302.691986083984,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "locked": false
+      },
+      "box": {
+        "x": 1120,
+        "y": 412.3,
+        "vx": 0,
+        "sleeping": true
+      }
+    },
+    {
+      "kind": "fly",
+      "targetX": 1180,
+      "reached": {
+        "x": 1205.7,
+        "y": 353.7,
+        "form": "SHIP"
+      },
+      "frames": 21
+    },
+    {
+      "kind": "after_hop",
+      "p1": {
+        "x": 1233.00219726563,
+        "y": 353.700134277344,
+        "vx": 0,
+        "vy": 0,
+        "form": "SHIP",
+        "locked": false
+      },
+      "p2": {
+        "x": 1212.52001953125,
+        "y": 302.691986083984,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "locked": false
+      },
+      "box": {
+        "x": 1120,
+        "y": 412.3,
+        "vx": 0,
+        "sleeping": true
+      }
+    },
+    {
+      "kind": "p2_grounded",
+      "p2": {
+        "x": 1265,
+        "y": 409.9,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "locked": false
+      },
+      "dropFrames": 402,
+      "box": {
+        "x": 1126.6,
+        "y": 412.3,
+        "vx": 0,
+        "sleeping": false
+      }
+    },
+    {
+      "kind": "crate_pushed",
+      "frames": 36,
+      "p2": {
+        "x": 765,
+        "y": 410,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "locked": false
+      },
+      "box": {
+        "x": 522.06,
+        "y": 508.3,
+        "vx": 0,
+        "sleeping": true
+      },
+      "attempts": 0,
+      "trail": [
+        {
+          "f": 4,
+          "p2": 1208,
+          "p2y": 410,
+          "box": 1126.6,
+          "boxY": 412.3,
+          "on": false
+        },
+        {
+          "f": 8,
+          "p2": 1166,
+          "p2y": 410,
+          "box": 1122.1,
+          "boxY": 412.3,
+          "on": false
+        },
+        {
+          "f": 12,
+          "p2": 1142,
+          "p2y": 410,
+          "box": 1094.48,
+          "boxY": 412.3,
+          "on": false
+        },
+        {
+          "f": 16,
+          "p2": 1101,
+          "p2y": 410,
+          "box": 1049.31,
+          "boxY": 412.3,
+          "on": true
+        },
+        {
+          "f": 20,
+          "p2": 1058,
+          "p2y": 410,
+          "box": 991.83,
+          "boxY": 412.3,
+          "on": true
+        },
+        {
+          "f": 24,
+          "p2": 995,
+          "p2y": 410,
+          "box": 940.51,
+          "boxY": 412.3,
+          "on": true
+        },
+        {
+          "f": 28,
+          "p2": 932,
+          "p2y": 410,
+          "box": 878.07,
+          "boxY": 412.3,
+          "on": false
+        },
+        {
+          "f": 32,
+          "p2": 869,
+          "p2y": 410,
+          "box": 804.8,
+          "boxY": 412.3,
+          "on": false
+        },
+        {
+          "f": 36,
+          "p2": 806,
+          "p2y": 410,
+          "box": 742.14,
+          "boxY": 412.37,
+          "on": false
+        }
+      ]
+    },
+    {
+      "kind": "screenshot",
+      "file": ".tmp/mcp/runs/box_pit.png"
+    },
+    {
+      "kind": "stuck_state",
+      "box": {
+        "x": 522.06,
+        "y": 508.3,
+        "vx": 0,
+        "sleeping": true
+      },
+      "button": false,
+      "door": false,
+      "gate": false
+    },
+    {
+      "kind": "after_r_respawn",
+      "p1": {
+        "x": 776,
+        "y": 380,
+        "vx": 0,
+        "vy": 0,
+        "form": "SHIP",
+        "locked": false
+      },
+      "p2": {
+        "x": 904,
+        "y": 409.9921875,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "locked": false
+      },
+      "box": {
+        "x": 1120,
+        "y": 412.3,
+        "vx": 0,
+        "sleeping": true
+      },
+      "button": false,
+      "door": false,
+      "attempts": 1
+    },
+    {
+      "kind": "screenshot",
+      "file": ".tmp/mcp/runs/box_pit_after_respawn.png"
+    },
+    {
+      "kind": "p2_on_button",
+      "p2": {
+        "x": 1050.99987792969,
+        "y": 409.9921875,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "locked": false
+      },
+      "button": true,
+      "door": true,
+      "p2_was": {
+        "x": 904,
+        "y": 410
+      }
+    },
+    {
+      "kind": "p2_left_button",
+      "button": false,
+      "door": false,
+      "gate": false
+    }
+  ]
+}

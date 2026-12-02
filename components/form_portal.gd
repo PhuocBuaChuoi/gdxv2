@@ -18,17 +18,17 @@ extends Area2D
 var _pulse: float = 0.0
 
 const FORM_COLORS := {
-	"CUBE": Color(0.25, 0.9, 1, 0.9),
-	"SHIP": Color(0.3, 0.8, 1, 0.9),
-	"UFO": Color(0.95, 0.3, 0.85, 0.9),
-	"DASH": Color(1, 0.35, 0.2, 0.9),
+	"CUBE": Color(0.18, 0.95, 0.72, 0.9),
+	"SHIP": Color(1.0, 0.26, 0.84, 0.9),
+	"UFO": Color(0.92, 0.34, 1.0, 0.9),
+	"DASH": Color(1.0, 0.38, 0.15, 0.9),
 }
 
 const PORTAL_TEXTURES := {
-	"CUBE": preload("res://assets/sprites/portal_cube.png"),
-	"SHIP": preload("res://assets/sprites/portal_ship.png"),
-	"UFO": preload("res://assets/sprites/portal_ufo.png"),
-	"DASH": preload("res://assets/sprites/portal_dash.png"),
+	"CUBE": preload("res://assets/sprites/portal_cube_anim.png"),
+	"SHIP": preload("res://assets/sprites/portal_ship_anim.png"),
+	"UFO": preload("res://assets/sprites/portal_ufo_anim.png"),
+	"DASH": preload("res://assets/sprites/portal_dash_anim.png"),
 }
 
 
@@ -52,12 +52,24 @@ func _process(delta: float) -> void:
 	if glow != null:
 		glow.scale = Vector2.ONE * (1.0 + pulse * 0.08)
 		glow.modulate.a = 0.18 + pulse * 0.16
+	var spr := get_node_or_null("PortalSprite") as Sprite2D
+	if spr != null:
+		spr.scale = Vector2(1.0 + pulse * 0.04, 1.0 - pulse * 0.02)
+		SpriteAnim.step_sheet(spr, _pulse, 6.0, 4)
 
 
 func _on_body_entered(body: Node2D) -> void:
 	if not body.has_method("switch_form"):
 		return
 	if not _player_allowed(body):
+		return
+	# Đã đúng dạng / đang bị khoá điều khiển (chết, hồi sinh): không switch lại,
+	# tránh reset state + spam hiệu ứng + âm thanh mỗi lần chạm vùng cổng.
+	var locked: Variant = body.get("control_locked")
+	if locked is bool and locked:
+		return
+	var current_form: Variant = body.get("form")
+	if current_form != null and str(current_form) == target_form:
 		return
 	body.call("switch_form", StringName(target_form))
 	AudioManager.play_sfx("portal")
@@ -66,11 +78,15 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _flash() -> void:
 	var frame := get_node_or_null("Frame") as Polygon2D
-	if frame == null:
-		return
-	var tween := create_tween()
-	tween.tween_property(frame, "modulate:a", 1.0, 0.05)
-	tween.tween_property(frame, "modulate:a", 0.72, 0.20)
+	if frame != null:
+		var tween := create_tween()
+		tween.tween_property(frame, "modulate:a", 1.0, 0.05)
+		tween.tween_property(frame, "modulate:a", 0.72, 0.20)
+	var spr := get_node_or_null("PortalSprite") as Sprite2D
+	if spr != null:
+		spr.self_modulate = Color(1.5, 1.5, 1.5, 1.0)
+		var stween := create_tween()
+		stween.tween_property(spr, "self_modulate", Color.WHITE, 0.22)
 
 
 func _player_allowed(body: Node2D) -> bool:
@@ -103,4 +119,4 @@ func _update_color() -> void:
 		border.default_color = Color(c.r, c.g, c.b, 0.8)
 	var spr := get_node_or_null("PortalSprite") as Sprite2D
 	if spr != null:
-		spr.texture = PORTAL_TEXTURES.get(target_form, PORTAL_TEXTURES["CUBE"])
+		SpriteAnim.setup_sheet(spr, PORTAL_TEXTURES.get(target_form, PORTAL_TEXTURES["CUBE"]), 4)

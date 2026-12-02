@@ -79,6 +79,20 @@ func test_level_controller() -> void:
 	lvl.free()
 
 
+func test_level_timer_stops_after_completion() -> void:
+	var lvl: Node = (load("res://levels/base_level.tscn") as PackedScene).instantiate()
+	host_root.add_child(lvl)
+	lvl.call("_process", 0.5)
+	var before: float = float(lvl.get("level_time"))
+	assert_true(bool(lvl.get("running")), "T7.03 timer dang chay truoc khi hoan thanh")
+	Events.level_completed.emit(int(lvl.get("level_index")), 0, before)
+	assert_true(not bool(lvl.get("running")), "T7.03 hoan thanh man -> dung dong ho")
+	lvl.call("_process", 0.5)
+	assert_near(float(lvl.get("level_time")), before, 0.001, "T7.03 dong ho khong chay tiep sau khi thang")
+	host_root.remove_child(lvl)
+	lvl.free()
+
+
 func test_level_manager() -> void:
 	assert_eq(ProjectSettings.get_setting("autoload/LevelManager"), "*res://autoloads/level_manager.gd", "T7.04 autoload dang ky")
 	var mgr: Node = (load("res://autoloads/level_manager.gd") as Script).new()
@@ -151,6 +165,12 @@ func test_level_01_loads_and_paints() -> void:
 
 
 func test_level_01_uses_animated_character_skins() -> void:
+	var lm := host_root.get_node_or_null("LevelManager")
+	var prev_p1 := str(lm.get("equipped_skin_p1")) if lm != null else "bird"
+	var prev_p2 := str(lm.get("equipped_skin_p2")) if lm != null else "frog"
+	if lm != null:
+		lm.set("equipped_skin_p1", "bird")
+		lm.set("equipped_skin_p2", "frog")
 	var lvl: Node = (load("res://levels/level_01.tscn") as PackedScene).instantiate()
 	host_root.add_child(lvl)
 	var p1: Node = lvl.get_node("Players/PlayerP1")
@@ -174,6 +194,9 @@ func test_level_01_uses_animated_character_skins() -> void:
 	assert_true(p1.get_node("VisualRoot/OutlineLine") is Line2D, "skin van giu vien neon procedural")
 	host_root.remove_child(lvl)
 	lvl.free()
+	if lm != null:
+		lm.set("equipped_skin_p1", prev_p1)
+		lm.set("equipped_skin_p2", prev_p2)
 
 
 func test_level_01_coop_design_guarantees() -> void:
@@ -278,13 +301,16 @@ func test_level_background_select() -> void:
 	assert_eq(str(lvl.get("background")), "FOREST", "mac dinh nen rung (hanh vi cu)")
 	var spr_before: Sprite2D = lvl.get_node_or_null("StageBackground/FarLayer/Sprite2D") as Sprite2D
 	assert_true(spr_before != null, "background sprite ton tai ban dau")
+	var sky_before := Color.BLACK
 	if spr_before != null:
-		assert_near(float(spr_before.texture.get_width()), 1199.0, 1.0, "nen mac dinh la forest")
+		assert_near(float(spr_before.texture.get_width()), 1920.0, 1.0, "nen mac dinh la cyber forest (tileable 2x)")
+		sky_before = spr_before.texture.get_image().get_pixel(10, 10)
 	lvl.set("background", "BRIGHT")
 	var spr_after: Sprite2D = lvl.get_node_or_null("StageBackground/FarLayer/Sprite2D") as Sprite2D
 	assert_true(spr_after != null, "background sprite van ton sau khi doi")
 	if spr_after != null:
-		assert_near(float(spr_after.texture.get_width()), 1199.0, 1.0, "doi nen sang theo cau hinh man")
+		assert_near(float(spr_after.texture.get_width()), 1920.0, 1.0, "doi nen cyber sky theo cau hinh man (tileable 2x)")
+		assert_true(spr_after.texture.get_image().get_pixel(10, 10) != sky_before, "doi background thuc su thay anh nen moi")
 	host_root.remove_child(lvl)
 	lvl.free()
 
@@ -307,7 +333,7 @@ func test_level_02_loads_and_paints() -> void:
 
 	var button := lvl.get_node_or_null("Mechanisms/PressureButton")
 	var box := lvl.get_node_or_null("Mechanisms/CoopBox")
-	var door := lvl.get_node_or_null("Mechanisms/DoorPlatform") as MechanizedPlatform
+	var door := lvl.get_node_or_null("Mechanisms/DoorPlatform") as EnergyGate
 	var gate := lvl.get_node_or_null("Mechanisms/DualExitGate")
 	assert_true(button != null, "level_02 co PressureButton")
 	assert_true(box != null, "level_02 co CoopBox de Ship dung tether keo")
@@ -345,9 +371,26 @@ func test_level_02_coop_design_guarantees() -> void:
 	assert_eq(portal.allowed_player, "P1_ONLY", "portal chi cho P1")
 	var btn := lvl.get_node("Mechanisms/PressureButton") as PressureButton
 	var box := lvl.get_node("Mechanisms/CoopBox") as RigidBody2D
-	var door := lvl.get_node("Mechanisms/DoorPlatform") as MechanizedPlatform
+	var door := lvl.get_node("Mechanisms/DoorPlatform") as EnergyGate
 	assert_true(btn != null and box != null and door != null, "level_02 co du Button, CoopBox va DoorPlatform")
-	assert_true(door.move_offset != Vector2.ZERO, "door platform co hanh trinh nang/ha")
+	assert_eq(door.gate_size.y, 3, "DoorPlatform cao 3 o (khong nhay qua duoc)")
+	host_root.remove_child(lvl)
+	lvl.free()
+
+
+## Soft-lock man 2: hop bi day xuong ho gai thi khong the lay lai, nut HOLD chi
+## mo khi co player de, con cong dich doi ca 2 player -> khong the thang. Hoi
+## sinh/R phai dua hop ve vi tri dau man.
+func test_level_02_coop_box_returns_home_on_respawn() -> void:
+	var lvl: Node = (load("res://levels/level_02.tscn") as PackedScene).instantiate()
+	host_root.add_child(lvl)
+	var box := lvl.get_node("Mechanisms/CoopBox") as RigidBody2D
+	var home := box.global_position
+	box.global_position = Vector2(438.0, 508.0) # day xuong ho gai
+	box.linear_velocity = Vector2(-120.0, 180.0)
+	lvl.call("_on_level_reset_to_checkpoint", null)
+	assert_eq(box.global_position, home, "level_02: hop roi xuong ho phai ve cho cu khi hoi sinh")
+	assert_eq(box.linear_velocity, Vector2.ZERO, "level_02: hop ve cho cu thi dung yen")
 	host_root.remove_child(lvl)
 	lvl.free()
 
@@ -368,7 +411,7 @@ func test_level_03_loads_and_paints() -> void:
 
 	var btn_top := lvl.get_node_or_null("Mechanisms/ButtonTop") as PressureButton
 	var btn_bot := lvl.get_node_or_null("Mechanisms/ButtonBottom") as PressureButton
-	var wall := lvl.get_node_or_null("Mechanisms/MiddleWall") as MechanizedPlatform
+	var wall := lvl.get_node_or_null("Mechanisms/MiddleWall") as EnergyGate
 	assert_true(btn_top != null and btn_bot != null, "level_03 co cap nut bam doi")
 	assert_eq(btn_top.mode, 2, "ButtonTop la mode SIMULTANEOUS")
 	assert_eq(btn_bot.mode, 2, "ButtonBottom la mode SIMULTANEOUS")
@@ -400,7 +443,7 @@ func test_level_03_coop_design_guarantees() -> void:
 	assert_eq(ufo.target_form, "UFO", "ufo portal chuyen thanh UFO")
 	var btn_top := lvl.get_node("Mechanisms/ButtonTop") as PressureButton
 	var btn_bot := lvl.get_node("Mechanisms/ButtonBottom") as PressureButton
-	var wall := lvl.get_node("Mechanisms/MiddleWall") as MechanizedPlatform
+	var wall := lvl.get_node("Mechanisms/MiddleWall") as EnergyGate
 	assert_eq(btn_top.mode, 2, "btn_top la simultaneous")
 	assert_eq(btn_bot.mode, 2, "btn_bot la simultaneous")
 	assert_eq(btn_top.paired_button, NodePath("../ButtonBottom"), "btn_top cap voi btn_bot")
@@ -428,7 +471,7 @@ func test_level_04_loads_and_paints() -> void:
 	var wall := lvl.get_node_or_null("Mechanisms/BreakableDashWall")
 	var orb := lvl.get_node_or_null("Mechanisms/DashOrb")
 	var btn := lvl.get_node_or_null("Mechanisms/CeilingButton")
-	var door := lvl.get_node_or_null("Mechanisms/ExitPlatformDoor") as MechanizedPlatform
+	var door := lvl.get_node_or_null("Mechanisms/ExitPlatformDoor") as EnergyGate
 	var gate := lvl.get_node_or_null("Mechanisms/DualExitGate")
 	assert_true(wall != null, "level_04 co BreakableDashWall cho Dash tong vo")
 	assert_true(orb != null, "level_04 co DashOrb de hoi luot")
@@ -457,7 +500,7 @@ func test_level_04_coop_design_guarantees() -> void:
 	var orb := lvl.get_node("Mechanisms/DashOrb") as DashOrb
 	var laser := lvl.get_node("Hazards/LaserGate") as LaserHazard
 	var btn := lvl.get_node("Mechanisms/CeilingButton") as PressureButton
-	var door := lvl.get_node("Mechanisms/ExitPlatformDoor") as MechanizedPlatform
+	var door := lvl.get_node("Mechanisms/ExitPlatformDoor") as EnergyGate
 	assert_true(wall != null and orb != null and laser != null and btn != null and door != null, "level_04 co du cac co che")
 	assert_true(door.linked_triggers.has(NodePath("../CeilingButton")), "door platform noi day voi ceiling button")
 	host_root.remove_child(lvl)
@@ -477,7 +520,7 @@ func test_level_05_loads_and_paints() -> void:
 	var bridge_a := lvl.get_node_or_null("Mechanisms/BridgeA") as MechanizedPlatform
 	var btn_cyan := lvl.get_node_or_null("Mechanisms/ButtonCyan") as PressureButton
 	var btn_orange := lvl.get_node_or_null("Mechanisms/ButtonOrange") as PressureButton
-	var mid_gate := lvl.get_node_or_null("Mechanisms/MidGate") as MechanizedPlatform
+	var mid_gate := lvl.get_node_or_null("Mechanisms/MidGate") as EnergyGate
 	var btn_high := lvl.get_node_or_null("Mechanisms/ButtonHigh") as PressureButton
 	var lift := lvl.get_node_or_null("Mechanisms/Lift") as MechanizedPlatform
 	var gate := lvl.get_node_or_null("Mechanisms/DualExitGate")
@@ -503,7 +546,7 @@ func test_level_05_coop_design_guarantees() -> void:
 	var btn_orange := lvl.get_node("Mechanisms/ButtonOrange") as PressureButton
 	assert_eq(btn_cyan.activator, 1, "ButtonCyan chi P1 bam")
 	assert_eq(btn_orange.activator, 2, "ButtonOrange chi P2 bam")
-	var mid_gate := lvl.get_node("Mechanisms/MidGate") as MechanizedPlatform
+	var mid_gate := lvl.get_node("Mechanisms/MidGate") as EnergyGate
 	assert_true(mid_gate.require_all, "MidGate yeu cau ca 2 nut Cyan va Orange")
 	var lift := lvl.get_node("Mechanisms/Lift") as MechanizedPlatform
 	assert_true(lift.move_offset.y < 0.0, "Lift di chuyen thang dung huong len")
@@ -526,7 +569,7 @@ func test_level_06_loads_and_paints() -> void:
 	var laser := lvl.get_node_or_null("Hazards/LaserTop") as LaserHazard
 	var btn_top := lvl.get_node_or_null("Mechanisms/ButtonTopSync") as PressureButton
 	var btn_bot := lvl.get_node_or_null("Mechanisms/ButtonBottomSync") as PressureButton
-	var wall := lvl.get_node_or_null("Mechanisms/MiddleWall") as MechanizedPlatform
+	var wall := lvl.get_node_or_null("Mechanisms/MiddleWall") as EnergyGate
 	var dash_block := lvl.get_node_or_null("Mechanisms/BreakableDashWall") as BreakableDashBlock
 	var gate := lvl.get_node_or_null("Mechanisms/DualExitGate")
 
@@ -555,7 +598,7 @@ func test_level_06_coop_design_guarantees() -> void:
 	assert_eq(btn_top.mode, 2, "btn_top la simultaneous")
 	assert_eq(btn_bot.mode, 2, "btn_bot la simultaneous")
 	assert_eq(btn_top.paired_button, NodePath("../ButtonBottomSync"), "btn_top cap voi btn_bot")
-	var wall := lvl.get_node("Mechanisms/MiddleWall") as MechanizedPlatform
+	var wall := lvl.get_node("Mechanisms/MiddleWall") as EnergyGate
 	assert_true(wall.require_all, "MiddleWall yeu cau ca hai nut duoc kich hoat")
 	var dash_p := lvl.get_node("Portals/P2DashPortal") as FormPortal
 	assert_eq(dash_p.target_form, "DASH", "P2 duoc bien thanh DASH")
@@ -619,9 +662,218 @@ func test_all_level_spawns_have_ground() -> void:
 		lvl.free()
 
 
+## ---------------------------------------------------------------------------
+## Level-design guards: man phai di duoc that, khong co tuong tinh chan ngang
+## cua dang mo, khong co checkpoint chong len cong/co che, map dung luoi 48.
+## ---------------------------------------------------------------------------
+
+func test_level_maps_are_rectangular() -> void:
+	for n in ["level_01", "level_02", "level_03", "level_04", "level_05", "level_06"]:
+		var lvl: Node = (load("res://levels/%s.tscn" % n) as PackedScene).instantiate()
+		var rows: PackedStringArray = lvl.get("ascii_map")
+		assert_eq(rows.size(), 12, "%s co 12 hang tile" % n)
+		for y in range(rows.size()):
+			assert_eq(rows[y].length(), 48, "%s hang %d dung 48 cot" % [n, y])
+		lvl.free()
+
+
+func test_gate_is_not_walled_off() -> void:
+	# Level 03/06 tung co cot da 2x6 dung ngay cho MiddleWall: bam nut xong cua
+	# van bi cot tinh chan (live: P1 ket o x=1225.9). Cua phai la vat the duy nhat
+	# trong lan, va khi mo phai rut han vao tran.
+	for n in ["level_03", "level_06"]:
+		var lvl: Node = (load("res://levels/%s.tscn" % n) as PackedScene).instantiate()
+		host_root.add_child(lvl)
+		var layer: TileMapLayer = lvl.get_node("TerrainLayer") as TileMapLayer
+		var wall := lvl.get_node("Mechanisms/MiddleWall") as EnergyGate
+		var cols: Array = [
+			floori((wall.global_position.x - 24.0) / 48.0),
+			floori((wall.global_position.x + 24.0) / 48.0),
+		]
+		for x in cols:
+			for y in [2, 3, 4, 6, 7, 8]:
+				assert_true(not _cell_blocks(layer, Vector2i(x, y)),
+					"%s: cot %d hang %d phai trong de cua mo duoc" % [n, x, y])
+		var gate_top: float = wall.global_position.y - 72.0
+		var gate_bottom: float = wall.global_position.y + 72.0
+		assert_eq(wall.gate_size.y, 3, "%s: cua cao 3 o" % n)
+		assert_true(gate_top <= 97.0 and gate_bottom >= 239.0,
+			"%s: cua phai kin lan tran 96..240 (khong con khe de chui)" % n)
+		host_root.remove_child(lvl)
+		lvl.free()
+
+
+## Cua phai cao >= 3 o (144px > tam nhay 120px) de khong nhay qua duoc, va van
+## phai mo/dong dung theo trigger + checkpoint reset.
+func test_every_gate_is_three_tiles_and_opens() -> void:
+	for n in ["level_02", "level_03", "level_04", "level_05", "level_06"]:
+		var lvl: Node = (load("res://levels/%s.tscn" % n) as PackedScene).instantiate()
+		host_root.add_child(lvl)
+		var gates := 0
+		for child in lvl.get_node("Mechanisms").get_children():
+			if not (child is EnergyGate):
+				continue
+			gates += 1
+			var gate := child as EnergyGate
+			assert_eq(gate.gate_size.y, 3, "%s/%s: cua cao 3 o" % [n, gate.name])
+			assert_true(gate.linked_triggers.size() > 0, "%s/%s: cua co trigger" % [n, gate.name])
+			var top: float = gate.global_position.y - 72.0
+			var bottom: float = gate.global_position.y + 72.0
+			assert_true(bottom >= 431.0 or (top <= 97.0 and bottom >= 239.0),
+				"%s/%s: cua phai kin lan (top=%.0f bottom=%.0f)" % [n, gate.name, top, bottom])
+			for path in gate.linked_triggers:
+				var trigger := gate.get_node_or_null(path)
+				assert_true(trigger != null, "%s/%s: trigger %s ton tai" % [n, gate.name, str(path)])
+				if trigger != null:
+					trigger.set("is_on", true)
+			gate.call("_physics_process", 1.0 / 120.0)
+			assert_true(gate.is_open, "%s/%s: cua phai mo khi du trigger" % [n, gate.name])
+			gate.call("reset_to_checkpoint", null)
+			assert_true(not gate.is_open, "%s/%s: checkpoint reset phai dong cua" % [n, gate.name])
+		assert_true(gates >= 1, "%s co it nhat 1 cua nang luong" % n)
+		host_root.remove_child(lvl)
+		lvl.free()
+
+
+func test_level_05_wall_and_lift_keep_the_pit_crossable() -> void:
+	var lvl: Node = (load("res://levels/level_05.tscn") as PackedScene).instantiate()
+	host_root.add_child(lvl)
+	var layer: TileMapLayer = lvl.get_node("TerrainLayer") as TileMapLayer
+	# Cot da 2x6 tung chiem dung cho MidGate, chi chua khe 48px cho player 44px.
+	for x in [27, 28]:
+		for y in range(2, 9):
+			assert_true(not _cell_blocks(layer, Vector2i(x, y)),
+				"level_05: cot %d hang %d phai trong (khong con khe 48px)" % [x, y])
+	var gate := lvl.get_node("Mechanisms/MidGate") as EnergyGate
+	var gate_cell := Vector2i(
+		floori(gate.global_position.x / 48.0),
+		floori((gate.global_position.y - 12.0) / 48.0))
+	assert_true(not _cell_blocks(layer, gate_cell), "level_05: MidGate khong bi chon trong tile")
+	# Thang may: ca luc nghi lan luc nang deu phai voi toi tu mep ho, neu khong
+	# bam ButtonHigh xong la ket (truoc day nang 120px = sat tam nhay).
+	var lift := lvl.get_node("Mechanisms/Lift") as MechanizedPlatform
+	var floor_y := 432.0
+	var lip_x := 1392.0
+	var jump_height := GdxPlayer.JUMP_VELOCITY * GdxPlayer.JUMP_VELOCITY / (2.0 * GdxPlayer.BASE_GRAVITY)
+	for state in [lift.global_position, lift.global_position + lift.move_offset]:
+		var deck_top: float = state.y - 12.0
+		var deck_left: float = state.x - 48.0
+		assert_true(floor_y - deck_top <= jump_height - 10.0,
+			"level_05: san thang may cao %.0fpx > tam nhay %.0fpx" % [floor_y - deck_top, jump_height])
+		assert_true(deck_left - lip_x <= 120.0,
+			"level_05: thang may cach mep ho %.0fpx (qua xa de nhay toi)" % [deck_left - lip_x])
+	host_root.remove_child(lvl)
+	lvl.free()
+
+
+func test_checkpoints_do_not_overlap_interactables() -> void:
+	for n in ["level_01", "level_02", "level_03", "level_04", "level_05", "level_06"]:
+		var lvl: Node = (load("res://levels/%s.tscn" % n) as PackedScene).instantiate()
+		host_root.add_child(lvl)
+		for cp in lvl.get_node("Checkpoints").get_children():
+			var cp_rect := _collision_rect(cp as Node2D).grow(-2.0)
+			for container in ["Portals", "Mechanisms"]:
+				for other in lvl.get_node(container).get_children():
+					var rect := _collision_rect(other as Node2D)
+					if rect.size == Vector2.ZERO:
+						continue
+					assert_true(not cp_rect.intersects(rect.grow(-2.0)),
+						"%s: %s chong len %s" % [n, (cp as Node).name, (other as Node).name])
+		host_root.remove_child(lvl)
+		lvl.free()
+
+
+func _cell_blocks(layer: TileMapLayer, cell: Vector2i) -> bool:
+	if layer.get_cell_source_id(cell) == -1:
+		return false
+	# (3,0) la tile trang tri, khong co collision.
+	return layer.get_cell_atlas_coords(cell) != Vector2i(3, 0)
+
+
+func _collision_rect(n: Node2D) -> Rect2:
+	if n == null:
+		return Rect2()
+	var cs := n.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if cs == null or cs.shape == null:
+		return Rect2()
+	var size := Vector2.ZERO
+	if cs.shape is RectangleShape2D:
+		size = (cs.shape as RectangleShape2D).size
+	elif cs.shape is CircleShape2D:
+		size = Vector2.ONE * (cs.shape as CircleShape2D).radius * 2.0
+	elif cs.shape is CapsuleShape2D:
+		var cap := cs.shape as CapsuleShape2D
+		size = Vector2(cap.radius * 2.0, cap.height)
+	elif cs.shape is ConvexPolygonShape2D:
+		var pts := (cs.shape as ConvexPolygonShape2D).points
+		if not pts.is_empty():
+			var min_p := pts[0]
+			var max_p := pts[0]
+			for pt: Vector2 in pts:
+				min_p = Vector2(minf(min_p.x, pt.x), minf(min_p.y, pt.y))
+				max_p = Vector2(maxf(max_p.x, pt.x), maxf(max_p.y, pt.y))
+			size = max_p - min_p
+	if size == Vector2.ZERO:
+		return Rect2()
+	var center: Vector2 = n.global_position + cs.position
+	return Rect2(center - size * 0.5, size)
+
+
 func _ground_below(layer: TileMapLayer, world_pos: Vector2) -> bool:
 	var cell: Vector2i = layer.local_to_map(layer.to_local(world_pos))
 	for dy in range(0, 3):
 		if layer.get_cell_source_id(Vector2i(cell.x, cell.y + dy)) != -1:
 			return true
 	return false
+
+
+func test_all_five_stage_background_themes() -> void:
+	var bg := (load("res://levels/stage_background.tscn") as PackedScene).instantiate()
+	host_root.add_child(bg)
+	var seen_sigs := {}
+	for theme_name: String in ["FOREST", "BRIGHT", "VOLCANO", "GLACIER", "NEON_CITY"]:
+		bg.set("background", theme_name)
+		var spr := bg.get_node_or_null("FarLayer/Sprite2D") as Sprite2D
+		assert_true(spr != null and spr.texture != null, "StageBackground load duoc theme " + theme_name)
+		if spr != null and spr.texture != null:
+			assert_near(float(spr.texture.get_width()), 1920.0, 1.0, "Theme %s duoc nhan doi 2x tileable" % theme_name)
+			var img := spr.texture.get_image()
+			var sig := "%s|%s|%s" % [img.get_pixel(10, 10), img.get_pixel(240, 200), img.get_pixel(480, 420)]
+			seen_sigs[sig] = true
+	assert_eq(seen_sigs.size(), 5, "Ca 5 theme background dung 5 texture khac nhau")
+	host_root.remove_child(bg)
+	bg.free()
+
+
+func test_all_six_levels_have_bedrock_under_spikes_and_clear_gates() -> void:
+	for lvl_name: String in ["level_01", "level_02", "level_03", "level_04", "level_05", "level_06"]:
+		var lvl: Node = (load("res://levels/%s.tscn" % lvl_name) as PackedScene).instantiate()
+		host_root.add_child(lvl)
+		var layer := lvl.get_node("TerrainLayer") as TileMapLayer
+		var hazards := lvl.get_node("Hazards")
+		for h in hazards.get_children():
+			if h is SpikeHazard:
+				var spike := h as SpikeHazard
+				if spike.orientation == 0 and spike.global_position.x >= 0.0:
+					var tc := maxi(1, spike.tile_count)
+					var cy := floori((spike.global_position.y + 24.0) / 48.0)
+					for k in range(tc):
+						var sx := spike.global_position.x + (float(k) - float(tc - 1) * 0.5) * 48.0
+						var cx := floori(sx / 48.0)
+						assert_true(_cell_blocks(layer, Vector2i(cx, cy)),
+							"%s/%s: gai o (%d,%d) phai co gach nen ben duoi (khong lo lung)" % [lvl_name, spike.name, cx, cy])
+		var mechs := lvl.get_node("Mechanisms")
+		for m in mechs.get_children():
+			if m is EnergyGate:
+				var gate := m as EnergyGate
+				var gsz := gate.gate_pixel_size()
+				var x0 := floori((gate.global_position.x - gsz.x * 0.5 + 4.0) / 48.0)
+				var x1 := floori((gate.global_position.x + gsz.x * 0.5 - 4.0) / 48.0)
+				var y0 := floori((gate.global_position.y - gsz.y * 0.5 + 4.0) / 48.0)
+				var y1 := floori((gate.global_position.y + gsz.y * 0.5 - 4.0) / 48.0)
+				for cy in range(y0, y1 + 1):
+					for cx in range(x0, x1 + 1):
+						assert_true(not _cell_blocks(layer, Vector2i(cx, cy)),
+							"%s/%s: cua bi chong vao o gach (%d,%d)" % [lvl_name, gate.name, cx, cy])
+		host_root.remove_child(lvl)
+		lvl.free()

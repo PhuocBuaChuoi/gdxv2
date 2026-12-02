@@ -10,24 +10,35 @@ signal death_requested(player_id: int, death_pos: Vector2)
 const Shapes = preload("res://scripts/procedural_shapes.gd")
 const Palette = preload("res://resources/color_palette.gd")
 const Skins = preload("res://resources/character_skins.gd")
+const TEX_SHIP_P1 := preload("res://assets/sprites/player_ship.png")
+const TEX_SHIP_P2 := preload("res://assets/sprites/player_ship_p2.png")
+const TEX_UFO_P1 := preload("res://assets/sprites/player_ufo.png")
+const TEX_UFO_P2 := preload("res://assets/sprites/player_ufo_p2.png")
 const BASE_GRAVITY: float = 1800.0
 const MOVE_SPEED: float = 420.0
 const MOVE_ACCEL: float = 4000.0
 const JUMP_VELOCITY: float = 650.0
 const PUSH_FORCE: float = 700.0 # T6.09 - luc day khoi Pushable_Blocks khi ap sat
+const PUSH_PROBE_SIZE := Vector2(8.0, 36.0) # T6.09 - dai do khoi ngay truoc mat
+const BODY_HALF_WIDTH: float = 22.0 # than nguoi choi rong 44px
 const COYOTE_TIME: float = 0.08
 const JUMP_BUFFER_TIME: float = 0.10
+const FORM_NAMES: Array[StringName] = [&"CUBE", &"SHIP", &"UFO", &"DASH"]
 
 
 @export_range(1, 2) var player_id: int = 1
 @export var gravity_direction: int = 1
-@export_enum("NONE", "BIRD", "BUNNY", "FROG") var skin: String = "NONE"
+@export var skin: String = "NONE"
 @export var ceiling_y: float = -48.0
 @export var floor_kill_y: float = 720.0
 @export var enforce_vertical_bounds: bool = true
 var form: StringName = &"CUBE"
 var control_locked: bool = false
+## T4.07 — lượt Dash được lưu ở player, không ở state: đổi form qua portal rồi
+## đổi lại không được "free recharge" khi enter() tạo DashState mới.
+var dash_charge_available: bool = true
 var _last_push_targets: Array = [] # T6.09 - khoi dang day (de ngat luc khi roi)
+var _forced_push_target: RigidBody2D = null # T6.09 - target duoc gan luc truc tiep boi _push_box
 var _death_reported: bool = false
 
 
@@ -48,6 +59,8 @@ var last_facing_dir: int = 1
 var _skin_visual: Node2D
 var _skin_body: AnimatedSprite2D
 var _skin_animation: String = ""
+var _ship_sprite: Sprite2D = null
+var _ufo_sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -61,9 +74,24 @@ func _ready() -> void:
 	
 	up_direction = Vector2.UP if gravity_direction == 1 else Vector2.DOWN
 	_update_head_platform()
-	
+
+	_setup_ship_visual()
+	_setup_ufo_visual()
 	switch_form(&"CUBE")
 	_setup_skin_visual()
+	_setup_vfx()
+
+
+## T2.05/T2.06 — MotionTrail nằm ở gốc level (top_level) nên to_local() mới ra
+## đúng quỹ đạo; GroundSparks chỉ bật khi Cube đang trượt trên mặt đất.
+func _setup_vfx() -> void:
+	if motion_trail != null:
+		motion_trail.top_level = true
+		motion_trail.global_position = Vector2.ZERO
+		motion_trail.setup(self, _get_color_for_form())
+		motion_trail.set_width_for_form(form)
+	if ground_sparks != null:
+		ground_sparks.set_active(false)
 
 
 func _setup_collision_layers() -> void:
@@ -85,9 +113,9 @@ func _setup_collision_layers() -> void:
 
 
 func _setup_state_machine() -> void:
-	"""Khởi tạo State Machine và attach vào node (T4.01)."""
+	"""Khởi tạo State Machine (T4.01). State đầu tiên do switch_form() tạo,
+	nếu tạo thêm ở đây thì _ready() init FSM 2 lần (enter/exit thừa ngay frame đầu)."""
 	_state_machine = StateMachine.new()
-	current_state = _state_machine.get_cube_state(self, null)
 
 
 func get_move_axis() -> float:
@@ -106,9 +134,22 @@ func is_action_pressed() -> bool:
 	return Input.is_action_pressed("p%d_action" % player_id)
 
 
+func is_action_just_pressed() -> bool:
+	"""T4.07 - Dash chỉ kích hoạt khi BẤM action, không kích lại khi giữ phím."""
+	return Input.is_action_just_pressed("p%d_action" % player_id)
+
+
 func switch_form(new_form_name: StringName) -> void:
 	"""T4.08 - Chuyển đổi form với hiệu ứng và state update."""
-	form = new_form_name.to_upper()
+	# Chuẩn hoá + whitelist: tên dạng lạ (sai chính tả trong level/portal) trước đây
+	# khiến state cũ bị exit() nhưng current_state vẫn trỏ vào nó -> FSM chết im lặng.
+	var requested := StringName(str(new_form_name).to_upper())
+	if not FORM_NAMES.has(requested):
+		push_warning("switch_form: form '%s' khong hop le, fallback CUBE" % str(new_form_name))
+		requested = &"CUBE"
+	form = requested
+	if _state_machine == null:
+		_state_machine = StateMachine.new()
 	
 	# Exit old state
 	if current_state != null:
@@ -142,6 +183,7 @@ func set_gravity_direction(direction: int) -> void:
 	up_direction = Vector2.UP if gravity_direction == 1 else Vector2.DOWN
 	_update_head_platform()
 	_update_skin_animation()
+	_update_visual()
 
 
 ## T4.03 - HeadPlatform luôn nằm phía "đầu" theo trọng lực hiện tại và một chiều
@@ -160,6 +202,20 @@ func _update_head_platform() -> void:
 
 func set_control_locked(locked: bool) -> void:
 	control_locked = locked
+	# T6.09: đang đẩy khối mà bị khoá (chết/thắng) thì ngắt lực đẩy ngay, nếu không
+	# khối vẫn bị `constant_force` đẩy mãi trong lúc player đã bị vô hiệu hoá.
+	if locked:
+		_release_pushed_blocks()
+
+
+func _release_pushed_blocks() -> void:
+	for body in _last_push_targets:
+		if is_instance_valid(body):
+			_push_box(body, 0.0)
+	_last_push_targets = []
+	if _forced_push_target != null and is_instance_valid(_forced_push_target):
+		_push_box(_forced_push_target, 0.0)
+	_forced_push_target = null
 
 
 func _physics_process(delta: float) -> void:
@@ -167,6 +223,13 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		ground_sparks.set_active(false)
 		return
+	# Hazard đang trùng sẵn không phát lại `area_entered`: tia laser bật lại lúc
+	# player đứng trong tia (hoặc hazard vừa được bật bằng code) sẽ không giết ai
+	# nếu chỉ trông vào signal. Quét lại vùng trùng mỗi frame; `_death_reported`
+	# chặn việc báo chết lặp.
+	for overlapped in hazard_detector.get_overlapping_areas():
+		_on_hazard_area_entered(overlapped as Area2D)
+		break
 	# Coyote Time & Jump Buffer (T3.05)
 	if is_on_floor():
 		_coyote_timer = COYOTE_TIME
@@ -200,8 +263,14 @@ func _physics_process(delta: float) -> void:
 	_apply_base_gravity(delta)
 	
 	move_and_slide()
+	if head_platform != null:
+		head_platform.position = Vector2(0.0, -25.0 * float(gravity_direction))
 	_push_blocks()
 	_enforce_vertical_bounds()
+	if motion_trail != null:
+		motion_trail.set_width_for_form(form)
+	if ground_sparks != null:
+		ground_sparks.set_active(form == &"CUBE" and is_on_floor() and absf(velocity.x) > 20.0)
 	_update_skin_animation()
 
 
@@ -234,11 +303,22 @@ func _enforce_vertical_bounds() -> void:
 func _push_blocks() -> void:
 	"""T6.09 - Cube day khoi Pushable_Blocks (layer 8) khi ap sat vao."""
 	var dir := signf(velocity.x)
+	if dir == 0.0:
+		# Sau move_and_slide, velocity.x bị triệt về 0 khi tì vào block, nên nếu chỉ
+		# đọc velocity thì lực đẩy chỉ tồn tại đúng 1 frame đầu va chạm và khối đứng yên.
+		# Lấy hướng theo ý định input để giữ lực đẩy liên tục.
+		dir = signf(get_move_axis())
 	var targets: Array = []
-	if dir != 0.0:
+	if dir != 0.0 and not control_locked:
+		# Vùng dò mỏng ngay trước mặt: khối bị đẩy chạy nhanh hơn người, rồi ma sát
+		# hãm nó lại và người bắt kịp — nhưng nó dừng cách người vài pixel, lúc đó
+		# get_slide_collision() không còn báo khối nữa nên lực đẩy tắt và khối nằm
+		# im vĩnh viễn (đo được: kẹt cứng ở x≈748.1 dù không có vật cản nào).
+		# Dò theo layer khối thay vì chỉ tin vào va chạm trượt.
+		targets = _probe_pushable_blocks(dir)
 		for i in range(get_slide_collision_count()):
 			var body := get_slide_collision(i).get_collider()
-			if body is RigidBody2D and (body.collision_layer & (1 << 7)) != 0:
+			if body is RigidBody2D and (body.collision_layer & (1 << 7)) != 0 and not targets.has(body):
 				targets.append(body)
 	for body in _last_push_targets:
 		if is_instance_valid(body) and not targets.has(body):
@@ -248,9 +328,44 @@ func _push_blocks() -> void:
 	_last_push_targets = targets
 
 
+## Khoi pushable ngay truoc mat (trong dai PUSH_PROBE), theo huong dang giu.
+func _probe_pushable_blocks(dir: float) -> Array:
+	var space := get_world_2d().direct_space_state
+	if space == null:
+		return []
+	var shape := RectangleShape2D.new()
+	shape.size = PUSH_PROBE_SIZE
+	var params := PhysicsShapeQueryParameters2D.new()
+	params.shape = shape
+	params.collision_mask = 1 << 7
+	params.collide_with_areas = false
+	params.collide_with_bodies = true
+	var offset := BODY_HALF_WIDTH + PUSH_PROBE_SIZE.x * 0.5
+	params.transform = Transform2D(0.0, global_position + Vector2(dir * offset, 0.0))
+	var found: Array = []
+	for hit in space.intersect_shape(params, 4):
+		var collider: Object = hit.get("collider")
+		if collider is RigidBody2D:
+			found.append(collider)
+	return found
+
+
 func _push_box(body: RigidBody2D, dir: float) -> void:
-	"""T6.09 - gan luc day lien tuc khi ap sat (0 = ngat)."""
-	body.constant_force = Vector2(dir * PUSH_FORCE, 0.0)
+	"""T6.09 - day khoi khi ap sat (0 = ngat)."""
+	# `constant_force` va `apply_central_force` deu KHONG dang tin o day: do live, luc
+	# 700N tren than 1kg nam trong 30 frame van khong nhuc nhich (freeze=false, khong co
+	# vat can theo mask cua no, nhung mot impulse 200 thi day no di 32px ngay). Nen luc
+	# day di qua duong impulse: F*dt moi frame dang giu huong — van la day that, khong
+	# phai teleport va khong phai tang luc.
+	if dir != 0.0:
+		body.sleeping = false
+		body.constant_force = Vector2(dir * PUSH_FORCE, 0.0)
+		var step := get_physics_process_delta_time()
+		body.apply_central_impulse(Vector2(dir * PUSH_FORCE, 0.0) * body.mass * step)
+		_forced_push_target = body
+	elif _forced_push_target == body:
+		body.constant_force = Vector2.ZERO
+		_forced_push_target = null
 
 
 func _apply_base_gravity(delta: float) -> void:
@@ -306,12 +421,14 @@ func _handle_input_logic() -> void:
 					velocity.y = -JUMP_VELOCITY * gravity_direction
 					_jump_buffer_timer = 0.0
 					_coyote_timer = 0.0
-				elif is_action_pressed() and _can_activate_dash():
+				elif is_action_just_pressed() and _can_activate_dash():
 					var dash_state = _get_dash_state()
 					if dash_state != null:
 						dash_state.activate_dash(last_facing_dir)
 			else:
-				if (jump_just_pressed or is_action_pressed()) and _can_activate_dash():
+				# T4.07 ghi rõ "trên không: Jump HOẶC Action đều kích hoạt Dash"; bản cũ
+				# chỉ đọc jump nên bấm Action giữa không trung không có tác dụng gì.
+				if (jump_just_pressed or is_action_just_pressed()) and _can_activate_dash():
 					var dash_state = _get_dash_state()
 					if dash_state != null:
 						dash_state.activate_dash(last_facing_dir)
@@ -337,6 +454,38 @@ func _get_dash_state() -> DashState:
 	return null
 
 
+func _setup_ship_visual() -> void:
+	var ship_container := visual_root.get_node_or_null("FormVisuals/ShipVisual") as Node2D
+	if ship_container == null:
+		return
+	for c in ship_container.get_children():
+		ship_container.remove_child(c)
+		c.queue_free()
+	_ship_sprite = Sprite2D.new()
+	_ship_sprite.name = "ShipSprite"
+	_ship_sprite.texture = TEX_SHIP_P1 if player_id == 1 else TEX_SHIP_P2
+	_ship_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ship_sprite.centered = true
+	_ship_sprite.z_index = 2
+	ship_container.add_child(_ship_sprite)
+
+
+func _setup_ufo_visual() -> void:
+	var ufo_container := visual_root.get_node_or_null("FormVisuals/UfoVisual") as Node2D
+	if ufo_container == null:
+		return
+	for c in ufo_container.get_children():
+		ufo_container.remove_child(c)
+		c.queue_free()
+	_ufo_sprite = Sprite2D.new()
+	_ufo_sprite.name = "UfoSprite"
+	_ufo_sprite.texture = TEX_UFO_P1 if player_id == 1 else TEX_UFO_P2
+	_ufo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ufo_sprite.centered = true
+	_ufo_sprite.z_index = 2
+	ufo_container.add_child(_ufo_sprite)
+
+
 func _update_visual() -> void:
 	"""Cập nhật màu sắc theo player_id và form."""
 	var fill_poly: Polygon2D = visual_root.get_node_or_null("FillPolygon") as Polygon2D
@@ -345,26 +494,45 @@ func _update_visual() -> void:
 	var color: Color = _get_color_for_form()
 	
 	var has_skin_active: bool = _skin_visual != null and _skin_visual.visible
+	var has_ship_art: bool = form == &"SHIP" and _ship_sprite != null
+	var has_ufo_art: bool = form == &"UFO" and _ufo_sprite != null
+	if _ship_sprite != null:
+		_ship_sprite.flip_v = gravity_direction < 0
+	if _ufo_sprite != null:
+		_ufo_sprite.flip_v = gravity_direction < 0
+	var hide_poly: bool = has_skin_active or has_ship_art or has_ufo_art
 	if fill_poly != null:
-		# Khi skin (Bird/Frog/Bunny) dang hien thi, an khoi bao vuong/hitbox de sprite dep, ro rang
-		fill_poly.visible = not has_skin_active
+		# Khi skin (Bird/Frog/Bunny) hoac art Tau dang hien thi, an khoi bao vuong/hitbox de sprite dep, ro rang
+		fill_poly.visible = not hide_poly
 		fill_poly.color = Color(color, 0.70)
 	if outline_line != null:
-		# An vien hop bao quanh nhan vat khi co skin
-		outline_line.visible = not has_skin_active
+		# An vien hop bao quanh nhan vat khi co skin hoac art tau
+		outline_line.visible = not hide_poly
 		outline_line.default_color = color
 		outline_line.width = 3.0
+
+
+func set_skin(new_skin: String) -> void:
+	skin = new_skin.strip_edges().to_upper()
+	if skin == "":
+		skin = "NONE"
+	_skin_animation = ""
+	if is_inside_tree() and visual_root != null:
+		_setup_skin_visual()
+		_update_visual()
+		_sync_skin_rotation()
 
 
 func _setup_skin_visual() -> void:
 	if _skin_visual != null and is_instance_valid(_skin_visual):
 		_skin_visual.queue_free()
 		_skin_visual = null
+	_skin_body = null
 	var old := visual_root.get_node_or_null("SkinVisual")
 	if old != null:
 		old.free()
 	var skin_name := skin.to_lower()
-	if skin_name == "none" or not Skins.all_skins().has(skin_name):
+	if skin_name == "none" or not Skins.has_skin(skin_name):
 		skin = "NONE"
 		return
 	_skin_visual = Skins.make_skin_visual(skin_name, "idle", 8.0, 48.0)
@@ -418,12 +586,10 @@ func _update_skin_animation() -> void:
 	if _skin_body == null:
 		return
 	_set_skin_animation(_skin_state_for_animation())
-	if _skin_animation == "run" and skin.to_lower() != Skins.BIRD:
-		_skin_body.flip_h = velocity.x < -35.0
-	else:
-		_skin_body.flip_h = false
-	# Skin khong co frame "flip" (bunny) van phai lat ngua khi dao trong luc.
-	_skin_body.flip_v = gravity_direction < 0 and not Skins.has_state(skin.to_lower(), "flip")
+	# Huong ngang va lat nguoc trong luc deu da duoc xu ly nhat quan trong _sync_skin_rotation()
+	# (target_angle = PI khi gravity_direction < 0), tranh double-flip tren bunny va 5 skin shop.
+	_skin_body.flip_h = false
+	_skin_body.flip_v = false
 	# Cube rotation communicates gameplay in the neon outline; keep the
 	# authored character upright so it stays readable during jumps.
 	_sync_skin_rotation()
@@ -435,9 +601,10 @@ func _sync_skin_rotation() -> void:
 	_skin_visual.visible = (form == &"CUBE")
 	if not _skin_visual.visible:
 		return
-	# Giu dau nhan vat (skin chim/ech/tho) luon luon huong len tren trong khong gian the gioi,
+	# Giu dau nhan vat (skin chim/ech/tho/shop) luon luon huong len tren trong khong gian the gioi,
 	# trong khi visual_root (khoi Cube) van xoay tron 360 do kieu Geometry Dash ban dau.
-	var facing: float = float(last_facing_dir if last_facing_dir != 0 else 1)
+	var skin_key := skin.to_lower()
+	var facing: float = 1.0 if skin_key == Skins.BIRD else float(last_facing_dir if last_facing_dir != 0 else 1)
 	var target_angle: float = 0.0 if gravity_direction > 0 else PI
 	var target_scale := Vector2(facing if gravity_direction > 0 else -facing, 1.0)
 	_skin_visual.global_transform = Transform2D(target_angle, target_scale, 0.0, visual_root.global_position)
@@ -456,22 +623,24 @@ func _update_form_visibility() -> void:
 func _get_color_for_form() -> Color:
 	var base_color: Color = Palette.COLOR_P1_CYAN if player_id == 1 else Palette.COLOR_P2_ORANGE
 	
+	# Ship/UFO/Dash lấy hue từ palette; Cube giữ màu theo player_id.
 	match form:
-		"CUBE":
-			return base_color
 		"SHIP":
-			return Color(base_color.r, 1.0, base_color.b) # Teal variant
+			return Palette.COLOR_FORM_SHIP
 		"UFO":
-			return Color(1.0, 0.6, 0.0) # Orange UFO
+			return Palette.COLOR_FORM_UFO
 		"DASH":
-			return Color(1.0, 0.0, 1.0) # Magenta Dash
+			return Palette.COLOR_FORM_DASH
 		_:
 			return base_color
 
 
 func show_transformation_effect() -> void:
-	"""T4.08 - Hiệu ứng chớp sáng khi đổi dạng."""
+	"""T4.08 - Hiệu ứng chớp sáng khi đổi dạng (ủy quyền cho VisualRoot)."""
+	if visual_controller != null and visual_controller.has_method("show_transformation_effect"):
+		visual_controller.call("show_transformation_effect")
+		return
 	var dir: float = float(last_facing_dir if last_facing_dir != 0 else 1)
 	var tween = create_tween().set_trans(Tween.TRANS_ELASTIC)
-	tween.tween_property(visual_root, "scale", Vector2(1.3 * dir, 1.3), 0.10)
-	tween.tween_callback(func(): visual_root.scale = Vector2(dir, 1.0))
+	tween.tween_property(visual_root, "scale", Vector2(1.3 * dir, 1.3), 0.075)
+	tween.tween_property(visual_root, "scale", Vector2(dir, 1.0), 0.075)

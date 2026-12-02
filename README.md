@@ -1,23 +1,56 @@
-﻿# 🎮 gdxv2 — Godot 4 2D Game Project
+﻿# 🎮 gdxv2 — Neon Co-op
 
-> **Engine:** Godot 4.7.2 · **Language:** GDScript 2.0 · **Type:** 2D Game
+> **Game 2D co-op 2 người chơi** · **Engine:** Godot 4.7.2 · **Language:** GDScript 2.0 · **Renderer:** GL Compatibility · **Resolution:** 1920×1080
+
+Hai người chơi cùng vượt qua 6 màn campaign — đổi hình dạng (Cube / Ship / UFO / Dash) qua portal, phối hợp qua button, crate, cổng năng lượng, kèm level editor + workshop màn custom.
 
 ---
 
 ## 📋 Mục lục
+
 - [Giới thiệu](#giới-thiệu)
+- [Tính năng chính](#tính-năng-chính-features)
 - [Yêu cầu hệ thống](#yêu-cầu-hệ-thống)
 - [Cài đặt & Khởi chạy](#cài-đặt--khởi-chạy)
+- [Kiểm thử](#kiểm-thử)
 - [Cấu trúc dự án](#cấu-trúc-dự-án)
+- [Level Editor & màn Custom](#level-editor--màn-custom)
 - [🤖 Hướng dẫn cho AI Agents](#-hướng-dẫn-cho-ai-agents)
 - [Git Workflow](#git-workflow)
 - [Quy ước code](#quy-ước-code)
+- [Tools & MCP](#tools--mcp)
+- [Packaging / Release](#packaging--release)
 
 ---
 
 ## Giới thiệu
 
-Dự án game 2D được xây dựng trên **Godot Engine 4.7.2** sử dụng GDScript 2.0.
+`gdxv2` (tên product: **gdxv2 - Neon Co-op**) là game platformer co-op 2 người:
+
+- **P1:** `A/D` di chuyển · `W`/`Space` nhảy · `S` tương tác (tether)
+- **P2:** `←/→` di chuyển · `↑` nhảy · `↓` tương tác
+- **R:** về checkpoint · `Esc`: pause
+
+Điểm lõi: mỗi player tự đổi hình qua **Form Portal** (Cube → Ship → UFO → Dash), các cơ chế chỉ **một trong hai người** mới kích hoạt được (button `P1_ONLY` / `P2_ONLY`, cổng EnergyGate cao 144px, tether kéo crate…) nên phải phối hợp mới qua màn.
+
+---
+
+## Tính năng chính (Features)
+
+| Nhóm | Nội dung |
+|---|---|
+| **Campaign** | 6 màn `level_01..06`, checkpoint, DualExitGate, attempt/death/time tracking |
+| **4 hình dạng** | Cube, Ship, UFO, Dash — FSM 4 state (`scripts/*_state.gd`), portal/pad/orb chuyển hình |
+| **Cơ chế co-op** | PressureButton (single/pair/simultaneous), CoopBox + tether, EnergyGate, BreakableDashWall, BalancedFloatPair, laser theo nhịp |
+| **Level Editor** | Editor riêng (`ui/level_editor.tscn`): palette drag-drop, paint ô, wire trigger/pair, inspector props, undo/redo, copy-paste, playtest F5 |
+| **Workshop hub** | List / import / export / duplicate / delete màn `.gdx.json` portable (`ui/custom_levels_hub.tscn`) |
+| **Audio** | Chiptune SFX + BGM sinh bằng code 16-bit PCM (`autoloads/audio_manager.gd`), không cần file ngoài |
+| **UI/UX** | Menu, Level Select, HUD, Pause, Complete popup, Skin Shop, keybind settings |
+| **Cosmetics** | 5 skin (`resources/character_skins.gd`), coin thưởng, 4 UI theme: CYBER_CYAN / SOLAR_GOLD / CRIMSON_SYNTH / EMERALD_MATRIX |
+| **i18n** | 5 ngôn ngữ: `vi` `en` `ja` `zh` `fr` (`resources/lang/`) |
+| **Online** | Epic Online Services SDK + EAC fail-hard guard (`addons/epic-online-services-godot`, `autoloads/eos_eac_manager.gd`) |
+| **Bảo vệ asset** | `AssetVault` — AES-256 + zstd per-resource, có tamper-guard |
+| **VFX** | Death explosion, ground sparks, motion trail (`vfx/`), cyber FX overlay |
 
 ---
 
@@ -25,163 +58,192 @@ Dự án game 2D được xây dựng trên **Godot Engine 4.7.2** sử dụng G
 
 | Thành phần | Yêu cầu |
 |---|---|
-| Godot Engine | 4.7.2 stable |
-| OS | Windows 10/11, Linux, macOS |
-| GPU | Vulkan 1.0+ (khuyến nghị) hoặc OpenGL 3.3+ |
+| Godot Engine | 4.7.2 stable (binary local trong `godot_engine/`, không commit) |
+| OS | Windows 10/11 (chính), Linux, macOS |
+| GPU | OpenGL 3.3+ (GL Compatibility) — Vulkan khuyến nghị |
 | RAM | ≥ 4 GB |
+| Dev extras | Node.js ≥ 18 (tools MCP), PowerShell 5.1, Python 3 (asset pipeline) |
 
 ---
 
 ## Cài đặt & Khởi chạy
 
-`ash
+```powershell
 # 1. Clone repo
-git clone <repo-url>
+git clone https://github.com/PhuocBuaChuoi/gdxv2.git
 cd gdxv2
 
-# 2. Mở Godot 4.7.2 và import project.godot
-# Godot > Import > chọn file project.godot trong thư mục này
+# 2. Mở Godot 4.7.2 → Import → chọn project.godot
+#    (hoặc chạy binary console local nếu có)
+.\godot_engine\Godot_v4.7.2-stable_win64_console.exe --path .
 
-# 3. Nhấn F5 hoặc Play để chạy
-`
+# 3. Nhấn F5 để chạy — entry: ui/main_menu.tscn
+```
+
+Không có bước build/compile — Godot tự import asset khi mở project.
+
+---
+
+## Kiểm thử
+
+```powershell
+# Bắt buộc xanh trước khi commit / PR (exit 0 = pass)
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1
+
+# Chạy nhanh, bỏ qua bước import asset
+$env:GDX_SKIP_IMPORT = "1"
+powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1
+```
+
+- **17 suite** headless, **3902 checks** — tự discover `tests/test_*.gd`, tự chạy tuần tự.
+- Base class: `tests/gdx_test.gd` · Runner: `tests/test_runner.gd`
+- Dùng **Windows PowerShell 5.1** (`powershell`), không phải `pwsh`.
+- Cảnh báo `EAC` / `AssetVault: Tampered chunk rejected` trong log là **có chủ đích** (test giả lập), không phải lỗi.
 
 ---
 
 ## Cấu trúc dự án
 
-`
+```
 gdxv2/
-├── project.godot          # File cấu hình Godot (KHÔNG xóa/sửa tùy tiện)
-├── README.md              # File này
-├── .gitignore             # Bỏ qua file Godot cache
-├── .gitattributes         # Xử lý line endings
+├── project.godot           # Config, autoloads, input map, physics layers — sửa cực hiếm
+├── CHECKLIST.txt           # WBS gốc 9 giai đoạn (T1–T9)
+├── BONUS_CHECKLIST.md      # Checklist bonus
 │
-├── scenes/                # Tất cả Scene (.tscn)
-│   ├── main/              # Scene chính
-│   ├── ui/                # UI scenes
-│   └── levels/            # Level scenes
+├── autoloads/              # Events (signal bus) · LevelManager · AudioManager
+│                           # AssetVault · EosEacManager · GodotMcpRuntime
+├── characters/             # player.gd/.tscn — FSM dùng chung cho P1/P2
+├── scripts/                # 4 form state + FSM + visual_root + procedural_shapes
+│   └── custom/             # custom_level_builder / catalog / store / importer
+├── components/             # Portal, EnergyGate, hazard, button, crate, checkpoint, camera
+├── levels/                 # base_level + level_01..06 + e2e_gallery + AUTHORING.md
+├── ui/                     # main_menu, level_select, HUD, pause, popup, editor, hub, skin_shop
+├── vfx/                    # death_explosion / ground_sparks / motion_trail
+├── resources/              # lang/ (5 locale), theme, character_skins, provenance
+├── assets/sprites/         # Pixel-art (AI + procedural), skins/, app_icon
+├── scenes/main/            # Main.tscn (entry cũ — entry hiện tại là ui/main_menu.tscn)
 │
-├── scripts/               # GDScript (.gd) độc lập
-├── assets/                # Tài nguyên (ảnh, âm thanh, font)
-│   ├── sprites/
-│   ├── audio/
-│   └── fonts/
-│
-├── autoloads/             # Singleton / Autoload scripts
-└── addons/                # Plugin Godot
-`
+├── tests/                  # 17 suite headless + runner + base class
+├── tools/                  # run_tests.ps1, claim.ps1, asset generators, mcp/
+│   └── mcp/                # Live-play harness (input thật, screenshot, evidence runs/)
+├── packaging/              # gdxv2_installer.iss (Inno Setup)
+├── export_presets.cfg      # Windows Desktop (+ bản AES-256 PCK)
+├── addons/                 # epic-online-services-godot, godot_mcp
+└── .agents/                # COLLAB.md + ownership.json (claim registry) + mcp_config.json
+```
+
+> **Không commit:** `godot_engine/`, `.godot/`, `*.import`, `*.uid`, `scratch/`, `artifacts/`, `build/`, `override.cfg`, secret (`*.key`, `*.pem`, `resources/eos_credentials.cfg`, `packaging/secrets/`).
+
+---
+
+## Level Editor & màn Custom
+
+- Vào từ menu → **LEVEL EDITOR**, hoặc sửa màn có sẵn từ hub.
+- Lưu ra **`.gdx.json`** — file JSON portable (không phụ thuộc scene), chia sẻ được bằng copy clipboard hay import đường dẫn file.
+- Hub (`ui/custom_levels_hub.tscn`): list, chơi thử, duplicate, delete, import (file path hoặc JSON payload).
+- Màn custom tự xuất hiện trong **LEVEL SELECT** (mục `[Custom]`).
+- Quy tắc validate: phải có `ascii_map` không rỗng, Spawn P1/P2, DualExitGate; UID object phải duy nhất.
+- Sơ đồ viết màn tay: `levels/AUTHORING.md`.
 
 ---
 
 ## 🤖 Hướng dẫn cho AI Agents
 
-> **⚠️ ĐỌC KỸ TRƯỚC KHI BẮT ĐẦU** — Phần này dành riêng cho các AI agent làm việc trên dự án này.
+> **⚠️ ĐỌC KỸ TRƯỚC KHI BẮT ĐẦU** — dành riêng cho AI agent làm việc trên dự án này.
+> Guide song song (local-only, không trong repo): `CLIXAD.md`.
 
 ### Nguyên tắc tuyệt đối
 
-1. **LUÔN LUÔN commit trước khi bắt đầu task mới**
-   - Kiểm tra trạng thái: `git status`
-   - Nếu có file chưa commit → commit hoặc stash TRƯỚC
-   - Không bao giờ bắt đầu task mới trên working tree bẩn
+1. **LUÔN commit trước khi bắt đầu task mới**
+   ```powershell
+   git status          # working tree phải sạch trước khi nhận task mới
+   ```
 
-2. **Làm việc trên branch riêng, KHÔNG commit thẳng vào `main`**
-   `ash
-   # Tạo branch cho từng task
-   git checkout -b feature/<tên-task>
-   # hoặc
-   git checkout -b fix/<tên-bug>
-   `
+2. **Làm việc trên branch riêng, KHÔNG commit thẳng `master`**
+   ```powershell
+   git checkout -b feature/<tên-task>     # hoặc fix/<tên-bug>
+   ```
 
-3. **Commit thường xuyên và có ý nghĩa**
-   `ash
-   # Format commit message
+3. **Commit thường xuyên, message có ý nghĩa**
+   ```powershell
    git commit -m "<type>(<scope>): <mô tả ngắn>"
-   
-   # Các type hợp lệ:
-   # feat     — thêm tính năng mới
-   # fix      — sửa bug
-   # refactor — tái cấu trúc code
-   # docs     — cập nhật tài liệu
-   # assets   — thêm/sửa tài nguyên
-   # config   — thay đổi cấu hình
-   
-   # Ví dụ:
-   git commit -m "feat(player): thêm hệ thống nhảy double-jump"
-   git commit -m "fix(ui): sửa lỗi health bar không cập nhật"
-   `
+   # feat | fix | refactor | docs | test | chore | assets | config
+   #VD: git commit -m "feat(player): them double-jump cho Cube"
+   ```
 
-### Quy tắc chống đụng độ (Anti-Conflict Rules)
+4. **Test XANH trước khi push — bắt buộc**
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1   # exit 0 = xanh
+   ```
+
+### Claim file trước khi sửa (chống đụng độ)
+
+Registry: `.agents/ownership.json`, quy trình đầy đủ: `.agents/COLLAB.md`.
+
+```powershell
+# 1. git pull, đọc registry — có claim active trùng paths thì KHÔNG làm
+# 2. Đăng ký claim
+powershell -ExecutionPolicy Bypass -File tools/claim.ps1 `
+  -Owner "<tên-agent>" -Id "<task-id>" `
+  -Paths "<paths,cách-nhau-phẩy>" -Branch "feature/<task>" -Status active
+
+# 3. Commit claim riêng để agent khác thấy
+git add .agents/ownership.json
+git commit -m "chore(claim): <task-id> giu <paths>"
+```
+
+Nếu overlap với claim `active` của người khác → **dừng lại**, thỏa thuận (chia file / nhường / review chéo) rồi mới làm tiếp.
+
+### Quy tắc chống đụng độ
 
 **KHÔNG bao giờ:**
-- Sửa cùng một .tscn file với agent khác đang làm
-- Commit file .godot/ (cache) hoặc .import/
-- Force push lên main
-- Merge mà không resolve conflict
+- Sửa cùng `.tscn` với agent khác đang claim
+- Commit `.godot/`, `*.import`, `*.uid`, `scratch/`, `artifacts/`
+- Force push, hoặc merge mà không resolve conflict
+- Đặt `main`/`develop` làm đích pull — **branch mặc định của repo là `master`**
 
 **LUÔN LUÔN:**
-- Pull origin trước khi bắt đầu: `git pull origin main`
-- Rebase hoặc merge thường xuyên với main
-- Tạo PR/MR thay vì push thẳng
-- Thông báo (trong commit message) file nào đang được sửa
+- `git pull origin master` trước khi bắt đầu
+- Rebase/merge `master` thường xuyên
+- Push branch riêng + tạo Pull Request: https://github.com/PhuocBuaChuoi/gdxv2
+- Ghi trong commit message file nào đang được sửa
 
-### Lock File Convention (Quy ước khóa file)
+> `*.lock` nằm trong `.gitignore` (không commit lock file) — dùng claim registry thay cho lock file.
 
-Khi đang sửa một scene hoặc script lớn, tạo file lock để thông báo:
-`ash
-# Tạo lock file (Windows PowerShell)
-"Agent: <tên-agent> | Task: <mô tả> | Started: 10/15/2026 19:59:00" | Out-File scenes/main/MainScene.tscn.lock
+### Files quan trọng — cẩn thận khi sửa
 
-# Xóa lock file sau khi hoàn thành và commit
-Remove-Item scenes/main/MainScene.tscn.lock
-git commit -m "chore: release lock on MainScene.tscn"
-`
-
-### Workflow chuẩn cho AI Agent
-
-`
-1. git pull origin main              # Lấy code mới nhất
-2. git checkout -b feature/<task>    # Tạo branch mới
-3. [Làm việc, sửa file]
-4. git add -p                        # Review từng thay đổi
-5. git commit -m "..."               # Commit với message rõ ràng
-6. git push origin feature/<task>    # Push branch
-7. [Tạo Pull Request]
-8. [Sau khi merge] git checkout main && git pull
-`
-
-### Files quan trọng — Cẩn thận khi sửa
-
-| File | Mức độ rủi ro | Ghi chú |
+| File / thư mục | Mức rủi ro | Ghi chú |
 |---|---|---|
-| `project.godot` | 🔴 Rất cao | Chỉ sửa khi cần thiết, luôn review kỹ |
-| `autoloads/*.gd` | 🟠 Cao | Ảnh hưởng toàn dự án |
-| `scenes/main/*.tscn` | 🟠 Cao | Scene gốc, dễ conflict |
-| `scripts/globals.gd` | 🟠 Cao | Global constants |
-| `scenes/levels/*.tscn` | 🟡 Trung bình | Mỗi level là file riêng |
-| `assets/*` | 🟢 Thấp | Thường không conflict |
+| `project.godot` | 🔴 Rất cao | Autoloads, input map, physics layers |
+| `autoloads/*.gd` | 🟠 Cao | Ảnh hưởng toàn dự án (Events/LevelManager/…) |
+| `characters/player.gd` | 🟠 Cao | FSM dùng chung P1/P2, dễ regression |
+| `levels/level_0*.tscn` | 🟡 Trung bình | Mỗi màn 1 file, test `test_phase7_*` bao phủ |
+| `scripts/custom/*` | 🟡 Trung bình | Sanitize/validate JSON — có test bao |
+| `assets/*`, `vfx/*` | 🟢 Thấp | Thường không conflict |
 
-### Kiểm thử tự động & phối hợp nhiều agent
+### Phối hợp nhiều agent
 
-- Chạy test trước khi push (bắt buộc xanh): `powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1`
-- Đọc `.agents/COLLAB.md` và đăng ký claim trong `.agents/ownership.json` trước khi sửa file — áp dụng cho cả agent và người.
+- Đọc `.agents/COLLAB.md` + claim trong `.agents/ownership.json` trước khi sửa file — áp dụng cho cả agent và người.
+- Test bao phủ: `tests/test_collab_registry.gd` kiểm tra registry hợp lệ.
 
 ---
 
 ## Git Workflow
 
 ### Branch naming
-`
-main            — production, luôn hoạt động
-develop         — branch phát triển chính  
-feature/<name>  — tính năng mới
-fix/<name>      — sửa bug
-hotfix/<name>   — sửa gấp trên production
-`
+
+```
+master            — production, luôn xanh, không commit trực tiếp
+feature/<name>    — tính năng mới
+fix/<name>        — sửa bug
+hotfix/<name>     — sửa gấp trên master
+```
 
 ### Merge Strategy
-- Dùng **Squash and Merge** cho các feature branch nhỏ
-- Dùng **Merge Commit** cho các feature branch lớn có nhiều commits có ý nghĩa
-- **KHÔNG dùng Rebase** trên shared branches
+
+- **Squash and Merge** cho feature branch nhỏ
+- **Merge Commit** cho feature branch lớn nhiều commit có ý nghĩa
+- **KHÔNG rebase** trên shared branches
 
 ---
 
@@ -189,31 +251,82 @@ hotfix/<name>   — sửa gấp trên production
 
 ### GDScript Style Guide
 
-`gdscript
-# ✅ Đúng: snake_case cho biến và hàm
+```gdscript
+# ✅ snake_case cho biến và hàm
 var player_speed: float = 200.0
 var is_jumping: bool = false
 
 func move_player(delta: float) -> void:
     pass
 
-# ✅ Đúng: PascalCase cho class
+# ✅ PascalCase cho class
 class_name PlayerController
 extends CharacterBody2D
 
-# ✅ Đúng: SCREAMING_SNAKE_CASE cho constants
+# ✅ SCREAMING_SNAKE_CASE cho constants
 const MAX_JUMP_HEIGHT: int = 150
-const GRAVITY: float = 980.0
 
-# ✅ Đúng: Luôn khai báo type
+# ✅ Luôn khai báo type
 var health: int = 100
 @export var speed: float = 200.0
-`
+
+# ✅ Setter export phải tự áp dụng (bug cũ: đổi giá trị không tự refresh)
+@export_enum("FOREST", "BRIGHT") var background: String = "FOREST":
+    set(value):
+        background = value
+        if is_inside_tree():
+            apply_background()
+```
 
 ### Scene / Node naming
-- Nodes: PascalCase (e.g., PlayerSprite, HealthBar)
-- Scene files: snake_case.tscn (e.g., main_menu.tscn, level_01.tscn)
-- Script files: snake_case.gd (e.g., player_controller.gd)
+
+- Nodes: PascalCase (`PlayerSprite`, `EnergyGate`)
+- Scene files: `snake_case.tscn` (`level_01.tscn`, `level_editor.tscn`)
+- Script files: `snake_case.gd` (`player.gd`, `energy_gate.gd`)
+
+---
+
+## Tools & MCP
+
+### Test &协作
+
+| Tool | Cách dùng |
+|---|---|
+| `tools/run_tests.ps1` | Chạy toàn bộ suite headless |
+| `tools/claim.ps1` | Đăng ký claim file vào `.agents/ownership.json` |
+| `tools/build_tileset.ps1` | Build tileset neon |
+
+### Asset pipeline (Python)
+
+`tools/generate_*.py`, `pixellab_client.py`, `pixellab_mcp_server.py`, `process_ai_assets.py` — sinh/ xử lý pixel-art.
+
+### Live-play MCP (chơi thử thật)
+
+Harness trong `tools/mcp/` — inject input vào cửa sổ Godot đang chạy, chụp ảnh từng frame, đọc lỗi runtime, ghi evidence vào `tools/mcp/runs/`:
+
+```bash
+# Server: leftos/godot-mcp (.NET 10) — cấu hình ở .agents/mcp_config.json (entry godot-live)
+node tools/mcp/godot_mcp_client.mjs --play res://levels/e2e_gallery.tscn --frames 840
+node tools/mcp/play_runner.mjs --level 1        # playthrough 1 màn, ghi evidence
+```
+
+Chi tiết: `tools/mcp/README.md`.
+
+---
+
+## Packaging / Release
+
+```powershell
+# Export Windows (2 preset trong export_presets.cfg):
+#   - "Windows Desktop"
+#   - "Windows Desktop (AES-256 Engine PCK)"  ← bản bảo vệ bằng AssetVault
+
+# Installer Inno Setup (OS-aware):
+iscc packaging\gdxv2_installer.iss      # → GDXv2 1.0.0
+```
+
+- Secret/credential **không bao giờ** nằm trong repo: `resources/eos_credentials.cfg`, `packaging/secrets/`, `*.key/*.pem` đều bị `.gitignore`.
+- Test bao gồm guard: `tests/test_packaging_eac_vault.gd`.
 
 ---
 
@@ -223,41 +336,4 @@ var health: int = 100
 
 ---
 
-*Cập nhật lần cuối: 2026-10-15*
-
-
----
-
-## 🤖 MCP Server — Godot Engine Integration
-
-### Cài đặt đã thực hiện
-
-| Thành phần | Chi tiết |
-|---|---|
-| Package | `@coding-solo/godot-mcp` v0.1.1 |
-| Cài đặt | Global npm (`%APPDATA%\npm\godot-mcp`) |
-| Config | `.agents/mcp_config.json` |
-| Godot Path | `%LOCALAPPDATA%\Programs\Godot\godot.exe` |
-
-### Godot MCP cho phép AI agent làm gì?
-
-- **Launch editor**: Mở Godot editor lên từ code
-- **Run project**: Chạy game ở debug mode, capture output
-- **Scene management**: Tạo scene, thêm node, set properties
-- **Script editing**: Viết/sửa GDScript file trực tiếp
-- **Debug output**: Đọc console log, stack trace realtime
-- **UID management**: Quản lý resource UIDs (Godot 4.4+)
-
-### Cách dùng MCP với Antigravity IDE
-
-Config tại `.agents/mcp_config.json` sẽ tự động được load khi làm việc trong workspace này.
-
-### Cài thủ công (nếu máy khác)
-
-```bash
-# 1. Cài Godot 4.7.2 và để path vào biến môi trường GODOT_PATH
-# 2. Cài MCP server
-npm install -g @coding-solo/godot-mcp
-
-# 3. Đảm bảo .agents/mcp_config.json có đường dẫn đúng
-```
+*Cập nhật lần cuối: 2026-12-03 · Repo: https://github.com/PhuocBuaChuoi/gdxv2*

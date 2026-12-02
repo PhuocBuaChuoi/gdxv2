@@ -8,13 +8,19 @@ extends Node2D
 @export var level_index: int = 0
 @export var start_form_p1: StringName = &"CUBE"
 @export var start_form_p2: StringName = &"CUBE"
-@export_enum("FOREST", "BRIGHT") var background: String = "FOREST"
+@export_enum("FOREST", "BRIGHT", "VOLCANO", "GLACIER", "NEON_CITY") var background: String = "FOREST":
+	set(value):
+		background = value
+		# Đổi nền từ Inspector/code phải áp dụng ngay (bug cũ: chỉ _ready áp dụng).
+		if is_inside_tree() and is_node_ready():
+			_apply_background()
 
 ## Terrain vẽ bằng text ('#' đặc, '=' viền, '-' 1 chiều, '.' trang trí).
 ## Review diff dễ, không cần mở editor. Xem levels/AUTHORING.md.
 @export var ascii_map: PackedStringArray = []
 
-const ASCII_SOLID := "#="
+const ASCII_SOLID := "#=B"
+const ASCII_STONE := "B"
 const ASCII_ONEWAY := "-"
 const ASCII_DECO := "."
 
@@ -44,19 +50,41 @@ func _ready() -> void:
 	_check_cli_screenshot()
 	running = true
 	paint_terrain()
+	_setup_background_grid()
 	_setup_bounds()
 	_position_players()
+	var mgr := get_node_or_null("/root/LevelManager")
+	if mgr != null and mgr.has_method("get_equipped_skin"):
+		if player_one != null and player_one.has_method("set_skin"):
+			player_one.set_skin(str(mgr.call("get_equipped_skin", 1)))
+		if player_two != null and player_two.has_method("set_skin"):
+			player_two.set_skin(str(mgr.call("get_equipped_skin", 2)))
 	player_one.switch_form(start_form_p1)
 	player_two.switch_form(start_form_p2)
 	respawn_coordinator.register_players(player_one, player_two)
 	respawn_coordinator.level_reset_to_checkpoint.connect(_on_level_reset_to_checkpoint)
 	respawn_coordinator.attempt_changed.connect(_on_attempt_changed)
+	# T7.03: deaths phải tăng khi chết thật, không chỉ khi test gọi add_death().
+	# Dùng tín hiệu cục bộ của coordinator (mỗi level một instance) để không bị
+	# cộng dồn từ các level/test khác qua Events bus.
+	respawn_coordinator.death_counted.connect(_on_player_died)
 	coop_camera.set_players(player_one, player_two)
 	coop_camera.set_terrain_limits(terrain_layer)
 	if enforce_vertical_bounds and coop_camera.has_method("set_vertical_limits"):
 		coop_camera.set_vertical_limits(ceiling_y, floor_kill_y)
 	_on_attempt_changed(respawn_coordinator.attempt_count)
+	# T8.06: nhạc nền chạy xuyên suốt menu -> chọn màn -> gameplay (play_music idempotent).
+	var audio: Node = get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.call("play_music", "game")
+	if not Events.level_completed.is_connected(_on_level_completed):
+		Events.level_completed.connect(_on_level_completed)
 	_apply_background()
+
+
+func _exit_tree() -> void:
+	if Events.level_completed.is_connected(_on_level_completed):
+		Events.level_completed.disconnect(_on_level_completed)
 
 
 func _check_cli_screenshot() -> void:
@@ -65,6 +93,29 @@ func _check_cli_screenshot() -> void:
 		if args[i] == "--screenshot" and i + 1 < args.size():
 			_screenshot_path = args[i + 1]
 			break
+
+
+## T7.02 — BackgroundGrid trước đây là node rỗng. Vẽ lưới tối kiểu GD Editor
+## bằng Line2D ngay runtime để không phải sửa 6 scene copy của level.
+func _setup_background_grid() -> void:
+	var layer := get_node_or_null("BackgroundGrid/GridLayer") as Node2D
+	if layer == null or layer.get_child_count() > 0:
+		return
+	var step := 96.0
+	var half := 1440.0
+	var color := Color(0.25, 0.55, 0.8, 0.10)
+	for i in range(-15, 16):
+		var x := float(i) * step
+		var vertical := Line2D.new()
+		vertical.points = PackedVector2Array([Vector2(x, -half), Vector2(x, half)])
+		vertical.width = 1.0
+		vertical.default_color = color
+		layer.add_child(vertical)
+		var horizontal := Line2D.new()
+		horizontal.points = PackedVector2Array([Vector2(-half, x), Vector2(half, x)])
+		horizontal.width = 1.0
+		horizontal.default_color = color
+		layer.add_child(horizontal)
 
 
 func _setup_bounds() -> void:
@@ -87,11 +138,16 @@ func _position_players() -> void:
 	player_two.global_position = spawn_p2.global_position
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	# T1.08: dùng event thay vì poll trong _process để "just_pressed" không bị
+	# kéo dài qua nhiều lần _process trong cùng frame (headless/test).
+	if running and event.is_action_pressed("game_restart_checkpoint"):
+		respawn_coordinator.request_respawn(1)
+
+
 func _process(delta: float) -> void:
 	if running:
 		level_time += delta
-	if Input.is_action_just_pressed("game_restart_checkpoint"):
-		respawn_coordinator.request_respawn(1)
 	if _screenshot_path != "":
 		_screenshot_frames += 1
 		if _screenshot_frames >= 6:
@@ -107,14 +163,33 @@ func _process(delta: float) -> void:
 					print("[Screenshot] Captured to: %s (err=%d)" % [abs_path, err])
 			get_tree().quit(0)
 
+## Thắng xong phải dừng đồng hồ: trước đây `running` mãi true nên HUD tiếp tục
+## chạy sau khi hoàn thành và phím restart còn teleport 2 player về checkpoint.
+func _on_level_completed(completed_index: int, _deaths: int, _time_taken: float) -> void:
+	if completed_index != level_index:
+		return
+	running = false
+
+
 func _on_attempt_changed(value: int) -> void:
 	if attempt_label != null:
 		attempt_label.text = "Attempt #%d" % value
 
 func _on_level_reset_to_checkpoint(snapshot: CheckpointSnapshot) -> void:
+	# T5.04.5: khôi phục mọi cơ chế đã đổi trạng thái trước khi chết, nếu không
+	# player có thể bị kẹt vĩnh viễn (cửa đóng, nút latch, tường đã vỡ...).
 	for node in get_tree().get_nodes_in_group("checkpoint_resettable"):
 		if node.has_method("reset_to_checkpoint"):
-			node.reset_to_checkpoint(snapshot)
+			node.call("reset_to_checkpoint", snapshot)
+	# one_shot portal cũng phải mở lại cho lần hồi sinh tiếp theo.
+	for portal in get_tree().get_nodes_in_group("gravity_portal"):
+		if portal.has_method("reset_body"):
+			for body in [player_one, player_two]:
+				portal.call("reset_body", body)
+
+
+func _on_player_died(_player_id: int) -> void:
+	add_death()
 
 
 func add_death() -> void:
@@ -145,7 +220,9 @@ func paint_terrain() -> void:
 		var row: String = ascii_map[y]
 		for x in range(row.length()):
 			var ch: String = row.substr(x, 1)
-			if ASCII_SOLID.contains(ch):
+			if ch == ASCII_STONE:
+				layer.set_cell(Vector2i(x, y), 0, Vector2i(0, 0))
+			elif ASCII_SOLID.contains(ch):
 				layer.set_cell(Vector2i(x, y), 0, solid_variant_at(x, y))
 			elif ch == ASCII_ONEWAY:
 				layer.set_cell(Vector2i(x, y), 0, Vector2i(2, 0))

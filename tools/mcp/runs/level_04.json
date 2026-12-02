@@ -1,0 +1,1022 @@
+{
+  "level": 4,
+  "scene": "res://levels/level_04.tscn",
+  "passed": true,
+  "gateDone": true,
+  "p1": {
+    "x": 2195.77294921875,
+    "y": 409.976501464844,
+    "vx": 0,
+    "vy": 0,
+    "form": "CUBE",
+    "gravity": 1,
+    "locked": true,
+    "face": -1
+  },
+  "p2": {
+    "x": 2164.3642578125,
+    "y": 409.996704101563,
+    "vx": 0,
+    "vy": 0,
+    "form": "CUBE",
+    "gravity": 1,
+    "locked": true,
+    "face": -1
+  },
+  "attempts": 0,
+  "errors": [],
+  "seconds": 40,
+  "steps": [
+    {
+      "t": "2026-12-02T17:19:49.238Z",
+      "kind": "spawn",
+      "p1": {
+        "x": 120,
+        "y": 409.9921875,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 180,
+        "y": 409.9921875,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T17:19:50.307Z",
+      "kind": "record_start",
+      "clip": "artifacts/promo/level_04.mp4",
+      "result": ""
+    },
+    {
+      "t": "2026-12-02T17:19:51.052Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 336,
+      "from": {
+        "x": 120,
+        "y": 410
+      },
+      "reached": {
+        "x": 358,
+        "y": 410,
+        "form": "DASH",
+        "gravity": 1
+      },
+      "frames": 20,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 42.7,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          163,
+          410,
+          "C"
+        ],
+        [
+          205,
+          410,
+          "C"
+        ],
+        [
+          247,
+          410,
+          "C"
+        ],
+        [
+          289,
+          410,
+          "C"
+        ],
+        [
+          331,
+          410,
+          "D"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:19:51.968Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 336,
+      "from": {
+        "x": 180,
+        "y": 410
+      },
+      "reached": {
+        "x": 339.5,
+        "y": 410,
+        "form": "DASH",
+        "gravity": 1
+      },
+      "frames": 16,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 46.2,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          226,
+          410,
+          "C"
+        ],
+        [
+          268,
+          410,
+          "C"
+        ],
+        [
+          310,
+          410,
+          "D"
+        ],
+        [
+          352,
+          410,
+          "D"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:19:52.439Z",
+      "kind": "dash_forms",
+      "p1": {
+        "x": 358,
+        "y": 409.9921875,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 339.500030517578,
+        "y": 409.9921875,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": -1
+      }
+    },
+    {
+      "t": "2026-12-02T17:19:53.051Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 380,
+      "from": {
+        "x": 358,
+        "y": 410
+      },
+      "reached": {
+        "x": 388,
+        "y": 410,
+        "form": "DASH",
+        "gravity": 1
+      },
+      "frames": 4,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 0,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          401,
+          410,
+          "D"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:19:54.437Z",
+      "kind": "after_dash",
+      "id": 1,
+      "p": {
+        "x": 906.407165527344,
+        "y": 409.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T17:19:55.036Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 380,
+      "from": {
+        "x": 339.5,
+        "y": 410
+      },
+      "reached": {
+        "x": 369.5,
+        "y": 410,
+        "form": "DASH",
+        "gravity": 1
+      },
+      "frames": 4,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 0,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          382,
+          410,
+          "D"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:19:56.419Z",
+      "kind": "after_dash",
+      "id": 2,
+      "p": {
+        "x": 899.666870117188,
+        "y": 409.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "SHIP",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T17:19:57.735Z",
+      "kind": "jump_to",
+      "id": 2,
+      "targetX": 920,
+      "from": {
+        "x": 900,
+        "y": 410
+      },
+      "reached": {
+        "x": 955,
+        "y": 382,
+        "form": "SHIP"
+      }
+    },
+    {
+      "t": "2026-12-02T17:19:58.334Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 920,
+      "from": {
+        "x": 954.5,
+        "y": 382.5
+      },
+      "reached": {
+        "x": 922.8,
+        "y": 382.5,
+        "form": "SHIP",
+        "gravity": 1
+      },
+      "frames": 4,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 0,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          913,
+          382,
+          "S"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:19:58.702Z",
+      "kind": "p2_ship",
+      "x": 922.750244140625,
+      "y": 382.482757568359,
+      "vx": 0,
+      "vy": 0,
+      "form": "SHIP",
+      "gravity": 1,
+      "locked": false,
+      "face": 1
+    },
+    {
+      "t": "2026-12-02T17:20:00.285Z",
+      "kind": "jump_to",
+      "id": 1,
+      "targetX": 1040,
+      "from": {
+        "x": 906,
+        "y": 410
+      },
+      "reached": {
+        "x": 1074,
+        "y": 410,
+        "form": "DASH"
+      }
+    },
+    {
+      "t": "2026-12-02T17:20:00.884Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 1040,
+      "from": {
+        "x": 1074.4,
+        "y": 410
+      },
+      "reached": {
+        "x": 1044.4,
+        "y": 410,
+        "form": "DASH",
+        "gravity": 1
+      },
+      "frames": 4,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 0,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          1032,
+          410,
+          "D"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:00.901Z",
+      "kind": "p1_before_laser",
+      "x": 1044.40698242188,
+      "y": 409.997741699219,
+      "vx": 0,
+      "vy": 0,
+      "form": "DASH",
+      "gravity": 1,
+      "locked": false,
+      "face": 1
+    },
+    {
+      "t": "2026-12-02T17:20:01.067Z",
+      "kind": "laser_off_p1"
+    },
+    {
+      "t": "2026-12-02T17:20:02.333Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 1480,
+      "from": {
+        "x": 1044.4,
+        "y": 410
+      },
+      "reached": {
+        "x": 1499.4,
+        "y": 410,
+        "form": "UFO",
+        "gravity": 1
+      },
+      "frames": 24,
+      "jumps": 1,
+      "jumpXs": [
+        {
+          "trigger": 1100,
+          "at": 1101.1
+        }
+      ],
+      "maxStep": 119,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          1073,
+          410,
+          "D"
+        ],
+        [
+          1101,
+          410,
+          "D"
+        ],
+        [
+          1220,
+          299,
+          "D"
+        ],
+        [
+          1248,
+          291,
+          "D"
+        ],
+        [
+          1276,
+          291,
+          "D"
+        ],
+        [
+          1304,
+          299,
+          "D"
+        ],
+        [
+          1332,
+          315,
+          "D"
+        ],
+        [
+          1360,
+          339,
+          "D"
+        ],
+        [
+          1388,
+          372,
+          "D"
+        ],
+        [
+          1416,
+          410,
+          "D"
+        ],
+        [
+          1444,
+          410,
+          "U"
+        ],
+        [
+          1472,
+          410,
+          "U"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:02.351Z",
+      "kind": "p1_dash_clear",
+      "x": 1499.43994140625,
+      "y": 409.99609375,
+      "vx": 0,
+      "vy": 0,
+      "form": "UFO",
+      "gravity": 1,
+      "locked": false,
+      "face": 1
+    },
+    {
+      "t": "2026-12-02T17:20:03.851Z",
+      "kind": "hop_climb",
+      "id": 1,
+      "yTarget": 130,
+      "reached": {
+        "x": 1499.4,
+        "y": 123.7
+      },
+      "taps": 8
+    },
+    {
+      "t": "2026-12-02T17:20:04.283Z",
+      "kind": "hop_alt",
+      "id": 1,
+      "targetX": 1600,
+      "reached": {
+        "x": 1626.1,
+        "y": 147
+      },
+      "taps": 1
+    },
+    {
+      "t": "2026-12-02T17:20:04.833Z",
+      "kind": "ceiling_button",
+      "p1": {
+        "x": 1653.43994140625,
+        "y": 409.981140136719,
+        "vx": 0,
+        "vy": 0,
+        "form": "UFO",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "door": true
+    },
+    {
+      "t": "2026-12-02T17:20:06.549Z",
+      "kind": "fly",
+      "id": 2,
+      "targetX": 960,
+      "from": {
+        "x": 922.8,
+        "y": 382.5
+      },
+      "reached": {
+        "x": 978.3,
+        "y": 369,
+        "form": "SHIP"
+      },
+      "frames": 3,
+      "trail": [
+        [
+          928,
+          382
+        ]
+      ],
+      "attempts": 0
+    },
+    {
+      "t": "2026-12-02T17:20:07.618Z",
+      "kind": "thrust_climb",
+      "id": 2,
+      "yTarget": 226,
+      "reached": {
+        "x": 1026.6,
+        "y": 223.2,
+        "form": "SHIP"
+      },
+      "frames": 12,
+      "dead": false
+    },
+    {
+      "t": "2026-12-02T17:20:08.699Z",
+      "kind": "fly",
+      "id": 2,
+      "targetX": 1370,
+      "from": {
+        "x": 1026.6,
+        "y": 214
+      },
+      "reached": {
+        "x": 1390.1,
+        "y": 223.8,
+        "form": "SHIP"
+      },
+      "frames": 15,
+      "trail": [
+        [
+          1032,
+          214
+        ],
+        [
+          1082,
+          224
+        ],
+        [
+          1159,
+          227
+        ],
+        [
+          1236,
+          219
+        ],
+        [
+          1313,
+          214
+        ]
+      ],
+      "attempts": 0
+    },
+    {
+      "t": "2026-12-02T17:20:08.717Z",
+      "kind": "p2_over_laser",
+      "x": 1436.11401367188,
+      "y": 236.375534057617,
+      "vx": 153.333312988281,
+      "vy": 1.88087141513824,
+      "form": "SHIP",
+      "gravity": 1,
+      "locked": false,
+      "face": 1
+    },
+    {
+      "t": "2026-12-02T17:20:09.133Z",
+      "kind": "fly",
+      "id": 2,
+      "targetX": 1430,
+      "from": {
+        "x": 1438.4,
+        "y": 236.4
+      },
+      "reached": {
+        "x": 1382.9,
+        "y": 246.2,
+        "form": "SHIP"
+      },
+      "frames": 3,
+      "trail": [
+        [
+          1433,
+          236
+        ]
+      ],
+      "attempts": 0
+    },
+    {
+      "t": "2026-12-02T17:20:09.152Z",
+      "kind": "p2_floor_past_spike",
+      "x": 1315.93334960938,
+      "y": 277.29296875,
+      "vx": -153.333312988281,
+      "vy": 63.3467254638672,
+      "form": "SHIP",
+      "gravity": 1,
+      "locked": false,
+      "face": -1
+    },
+    {
+      "t": "2026-12-02T17:20:10.282Z",
+      "kind": "fly",
+      "id": 2,
+      "targetX": 1650,
+      "from": {
+        "x": 1313.6,
+        "y": 278.4
+      },
+      "reached": {
+        "x": 1705.1,
+        "y": 355.6,
+        "form": "SHIP"
+      },
+      "frames": 21,
+      "trail": [
+        [
+          1319,
+          278
+        ],
+        [
+          1369,
+          288
+        ],
+        [
+          1425,
+          301
+        ],
+        [
+          1481,
+          311
+        ],
+        [
+          1537,
+          323
+        ],
+        [
+          1593,
+          333
+        ],
+        [
+          1649,
+          346
+        ]
+      ],
+      "attempts": 0
+    },
+    {
+      "t": "2026-12-02T17:20:10.301Z",
+      "kind": "p2_before_door",
+      "x": 1751.11401367188,
+      "y": 368.208221435547,
+      "vx": 153.333312988281,
+      "vy": 1.88087141513824,
+      "form": "SHIP",
+      "gravity": 1,
+      "locked": false,
+      "face": 1
+    },
+    {
+      "t": "2026-12-02T17:20:10.815Z",
+      "kind": "fly",
+      "id": 2,
+      "targetX": 1860,
+      "from": {
+        "x": 1752.8,
+        "y": 368.2
+      },
+      "reached": {
+        "x": 1888,
+        "y": 389,
+        "form": "CUBE"
+      },
+      "frames": 6,
+      "trail": [
+        [
+          1760,
+          368
+        ],
+        [
+          1811,
+          378
+        ]
+      ],
+      "attempts": 0
+    },
+    {
+      "t": "2026-12-02T17:20:11.782Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 1860,
+      "from": {
+        "x": 1653.4,
+        "y": 410
+      },
+      "reached": {
+        "x": 1847.9,
+        "y": 410,
+        "form": "CUBE",
+        "gravity": 1
+      },
+      "frames": 20,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 42,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          1693,
+          410,
+          "U"
+        ],
+        [
+          1735,
+          410,
+          "U"
+        ],
+        [
+          1777,
+          410,
+          "U"
+        ],
+        [
+          1819,
+          410,
+          "U"
+        ],
+        [
+          1861,
+          410,
+          "C"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:12.484Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 2000,
+      "from": {
+        "x": 1936.4,
+        "y": 410
+      },
+      "reached": {
+        "x": 2008.4,
+        "y": 410,
+        "form": "CUBE",
+        "gravity": 1
+      },
+      "frames": 8,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 42.7,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          1979,
+          410,
+          "C"
+        ],
+        [
+          2021,
+          410,
+          "C"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:13.400Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 2000,
+      "from": {
+        "x": 1847.9,
+        "y": 410
+      },
+      "reached": {
+        "x": 2003.9,
+        "y": 410,
+        "form": "CUBE",
+        "gravity": 1
+      },
+      "frames": 16,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 42.7,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          1891,
+          410,
+          "C"
+        ],
+        [
+          1933,
+          410,
+          "C"
+        ],
+        [
+          1975,
+          410,
+          "C"
+        ],
+        [
+          2017,
+          410,
+          "C"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:14.315Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 2150,
+      "from": {
+        "x": 2008.4,
+        "y": 410
+      },
+      "reached": {
+        "x": 2164.4,
+        "y": 410,
+        "form": "CUBE",
+        "gravity": 1
+      },
+      "frames": 16,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 42.7,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          2051,
+          410,
+          "C"
+        ],
+        [
+          2093,
+          410,
+          "C"
+        ],
+        [
+          2135,
+          410,
+          "C"
+        ],
+        [
+          2177,
+          410,
+          "C"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:15.980Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 2150,
+      "from": {
+        "x": 2003.9,
+        "y": 410
+      },
+      "reached": {
+        "x": 2195.8,
+        "y": 410,
+        "form": "CUBE",
+        "gravity": 1
+      },
+      "frames": 16,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 42.7,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          2047,
+          410,
+          "C"
+        ],
+        [
+          2089,
+          410,
+          "C"
+        ],
+        [
+          2131,
+          410,
+          "C"
+        ],
+        [
+          2173,
+          410,
+          "C"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:17.198Z",
+      "kind": "death_at",
+      "id": 1,
+      "x": 2195.8,
+      "y": 410,
+      "form": "CUBE"
+    },
+    {
+      "t": "2026-12-02T17:20:18.363Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 2150,
+      "from": {
+        "x": 2195.8,
+        "y": 410
+      },
+      "reached": {
+        "x": 2195.8,
+        "y": 410,
+        "form": "CUBE",
+        "gravity": 1
+      },
+      "frames": 4,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 0,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          2196,
+          410,
+          "C"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:19.581Z",
+      "kind": "death_at",
+      "id": 1,
+      "x": 2195.8,
+      "y": 410,
+      "form": "CUBE"
+    },
+    {
+      "t": "2026-12-02T17:20:20.746Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 2150,
+      "from": {
+        "x": 2195.8,
+        "y": 410
+      },
+      "reached": {
+        "x": 2195.8,
+        "y": 410,
+        "form": "CUBE",
+        "gravity": 1
+      },
+      "frames": 4,
+      "jumps": 0,
+      "jumpXs": [],
+      "maxStep": 0,
+      "attempts": 0,
+      "died": false,
+      "trail": [
+        [
+          2196,
+          410,
+          "C"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-02T17:20:25.685Z",
+      "kind": "screenshot",
+      "file": ".tmp/mcp/runs/level_04_end.png"
+    }
+  ]
+}

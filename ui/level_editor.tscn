@@ -1,0 +1,422 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://editor/level_editor.gd" id="1_ed"]
+[ext_resource type="Theme" path="res://resources/editor_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://editor/editor_canvas.gd" id="3_canvas"]
+[ext_resource type="Script" path="res://editor/editor_inspector.gd" id="4_insp"]
+[ext_resource type="Script" path="res://editor/editor_minimap.gd" id="5_minimap"]
+[ext_resource type="Script" path="res://ui/cyber_fx_overlay.gd" id="6_fx"]
+
+[node name="LevelEditor" type="Control"]
+clip_contents = true
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_ed")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.015, 0.028, 0.062, 1)
+
+[node name="CyberFxOverlay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("6_fx")
+
+[node name="RootVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+theme_override_constants/separation = 6
+
+[node name="TopBar" type="PanelContainer" parent="RootVBox"]
+layout_mode = 2
+
+[node name="TopVBox" type="VBoxContainer" parent="RootVBox/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TopRow" type="HBoxContainer" parent="RootVBox/TopBar/TopVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="NameEdit" type="LineEdit" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(148, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Tên màn custom..."
+
+[node name="ColsSpin" type="SpinBox" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(76, 34)
+layout_mode = 2
+min_value = 24.0
+max_value = 160.0
+value = 48.0
+
+[node name="GridXLabel" type="Label" parent="RootVBox/TopBar/TopVBox/TopRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "×"
+
+[node name="RowsSpin" type="SpinBox" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(70, 34)
+layout_mode = 2
+min_value = 10.0
+max_value = 32.0
+value = 12.0
+
+[node name="SizeOpt" type="OptionButton" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(86, 34)
+layout_mode = 2
+
+[node name="TemplateOpt" type="OptionButton" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(124, 34)
+layout_mode = 2
+
+[node name="BgOpt" type="OptionButton" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(124, 34)
+layout_mode = 2
+
+[node name="DimSlider" type="HSlider" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(68, 22)
+layout_mode = 2
+size_flags_vertical = 4
+min_value = 0.0
+max_value = 0.9
+step = 0.05
+value = 0.55
+
+[node name="SnapOpt" type="OptionButton" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(88, 34)
+layout_mode = 2
+
+[node name="P1Opt" type="OptionButton" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(88, 34)
+layout_mode = 2
+
+[node name="P2Opt" type="OptionButton" parent="RootVBox/TopBar/TopVBox/TopRow"]
+custom_minimum_size = Vector2(88, 34)
+layout_mode = 2
+
+[node name="ActionRow" type="HBoxContainer" parent="RootVBox/TopBar/TopVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="UndoBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Hoàn tác"
+
+[node name="RedoBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Làm lại"
+
+[node name="GridBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Lưới"
+
+[node name="WiresBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Dây nối"
+
+[node name="ClearBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Dọn sạch"
+
+[node name="Spacer" type="Control" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ValidateBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Kiểm tra"
+
+[node name="PlaytestBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Chơi thử (F5)"
+
+[node name="SaveBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Lưu (.gdx.json)"
+
+[node name="ExportBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Export JSON"
+
+[node name="ExitBtn" type="Button" parent="RootVBox/TopBar/TopVBox/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Thoát"
+
+[node name="MainHSplit" type="HBoxContainer" parent="RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="LeftPanel" type="PanelContainer" parent="RootVBox/MainHSplit"]
+custom_minimum_size = Vector2(326, 0)
+layout_mode = 2
+
+[node name="LeftVBox" type="VBoxContainer" parent="RootVBox/MainHSplit/LeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="QuickTools" type="HBoxContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="SelectBtn" type="Button" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/QuickTools"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Chọn [V]"
+clip_text = true
+
+[node name="PanBtn" type="Button" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/QuickTools"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Di chuyển [H]"
+clip_text = true
+
+[node name="EraseBtn" type="Button" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/QuickTools"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Tẩy [E]"
+clip_text = true
+
+[node name="PaletteTabs" type="TabContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Terrain" type="ScrollContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs/Terrain"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Hazards" type="ScrollContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs/Hazards"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Portals" type="ScrollContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs/Portals"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Mech" type="ScrollContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs/Mech"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Deco" type="ScrollContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/MainHSplit/LeftPanel/LeftVBox/PaletteTabs/Deco"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="CanvasFrame" type="PanelContainer" parent="RootVBox/MainHSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EditorCanvas" type="Control" parent="RootVBox/MainHSplit/CanvasFrame"]
+clip_contents = true
+layout_mode = 2
+focus_mode = 1
+script = ExtResource("3_canvas")
+
+[node name="OverlayHud" type="Control" parent="RootVBox/MainHSplit/CanvasFrame"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="NavPad" type="PanelContainer" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -50.0
+offset_right = 314.0
+offset_bottom = -8.0
+grow_vertical = 0
+
+[node name="NavRow" type="HBoxContainer" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PanLeftBtn" type="Button" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+text = "◀"
+
+[node name="PanUpBtn" type="Button" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+text = "▲"
+
+[node name="PanDownBtn" type="Button" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+text = "▼"
+
+[node name="PanRightBtn" type="Button" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+text = "▶"
+
+[node name="Sep" type="VSeparator" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+layout_mode = 2
+
+[node name="ZoomOutBtn" type="Button" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+text = "−"
+
+[node name="ZoomResetBtn" type="Button" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+custom_minimum_size = Vector2(44, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "85%"
+
+[node name="ZoomInBtn" type="Button" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+text = "+"
+
+[node name="FitBtn" type="Button" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/NavPad/NavRow"]
+custom_minimum_size = Vector2(42, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Fit"
+
+[node name="MinimapFrame" type="PanelContainer" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -222.0
+offset_top = -74.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="EditorMinimap" type="Control" parent="RootVBox/MainHSplit/CanvasFrame/OverlayHud/MinimapFrame"]
+custom_minimum_size = Vector2(204, 58)
+layout_mode = 2
+script = ExtResource("5_minimap")
+
+[node name="RightPanel" type="PanelContainer" parent="RootVBox/MainHSplit"]
+custom_minimum_size = Vector2(302, 0)
+layout_mode = 2
+
+[node name="InspectorScroll" type="ScrollContainer" parent="RootVBox/MainHSplit/RightPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="EditorInspector" type="VBoxContainer" parent="RootVBox/MainHSplit/RightPanel/InspectorScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("4_insp")
+
+[node name="StatusBar" type="HBoxContainer" parent="RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StatusLabel" type="Label" parent="RootVBox/StatusBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "Ready"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ObjectsLabel" type="Label" parent="RootVBox/StatusBar"]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Obj: 1"
+horizontal_alignment = 2
+
+[node name="GridInfoLabel" type="Label" parent="RootVBox/StatusBar"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+text = "48×12"
+horizontal_alignment = 2
+
+[node name="ZoomLabel" type="Label" parent="RootVBox/StatusBar"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 14
+text = "85%"
+horizontal_alignment = 2
+
+[node name="CoordsLabel" type="Label" parent="RootVBox/StatusBar"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "(0, 0)"
+horizontal_alignment = 2

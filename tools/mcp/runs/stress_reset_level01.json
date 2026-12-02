@@ -1,0 +1,169 @@
+{
+  "level": 1,
+  "scene": "res://levels/level_01.tscn",
+  "error": null,
+  "log": [
+    {
+      "kind": "launched",
+      "pid": 12724
+    },
+    {
+      "kind": "state",
+      "tag": "spawn",
+      "p1": {
+        "x": 168,
+        "y": 409.98,
+        "form": "CUBE",
+        "locked": false
+      },
+      "p2": {
+        "x": 216,
+        "y": 409.98,
+        "form": "CUBE",
+        "locked": false
+      },
+      "button_a": false,
+      "walkway_y": 240,
+      "attempts": 0
+    },
+    {
+      "kind": "state",
+      "tag": "button_a_latched",
+      "p1": {
+        "x": 1032.92,
+        "y": 409.93,
+        "form": "CUBE",
+        "locked": false
+      },
+      "p2": {
+        "x": 216,
+        "y": 409.98,
+        "form": "CUBE",
+        "locked": false
+      },
+      "button_a": true,
+      "walkway_y": 360,
+      "attempts": 0
+    },
+    {
+      "kind": "state",
+      "tag": "after_r_reset",
+      "p1": {
+        "x": 824,
+        "y": 410,
+        "form": "CUBE",
+        "locked": false
+      },
+      "p2": {
+        "x": 952,
+        "y": 409.99,
+        "form": "CUBE",
+        "locked": false
+      },
+      "button_a": false,
+      "walkway_y": 240,
+      "attempts": 1
+    },
+    {
+      "kind": "screenshot",
+      "file": ".tmp/mcp/runs/stress_after_reset.png"
+    },
+    {
+      "kind": "state",
+      "tag": "button_a_relatched",
+      "p1": {
+        "x": 1037.5,
+        "y": 410,
+        "form": "CUBE",
+        "locked": false
+      },
+      "p2": {
+        "x": 952,
+        "y": 409.99,
+        "form": "CUBE",
+        "locked": false
+      },
+      "button_a": true,
+      "walkway_y": 360,
+      "attempts": 1
+    },
+    {
+      "kind": "state",
+      "tag": "players_overlapped",
+      "p1": {
+        "x": 1037.5,
+        "y": 410,
+        "form": "CUBE",
+        "locked": false
+      },
+      "p2": {
+        "x": 1071.02,
+        "y": 358.98,
+        "form": "CUBE",
+        "locked": false
+      },
+      "button_a": true,
+      "walkway_y": 360,
+      "attempts": 1
+    },
+    {
+      "kind": "state",
+      "tag": "after_r_overlap",
+      "p1": {
+        "x": 824,
+        "y": 410,
+        "form": "CUBE",
+        "locked": false
+      },
+      "p2": {
+        "x": 952,
+        "y": 409.99,
+        "form": "CUBE",
+        "locked": false
+      },
+      "button_a": false,
+      "walkway_y": 240,
+      "attempts": 2
+    },
+    {
+      "kind": "screenshot",
+      "file": ".tmp/mcp/runs/stress_after_overlap_reset.png"
+    },
+    {
+      "kind": "PASS",
+      "check": "spawn: button off, walkway home"
+    },
+    {
+      "kind": "PASS",
+      "check": "latched: button on"
+    },
+    {
+      "kind": "PASS",
+      "check": "latched: walkway moved 120px"
+    },
+    {
+      "kind": "PASS",
+      "check": "reset: button unlatched"
+    },
+    {
+      "kind": "PASS",
+      "check": "reset: walkway back home"
+    },
+    {
+      "kind": "PASS",
+      "check": "reset: player unlocked"
+    },
+    {
+      "kind": "PASS",
+      "check": "recovery: button usable again"
+    },
+    {
+      "kind": "PASS",
+      "check": "overlap reset: players apart"
+    },
+    {
+      "kind": "PASS",
+      "check": "overlap reset: unlocked"
+    }
+  ]
+}

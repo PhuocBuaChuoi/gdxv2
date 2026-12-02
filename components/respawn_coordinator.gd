@@ -4,6 +4,9 @@ extends Node
 ## T5.04 — one death respawns both players from the latest snapshot.
 signal level_reset_to_checkpoint(snapshot: CheckpointSnapshot)
 signal attempt_changed(attempt_count: int)
+## Tín hiệu cục bộ (mỗi level một coordinator) để level_controller đếm deaths
+## mà không bị rò qua signal bus toàn cục giữa các màn/test.
+signal death_counted(player_id: int)
 
 @export var respawn_delay: float = 0.35
 var player_one: GdxPlayer
@@ -80,6 +83,10 @@ func capture_checkpoint() -> bool:
 	checkpoint = CheckpointSnapshot.from_players(player_one, player_two)
 	return true
 
+func is_respawning() -> bool:
+	return _respawn_timer >= 0.0
+
+
 func request_respawn(death_player_id: int) -> bool:
 	if death_player_id not in [1, 2] or checkpoint == null or player_one == null or player_two == null or _respawn_timer >= 0.0:
 		return false
@@ -99,6 +106,7 @@ func request_respawn(death_player_id: int) -> bool:
 	if camera != null:
 		camera.shake(8.0, 0.2)
 	Events.player_died.emit(death_player_id, dead.global_position)
+	death_counted.emit(death_player_id)
 	return true
 
 func _process(delta: float) -> void:
@@ -118,6 +126,8 @@ func _perform_respawn() -> void:
 	player_two.velocity = Vector2.ZERO
 	player_one.set_gravity_direction(checkpoint.gravity_p1)
 	player_two.set_gravity_direction(checkpoint.gravity_p2)
+	player_one.dash_charge_available = true
+	player_two.dash_charge_available = true
 	player_one.switch_form(checkpoint.form_p1)
 	player_two.switch_form(checkpoint.form_p2)
 	player_one.visual_root.visible = true

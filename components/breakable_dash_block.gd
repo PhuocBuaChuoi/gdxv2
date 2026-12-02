@@ -20,7 +20,22 @@ var _shattered: bool = false
 
 func _ready() -> void:
 	_detector.body_entered.connect(_on_body_entered)
+	add_to_group("checkpoint_resettable")
 	_rebuild_geometry()
+
+
+## T5.04.5 — tường vỡ phải mọc lại sau respawn. Dùng ẩn + tắt collision thay vì
+## queue_free() để node vẫn tồn tại và có thể khôi phục (tránh softlock).
+func reset_to_checkpoint(_snapshot: CheckpointSnapshot = null) -> void:
+	if not _shattered:
+		return
+	_shattered = false
+	visible = true
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col != null:
+		col.disabled = false
+	_detector.monitoring = true
+	_detector.monitorable = true
 
 
 func snap_to_grid(grid_size: float = 48.0) -> void:
@@ -67,8 +82,11 @@ func _rebuild_geometry() -> void:
 
 	var spr_container := get_node_or_null("Sprites") as Node2D
 	if spr_container != null:
+		# Phải gỡ NGAY: queue_free() chỉ xoá ở cuối frame nên _rebuild_geometry()
+		# gọi 2 lần trong cùng frame (đổi block_size runtime) sẽ chồng sprite cũ/mới.
 		for c in spr_container.get_children():
-			c.queue_free()
+			spr_container.remove_child(c)
+			c.free()
 		for x in range(block_size.x):
 			for y in range(block_size.y):
 				var spr := Sprite2D.new()
@@ -88,6 +106,19 @@ func is_dashing_body(body: Node2D) -> bool:
 	return bool((st as Object).get("is_dashing"))
 
 
+## Dash bắt đầu khi player đã áp sát tường (hoặc đứng sẵn trong detector) thì
+## `body_entered` đã bắn từ trước lúc lướt và không bắn lại -> tường không bao giờ
+## vỡ, người chơi kẹt vĩnh viễn trước nó. Quét vùng trùng mỗi frame để bắt đúng
+## frame `is_dashing` bật lên.
+func _physics_process(_delta: float) -> void:
+	if _shattered:
+		return
+	for body in _detector.get_overlapping_bodies():
+		if is_dashing_body(body as Node2D):
+			_shatter()
+			return
+
+
 func _on_body_entered(body: Node2D) -> void:
 	if _shattered or not is_dashing_body(body):
 		return
@@ -101,7 +132,12 @@ func _shatter() -> void:
 	shattered.emit()
 	_spawn_sparks()
 	AudioManager.play_sfx("death")
-	queue_free()
+	visible = false
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col != null:
+		col.set_deferred("disabled", true)
+	_detector.set_deferred("monitoring", false)
+	_detector.set_deferred("monitorable", false)
 
 
 func _spawn_sparks() -> void:
