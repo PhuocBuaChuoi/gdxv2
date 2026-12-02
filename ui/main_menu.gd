@@ -73,6 +73,8 @@ func _ready() -> void:
 	_refresh_economy_and_skins()
 	if OS.get_cmdline_user_args().has("--self-check"):
 		_run_release_self_check.call_deferred()
+	elif OS.get_cmdline_user_args().has("--screenshot"):
+		get_tree().call_deferred("change_scene_to_file", "res://levels/level_01.tscn")
 
 
 func _setup_settings_extensions() -> void:
@@ -104,11 +106,39 @@ func _run_release_self_check() -> void:
 	var camp_cnt := int(mgr.get("campaign_total")) if mgr != null else -1
 	var lvls: Array = (mgr.get("levels") as Array) if mgr != null else []
 	var all_loadable := camp_cnt >= 6
+	var terrain_cells: Array[int] = []
+	var terrain_ok := true
 	for i in range(6):
-		if not ResourceLoader.exists("res://levels/level_%02d.tscn" % (i + 1)):
+		var lpath := "res://levels/level_%02d.tscn" % (i + 1)
+		if not ResourceLoader.exists(lpath):
 			all_loadable = false
+			terrain_ok = false
+			terrain_cells.append(-1)
+			continue
+		var ps := load(lpath) as PackedScene
+		if ps == null:
+			all_loadable = false
+			terrain_ok = false
+			terrain_cells.append(-1)
+			continue
+		var inst := ps.instantiate()
+		var amap: Variant = inst.get("ascii_map")
+		var amap_len := (amap as PackedStringArray).size() if amap is PackedStringArray else 0
+		var tl := inst.get_node_or_null("TerrainLayer") as TileMapLayer
+		if tl != null and inst.has_method("paint_terrain"):
+			inst.set("terrain_layer", tl)
+			inst.call("paint_terrain")
+		var cells := tl.get_used_cells().size() if tl != null else 0
+		terrain_cells.append(cells)
+		if amap_len < 10 or cells < 100 or tl == null or tl.tile_set == null:
+			terrain_ok = false
+		inst.free()
 	var vault_ok := bool(av.call("is_mounted")) if av != null else false
 	var ufo_ok := (av.call("get_texture", "res://assets/sprites/player_ufo.png") != null) if av != null else false
+	var editor_icons_ok := (
+		ResourceLoader.exists("res://assets/sprites/ai_tile_cyber_block.png")
+		and ResourceLoader.exists("res://assets/sprites/ai_cyber_arrow.png")
+	)
 	var eos_ok := Engine.has_singleton("IEOS")
 	var eos_ver := str(eos.get("sdk_version")) if eos != null else ""
 	print("RELEASE_SELF_CHECK=" + JSON.stringify({
@@ -116,12 +146,15 @@ func _run_release_self_check() -> void:
 		"campaign_total": camp_cnt,
 		"levels_head": lvls.slice(0, 6),
 		"all_6_campaign_exist": all_loadable,
+		"terrain_cells_per_level": terrain_cells,
+		"terrain_ok": terrain_ok,
+		"editor_icons_ok": editor_icons_ok,
 		"vault_mounted": vault_ok,
 		"vault_ufo_loaded": ufo_ok,
 		"eos_loaded": eos_ok,
 		"eos_version": eos_ver,
 	}))
-	var ok := (camp_cnt == 6 and all_loadable and vault_ok and ufo_ok and eos_ok)
+	var ok := (camp_cnt == 6 and all_loadable and terrain_ok and editor_icons_ok and vault_ok and ufo_ok and eos_ok)
 	get_tree().quit(0 if ok else 2)
 
 

@@ -191,28 +191,25 @@ begin
   if not FileCopy(RtExe, AppDir + '\gdxv2.exe', False) then
     RaiseException('Failed to copy gdxv2.exe to installation directory.');
 
-  // 2. Download & SHA-256 verify EOS SDK + EAC runtime when selected
-  if WizardIsComponentSelected('eos_eac') then
-  begin
-    WizardForm.StatusLabel.Caption := 'Downloading EOS SDK & Easy Anti-Cheat runtime (12 MB)...';
-    EosZip := TmpDir + '\eosg_win.zip';
-    EosOutDir := TmpDir + '\eos_out';
-    ForceDirectories(EosOutDir);
+  // 2. Download & SHA-256 verify EOSG native runtime DLLs (required by eosg.gdextension)
+  WizardForm.StatusLabel.Caption := 'Downloading EOS runtime libraries (12 MB)...';
+  EosZip := TmpDir + '\eosg_win.zip';
+  EosOutDir := TmpDir + '\eos_out';
+  ForceDirectories(EosOutDir);
 
-    if not Exec(SysDir + '\curl.exe', '-sSL --fail --retry 3 -o "' + EosZip + '" "' + EOSG_ZIP_URL + '"', TmpDir, SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
-      RaiseException('Failed to download EOS SDK (exit code ' + IntToStr(ResultCode) + ').');
+  if not Exec(SysDir + '\curl.exe', '-sSL --fail --retry 3 -o "' + EosZip + '" "' + EOSG_ZIP_URL + '"', TmpDir, SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+    RaiseException('Failed to download EOS runtime (exit code ' + IntToStr(ResultCode) + ').');
 
-    if CompareText(GetSHA256OfFile(EosZip), EOSG_ZIP_SHA256) <> 0 then
-      RaiseException('SHA-256 verification failed for EOS SDK archive.');
+  if CompareText(GetSHA256OfFile(EosZip), EOSG_ZIP_SHA256) <> 0 then
+    RaiseException('SHA-256 verification failed for EOS runtime archive.');
 
-    if not Exec(SysDir + '\tar.exe', '-xf "' + EosZip + '" -C "' + EosOutDir + '"', TmpDir, SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
-      RaiseException('Failed to extract EOS SDK (exit code ' + IntToStr(ResultCode) + ').');
+  if not Exec(SysDir + '\tar.exe', '-xf "' + EosZip + '" -C "' + EosOutDir + '"', TmpDir, SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+    RaiseException('Failed to extract EOS runtime (exit code ' + IntToStr(ResultCode) + ').');
 
-    EosBinDir := EosOutDir + '\epic-online-services-godot\addons\epic-online-services-godot\bin\windows';
-    FileCopy(EosBinDir + '\EOSSDK-Win64-Shipping.dll', AppDir + '\EOSSDK-Win64-Shipping.dll', False);
-    FileCopy(EosBinDir + '\libeosg.windows.template_release.x86_64.dll', AppDir + '\libeosg.windows.template_release.x86_64.dll', False);
-    FileCopy(EosBinDir + '\x64\xaudio2_9redist.dll', AppDir + '\xaudio2_9redist.dll', False);
-  end;
+  EosBinDir := EosOutDir + '\epic-online-services-godot\addons\epic-online-services-godot\bin\windows';
+  FileCopy(EosBinDir + '\EOSSDK-Win64-Shipping.dll', AppDir + '\EOSSDK-Win64-Shipping.dll', False);
+  FileCopy(EosBinDir + '\libeosg.windows.template_release.x86_64.dll', AppDir + '\libeosg.windows.template_release.x86_64.dll', False);
+  FileCopy(EosBinDir + '\x64\xaudio2_9redist.dll', AppDir + '\xaudio2_9redist.dll', False);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
