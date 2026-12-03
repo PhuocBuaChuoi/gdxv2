@@ -176,11 +176,30 @@ def main() -> None:
     with open(os.path.join(STAGING_THIN, "Uninstall_WanderingDuo.bat"), "w", encoding="utf-8", newline="\r\n") as uf:
         uf.write('@echo off\nif exist "%~dp0unins000.exe" start "" "%~dp0unins000.exe"\n')
 
+    # Temporarily place exact install-time runtime binaries so anticheat_integritytool hashes the complete final install tree
+    temp_runtime_bins: list[str] = []
+    tpl_exe = os.path.expandvars(r"%APPDATA%\Godot\export_templates\4.7.2.stable\windows_release_x86_64.exe")
+    eosg_dir = os.path.join(REPO_ROOT, "addons", "epic-online-services-godot", "bin", "windows")
+    for src_b, dst_name in [
+        (tpl_exe, "WanderingDuo.exe"),
+        (os.path.join(eosg_dir, "libeosg.windows.template_release.x86_64.dll"), "libeosg.windows.template_release.x86_64.dll"),
+        (os.path.join(eosg_dir, "x64", "xaudio2_9redist.dll"), "xaudio2_9redist.dll"),
+    ]:
+        if os.path.isfile(src_b):
+            dst_b = os.path.join(STAGING_THIN, dst_name)
+            shutil.copy2(src_b, dst_b)
+            temp_runtime_bins.append(dst_b)
+
     eac_cat = generate_eac_catalog.run_integrity_tool(STAGING_THIN, eos_sdk_dir)
+    for tb in temp_runtime_bins:
+        if os.path.isfile(tb):
+            os.remove(tb)
+
     if eac_cat.get("ok"):
-        print("EAC Catalog  : generated & verified EasyAntiCheat/Certificates/base.bin")
-        if os.path.isfile(os.path.join(STAGING_THIN, "EasyAntiCheat", "Certificates", "base.bin")):
-            protected_files.append("EasyAntiCheat/Certificates/base.bin")
+        print("EAC Catalog  : generated & verified EasyAntiCheat/Certificates/base.bin + runtime.conf")
+        for cert_rel in ["EasyAntiCheat/Certificates/base.bin", "EasyAntiCheat/Certificates/base.cer", "EasyAntiCheat/Certificates/runtime.conf"]:
+            if os.path.isfile(os.path.join(STAGING_THIN, cert_rel.replace("/", os.sep))):
+                protected_files.append(cert_rel)
     elif eac_cat.get("skipped"):
         print(f"EAC Catalog  : skipped ({eac_cat.get('reason')}) — local HMAC integrity.sig + AntiCheatGuard active")
     else:

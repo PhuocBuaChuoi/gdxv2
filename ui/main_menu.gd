@@ -76,6 +76,8 @@ func _ready() -> void:
 	_apply_locale()
 	_refresh_economy_and_skins()
 	_setup_anticheat_badge()
+	_setup_eac_corner_logo()
+	StartupSplashOverlay.attach_to(self)
 	if OS.get_cmdline_user_args().has("--self-check"):
 		_run_release_self_check.call_deferred()
 	elif OS.get_cmdline_user_args().has("--screenshot"):
@@ -151,6 +153,51 @@ func _refresh_anticheat_badge() -> void:
 	else:
 		_ac_badge.text = "ANTI-CHEAT GUARD ACTIVE · EOS %s" % ver
 		_ac_badge.add_theme_color_override("font_color", Color(0.35, 0.95, 0.82, 1.0))
+
+
+func _setup_eac_corner_logo() -> void:
+	if get_node_or_null("EacCornerLogo") != null:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "EacCornerLogo"
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	panel.offset_left = -286.0
+	panel.offset_right = -20.0
+	panel.offset_top = -84.0
+	panel.offset_bottom = -16.0
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.09, 0.17, 0.88)
+	sb.border_width_left = 1
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.border_color = Color(0.24, 0.84, 1.0, 0.58)
+	sb.corner_radius_top_left = 8
+	sb.corner_radius_top_right = 8
+	sb.corner_radius_bottom_left = 8
+	sb.corner_radius_bottom_right = 8
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var tr := TextureRect.new()
+	tr.name = "EacLogoTexture"
+	tr.custom_minimum_size = Vector2(246, 58)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var av := get_node_or_null("/root/AssetVault")
+	var tex: Texture2D = null
+	if av != null and av.has_method("get_texture"):
+		tex = av.call("get_texture", "res://assets/sprites/eac_logo.png") as Texture2D
+	if tex == null and ResourceLoader.exists("res://assets/sprites/eac_logo.png"):
+		tex = load("res://assets/sprites/eac_logo.png") as Texture2D
+	tr.texture = tex
+	panel.add_child(tr)
+	add_child(panel)
 
 
 func _run_release_self_check() -> void:

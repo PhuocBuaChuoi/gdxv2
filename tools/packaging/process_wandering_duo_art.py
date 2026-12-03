@@ -140,8 +140,8 @@ def build_logo_and_splash() -> None:
     sd.rectangle([10, 10, 789, 439], outline=(0, 225, 255, 180), width=2)
     sd.rectangle([16, 16, 783, 433], outline=(255, 165, 30, 90), width=1)
 
-    emblem = fit_sprite(tight, 210, 210)
-    splash.alpha_composite(emblem, (295, 42))
+    emblem = fit_sprite(tight, 186, 186)
+    splash.alpha_composite(emblem, (307, 30))
 
     # Load crisp system bold font for splash text
     def load_font(sz: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -154,28 +154,28 @@ def build_logo_and_splash() -> None:
                 return ImageFont.truetype(fp, sz)
         return ImageFont.load_default()
 
-    f_title = load_font(48)
-    f_sub = load_font(18)
+    f_title = load_font(46)
+    f_sub = load_font(17)
     # Draw "WANDERING" (cyan) + " DUO" (orange) centered
     w1 = sd.textlength("WANDERING ", font=f_title)
     w2 = sd.textlength("DUO", font=f_title)
     tx = int((800 - (w1 + w2)) / 2)
-    ty = 276
+    ty = 232
     sd.text((tx + 2, ty + 2), "WANDERING ", font=f_title, fill=(0, 40, 60, 220))
     sd.text((tx, ty), "WANDERING ", font=f_title, fill=(45, 240, 255, 255))
     sd.text((int(tx + w1) + 2, ty + 2), "DUO", font=f_title, fill=(70, 35, 0, 220))
     sd.text((int(tx + w1), ty), "DUO", font=f_title, fill=(255, 178, 42, 255))
 
-    sub_txt = "PROTECTED BY EASY ANTI-CHEAT  ·  EOS SDK v1.20"
+    sub_txt = "NEON CO-OP PLATFORMER  ·  EOS SDK v1.20"
     sw = sd.textlength(sub_txt, font=f_sub)
-    sd.text((int((800 - sw) / 2), 356), sub_txt, font=f_sub, fill=(145, 200, 225, 220))
-    # Bottom gradient bar
+    sd.text((int((800 - sw) / 2), 296), sub_txt, font=f_sub, fill=(145, 200, 225, 220))
+    # Centered gradient bar cleanly above footer
     for x in range(180, 620):
         t = (x - 180) / 440.0
         r = int(0 * (1 - t) + 255 * t)
         g = int(230 * (1 - t) + 160 * t)
         b = int(255 * (1 - t) + 20 * t)
-        sd.line([(x, 396), (x, 400)], fill=(r, g, b, 230))
+        sd.line([(x, 330), (x, 334)], fill=(r, g, b, 230))
 
     splash_path = os.path.join(EAC_DIR, "SplashScreen.png")
     splash.convert("RGB").save(splash_path, optimize=True)
