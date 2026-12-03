@@ -71,6 +71,7 @@ scratch/
 # Release build outputs, secrets & sensitive credentials
 build/
 packaging/secrets/
+packaging/eac/keys/
 resources/eos_credentials.cfg
 *.aeskey
 *.key

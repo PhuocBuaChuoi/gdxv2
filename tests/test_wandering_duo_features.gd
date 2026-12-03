@@ -1,6 +1,7 @@
 extends "res://tests/gdx_test.gd"
 
 const EacScript = preload("res://autoloads/eos_eac_manager.gd")
+const GuardScript = preload("res://autoloads/anti_cheat_guard.gd")
 const MgrScript = preload("res://autoloads/level_manager.gd")
 const GdBlockScene = preload("res://components/gd_deco_block.tscn")
 const ColorTriggerScene = preload("res://components/color_trigger.tscn")
@@ -199,3 +200,53 @@ func test_eos_v120_and_manifest_verify() -> void:
 	DirAccess.remove_absolute(f1)
 	DirAccess.remove_absolute(tmp_dir.path_join("integrity.sig"))
 	DirAccess.remove_absolute(tmp_dir)
+
+
+func test_runtime_anticheat_guard() -> void:
+	var guard := GuardScript.new()
+	host_root.add_child(guard)
+
+	# 1. Shadow-XOR Memory Guard: simulate Cheat Engine editing coins directly in RAM
+	var mgr := MgrScript.new()
+	mgr._init_memory_salts()
+	mgr.coins = 150
+	mgr.unlocked = 2
+	mgr._sync_memory_shadow()
+	assert_true(bool(guard.audit_economy_memory(mgr).get("ok", false)), "untouched RAM passes shadow-XOR audit")
+
+	mgr.coins = 999999 # Direct RAM write bypassing API!
+	var mem_res: Dictionary = guard.audit_economy_memory(mgr)
+	assert_true(not bool(mem_res.get("ok", true)), "Shadow-XOR detects direct RAM tamper on coins")
+	assert_eq(mgr.coins, 150, "Shadow-XOR reverts tampered coins back to 150")
+	mgr.free()
+
+	# 2. Gameplay Integrity Guard: God-mode, Noclip & Teleport hack detection + automatic revert
+	var lvl := CustomLevelBuilder.build_from_file("res://levels/custom/sample_crimson_pulse.gdx.json", 6, true)
+	host_root.add_child(lvl)
+	var p1 := lvl.get_node("Players/PlayerP1") as GdxPlayer
+	# Prime position tracking & clear grace window
+	guard.audit_active_level(lvl)
+	guard._teleport_grace_until_ms = 0
+	var orig_pos := p1.global_position
+
+	# Simulate God-Mode (disabling HazardDetector monitoring)
+	p1.hazard_detector.monitoring = false
+	var gm_res: Dictionary = guard.audit_active_level(lvl)
+	assert_true(not bool(gm_res.get("ok", true)), "God-mode hazard bypass detected")
+	assert_true(p1.hazard_detector.monitoring, "AntiCheatGuard re-enables HazardDetector.monitoring")
+
+	# Simulate Noclip (clearing terrain collision layer 1)
+	p1.collision_mask = p1.collision_mask & ~1
+	var nc_res: Dictionary = guard.audit_active_level(lvl)
+	assert_true(not bool(nc_res.get("ok", true)), "Noclip terrain mask bypass detected")
+	assert_true((p1.collision_mask & 1) != 0, "AntiCheatGuard restores World_Terrain collision mask")
+
+	# Simulate Teleport Hack (+1200px in 1 tick without respawn grace)
+	p1.global_position = orig_pos + Vector2(1200.0, 0.0)
+	var tp_res: Dictionary = guard.audit_active_level(lvl)
+	assert_true(not bool(tp_res.get("ok", true)), "Teleport hack detected")
+	assert_true(p1.global_position.distance_to(orig_pos) < 1.0, "AntiCheatGuard snaps teleported player back")
+
+	assert_true(guard.total_violations >= 4, "AntiCheatGuard logged all 4 simulated cheat violations")
+	lvl.free()
+	guard.free()

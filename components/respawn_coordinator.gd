@@ -118,6 +118,9 @@ func _process(delta: float) -> void:
 		_perform_respawn()
 
 func _perform_respawn() -> void:
+	var ac := get_node_or_null("/root/AntiCheatGuard")
+	if ac != null and ac.has_method("grant_teleport_grace"):
+		ac.call("grant_teleport_grace", 0.5)
 	if checkpoint == null:
 		return
 	player_one.global_position = checkpoint.spawn_pos_p1

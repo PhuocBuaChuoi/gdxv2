@@ -41,6 +41,14 @@ var equipped_skin_p2: String = "frog"
 var last_coins_earned: int = 0
 var last_first_clear_bonus: bool = false
 
+# Shadow-XOR Memory Guard (chống Cheat Engine sửa trực tiếp coins / unlocked trong RAM)
+var _mem_salt_a: int = 0x5A3C19E7
+var _mem_salt_b: int = 0x2F91B40D
+var _coins_xor: int = 0
+var _coins_chk: int = 0
+var _unlocked_xor: int = 0
+var _shadow_initialized: bool = false
+
 # Playtest & Custom Editor handoff state
 var is_playtest: bool = false
 var playtest_data: Dictionary = {}
@@ -52,10 +60,52 @@ var pending_editor_path: String = ""
 
 
 func _ready() -> void:
+	_init_memory_salts()
 	rescan()
 	load_progress()
+	_sync_memory_shadow()
 	UiThemeManager.apply_saved_theme()
 	Events.level_completed.connect(_on_level_completed)
+
+
+func _init_memory_salts() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	_mem_salt_a = int(rng.randi()) & 0x7FFFFFFF
+	_mem_salt_b = int(rng.randi()) & 0x7FFFFFFF
+	if _mem_salt_a == 0:
+		_mem_salt_a = 0x5A3C19E7
+	if _mem_salt_b == 0:
+		_mem_salt_b = 0x2F91B40D
+
+
+func _sync_memory_shadow() -> void:
+	_coins_xor = coins ^ _mem_salt_a
+	_coins_chk = ((coins * 7919) ^ _mem_salt_b) & 0x7FFFFFFF
+	_unlocked_xor = unlocked ^ _mem_salt_b
+	_shadow_initialized = true
+
+
+## Đối chiếu Shadow-XOR: phát hiện & hoàn tác ngay nếu RAM của coins/unlocked bị sửa bên ngoài (Cheat Engine).
+func check_memory_integrity() -> Dictionary:
+	if not _shadow_initialized:
+		_sync_memory_shadow()
+		return {"ok": true, "checked": true}
+	var expected_coins := _coins_xor ^ _mem_salt_a
+	var expected_chk := ((coins * 7919) ^ _mem_salt_b) & 0x7FFFFFFF
+	if coins != expected_coins or expected_chk != _coins_chk:
+		var tampered_val := coins
+		coins = maxi(0, expected_coins)
+		_sync_memory_shadow()
+		coins_changed.emit(coins)
+		return {"ok": false, "checked": true, "reason": "coins_ram_modified (%d -> reverted %d)" % [tampered_val, coins]}
+	var expected_unlocked := _unlocked_xor ^ _mem_salt_b
+	if unlocked != expected_unlocked:
+		var tampered_u := unlocked
+		unlocked = maxi(1, expected_unlocked)
+		_sync_memory_shadow()
+		return {"ok": false, "checked": true, "reason": "unlocked_ram_modified (%d -> reverted %d)" % [tampered_u, unlocked]}
+	return {"ok": true, "checked": true}
 
 
 func _exit_tree() -> void:
@@ -304,6 +354,7 @@ func record_result(index: int, time_taken: float, death_count: int) -> void:
 		return
 	if not is_custom_index(index):
 		unlocked = mini(maxi(unlocked, index + 2), maxi(campaign_total, 1))
+		_sync_memory_shadow()
 	var key := str(index)
 	if is_custom_index(index):
 		var meta := custom_info_at(index)
@@ -345,6 +396,7 @@ func award_level_coins(index: int, death_count: int, key_override: String = "") 
 		first_bonus = 30
 	var earned := base + star_bonus + first_bonus
 	coins += earned
+	_sync_memory_shadow()
 	last_coins_earned = earned
 	coins_changed.emit(coins)
 	return earned
@@ -352,6 +404,7 @@ func award_level_coins(index: int, death_count: int, key_override: String = "") 
 
 func add_coins(amount: int) -> int:
 	coins = maxi(0, coins + amount)
+	_sync_memory_shadow()
 	coins_changed.emit(coins)
 	save_progress()
 	return coins
@@ -377,6 +430,7 @@ func buy_skin(skin_id: String) -> bool:
 		return false
 	coins -= price
 	owned_skins.append(id)
+	_sync_memory_shadow()
 	save_progress()
 	coins_changed.emit(coins)
 	skins_changed.emit()
@@ -465,6 +519,7 @@ func load_progress() -> void:
 		owned_skins = ["bird", "frog"]
 		equipped_skin_p1 = "bird"
 		equipped_skin_p2 = "frog"
+		_sync_memory_shadow()
 		save_tamper_detected.emit(last_save_tamper_reason)
 		var eac := get_node_or_null("/root/EosEacManager")
 		if eac != null and eac.has_method("report_local_tamper"):
@@ -489,3 +544,4 @@ func load_progress() -> void:
 	var p2 := str(cfg.get_value("skins", "p2", "frog")).to_lower()
 	equipped_skin_p1 = p1 if Skins.has_skin(p1) and is_skin_owned(p1) else "bird"
 	equipped_skin_p2 = p2 if Skins.has_skin(p2) and is_skin_owned(p2) else "frog"
+	_sync_memory_shadow()

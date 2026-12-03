@@ -8,7 +8,7 @@ extends RefCounted
 ##   3. Tệp cấu hình ngoài <exe_dir>/eos_credentials.cfg hoặc res://resources/eos_credentials.cfg
 
 const DEFAULT_CFG_RES := "res://resources/eos_credentials.cfg"
-const DEFAULT_PRODUCT_NAME := "gdxv2"
+const DEFAULT_PRODUCT_NAME := "Wandering Duo"
 const DEFAULT_PRODUCT_VERSION := "1.0.0"
 ## Khóa mã hóa 64 ký tự hex (32 byte) mặc định cho EOS PlayerDataStorage / TitleStorage
 const DEFAULT_ENCRYPTION_KEY := "47445856324e454f4e434f4f50414553323536454f5353444b4b455932303236"
@@ -82,7 +82,7 @@ static func load_config() -> Dictionary:
 		if ev != "":
 			cfg_data[env_map[env_k]] = ev
 
-	if OS.get_environment("EAC_FORCE_PROTECTED") == "1":
+	if OS.get_environment("EAC_FORCE_PROTECTED") == "1" or OS.get_environment("EOS_ANTICHEAT_BOOTSTRAPPER") == "1":
 		cfg_data["launched_by_eac_bootstrapper"] = true
 	if OS.get_environment("EOS_ENFORCE_EAC") == "1":
 		cfg_data["enforce_eac_in_shipping"] = true

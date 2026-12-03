@@ -26,6 +26,7 @@ GODOT_472_ZIP_TRAILER_HEX = (
 )
 
 sys.path.insert(0, os.path.dirname(__file__))
+import generate_eac_catalog  # noqa: E402
 import sign_release  # noqa: E402
 import vault_packer_v2  # noqa: E402
 
@@ -174,6 +175,16 @@ def main() -> None:
 
     with open(os.path.join(STAGING_THIN, "Uninstall_WanderingDuo.bat"), "w", encoding="utf-8", newline="\r\n") as uf:
         uf.write('@echo off\nif exist "%~dp0unins000.exe" start "" "%~dp0unins000.exe"\n')
+
+    eac_cat = generate_eac_catalog.run_integrity_tool(STAGING_THIN, eos_sdk_dir)
+    if eac_cat.get("ok"):
+        print("EAC Catalog  : generated & verified EasyAntiCheat/Certificates/base.bin")
+        if os.path.isfile(os.path.join(STAGING_THIN, "EasyAntiCheat", "Certificates", "base.bin")):
+            protected_files.append("EasyAntiCheat/Certificates/base.bin")
+    elif eac_cat.get("skipped"):
+        print(f"EAC Catalog  : skipped ({eac_cat.get('reason')}) — local HMAC integrity.sig + AntiCheatGuard active")
+    else:
+        raise RuntimeError(f"EAC integrity tool failed: {eac_cat}")
 
     manifest = sign_release.write_integrity_manifest(STAGING_THIN, protected_files)
     print(f"integrity.sig: signed {len(manifest['files'])} protected files (HMAC-SHA256)")

@@ -44,6 +44,7 @@ var _keybind_cb: Callable
 @onready var _dance_hint_label: Label = get_node_or_null("DanceHintLabel") as Label
 @onready var _dancer_p1: Node = get_node_or_null("DancerP1")
 @onready var _dancer_p2: Node = get_node_or_null("DancerP2")
+var _ac_badge: Label = null
 
 
 func _ready() -> void:
@@ -74,6 +75,7 @@ func _ready() -> void:
 	_apply_theme_visuals()
 	_apply_locale()
 	_refresh_economy_and_skins()
+	_setup_anticheat_badge()
 	if OS.get_cmdline_user_args().has("--self-check"):
 		_run_release_self_check.call_deferred()
 	elif OS.get_cmdline_user_args().has("--screenshot"):
@@ -100,6 +102,55 @@ func _setup_settings_extensions() -> void:
 	_settings_close_btn.add_theme_font_size_override("font_size", 19)
 	_settings_close_btn.pressed.connect(_on_settings_close_pressed)
 	_settings_box.add_child(_settings_close_btn)
+
+
+func _setup_anticheat_badge() -> void:
+	if _ac_badge != null:
+		return
+	var pill := PanelContainer.new()
+	pill.name = "AntiCheatStatusPill"
+	pill.position = Vector2(26.0, 86.0)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.10, 0.14, 0.88)
+	sb.border_width_left = 1
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.border_color = Color(0.18, 0.92, 0.64, 0.78)
+	sb.corner_radius_top_left = 6
+	sb.corner_radius_top_right = 6
+	sb.corner_radius_bottom_left = 6
+	sb.corner_radius_bottom_right = 6
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	pill.add_theme_stylebox_override("panel", sb)
+	_ac_badge = Label.new()
+	_ac_badge.add_theme_font_size_override("font_size", 13)
+	pill.add_child(_ac_badge)
+	add_child(pill)
+	_refresh_anticheat_badge()
+
+
+func _refresh_anticheat_badge() -> void:
+	if _ac_badge == null:
+		return
+	var eos := get_node_or_null("/root/EosEacManager")
+	var guard := get_node_or_null("/root/AntiCheatGuard")
+	var st := str(eos.get("state")) if eos != null else "LOCAL"
+	var ver := str(eos.get("sdk_version")).split("-")[0] if eos != null and str(eos.get("sdk_version")) != "" else "1.20"
+	var viols := int(guard.get("total_violations")) if guard != null else 0
+	if st == "INTEGRITY_VIOLATION" or viols > 0:
+		_ac_badge.text = "ANTI-CHEAT: ALERT (%d)" % maxi(1, viols)
+		_ac_badge.add_theme_color_override("font_color", Color(1.0, 0.35, 0.38, 1.0))
+	elif st == "EAC_PROTECTED":
+		_ac_badge.text = "EAC KERNEL + GUARD ACTIVE · EOS %s" % ver
+		_ac_badge.add_theme_color_override("font_color", Color(0.28, 1.0, 0.68, 1.0))
+	else:
+		_ac_badge.text = "ANTI-CHEAT GUARD ACTIVE · EOS %s" % ver
+		_ac_badge.add_theme_color_override("font_color", Color(0.35, 0.95, 0.82, 1.0))
 
 
 func _run_release_self_check() -> void:
