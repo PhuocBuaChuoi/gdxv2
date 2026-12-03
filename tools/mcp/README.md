@@ -65,6 +65,38 @@ Kết quả: `artifacts/promo/level_0N.mp4` (mỗi màn, 1280x720, 30 fps, AAC) 
 `artifacts/promo/gdxv2_promo.mp4` (bản promo đầy đủ). Mỗi màn vẫn ghi
 `tools/mcp/runs/level_0N.json` để kiểm `passed/gateDone/errors`.
 
+## Tự tạo màn trong Level Editor rồi chơi + quay chapter
+
+Harness `custom_gauntlet.mjs` dựng màn **bằng Level Editor thật trong game**
+(`tools/mcp/custom_editor_build.gd`: sweep terrain, đặt block/triggers/nút/cổng,
+goal + checkpoint, validate rồi save), sau đó F5 playtest và chơi thật 2 người
+cùng lúc, cuối cùng dựng chapter video có tiêu đề + badge.
+
+```bash
+# 1) chỉ dựng màn + kiểm, không mở cửa sổ (dry)
+node tools/mcp/custom_gauntlet.mjs --dry
+
+# 2) dựng màn thật rồi quay: editor -> F5 -> route 2 người -> record_mark
+node tools/mcp/custom_gauntlet.mjs --record artifacts/promo --resolution 1280x720
+
+# 3) dựng chapter từ clip vừa quay (intro + gameplay + outro)
+python tools/movie/build_custom_chapter.py
+```
+
+| File | Dùng để |
+|---|---|
+| `tools/mcp/custom_gauntlet.mjs` | harness: mở editor, dựng màn, F5, route 2P, record |
+| `tools/mcp/custom_editor_build.gd` | script dựng màn trong editor (sweep + object + save) |
+| `levels/custom/gdxv2_gauntlet.gdx.json` | level thật 80x14, 36 object, lưu từ editor |
+| `tools/mcp/runs/custom_gauntlet.json` | evidence: `gateDone`, `attempts`, `errors`, `clip` |
+| `tools/movie/build_custom_chapter.py` | dựng `artifacts/promo/gdxv2_custom_level.mp4` |
+| `artifacts/promo/custom_level_info.json` | metadata chapter (độ dài, đoạn cắt) |
+
+Lần chạy thật: `gateDone=true`, `attempts=0`, `errors=[]`, cả 2 vào goal;
+clip gốc `artifacts/promo/custom_gauntlet_<timestamp>.mp4` (~32 s), chapter
+`artifacts/promo/gdxv2_custom_level.mp4` (~37 s, 1280x720, 30 fps, H.264 + AAC).
+
+
 ## Chơi + xem màn hình live + can thiệp trong lúc chạy
 
 Hai chế độ, cùng một server `leftos/godot-mcp` và cùng đường input thật

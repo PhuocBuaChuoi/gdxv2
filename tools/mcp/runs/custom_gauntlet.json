@@ -1,0 +1,500 @@
+{
+  "scene": "res://ui/level_editor.tscn",
+  "level": "levels/custom/gdxv2_gauntlet.gdx.json",
+  "objects": 36,
+  "resolution": "1280x720",
+  "record": "artifacts/promo",
+  "steps": [
+    {
+      "t": "2026-12-02T18:36:15.871Z",
+      "kind": "record_start",
+      "clip": "artifacts\\promo\\custom_gauntlet_2026-12-02T18-36-14-529Z.mp4",
+      "result": "{\"mark\":\"start\",\"mode\":\"realtime\",\"path\":\"C:\\\\Users\\\\Doan Nhat Phuoc\\\\Downloads\\\\gdxv2\\\\.godot\\\\godot-mcp\\\\recordings\\\\20261202-183614-769-gdx-custom-realtime.mp4\",\"width\":1280,\"height\":720,\"fps\":30,\"audio\":true,\"encoder\":\"libx264\",\"destination\":\"C:\\\\Users\\\\Doan Nhat Phuoc\\\\Downloads\\\\gdxv2\\\\artifacts\\\\promo\\\\custom_gauntlet_2026-12-02T18-36-14-529Z.mp4\"}"
+    },
+    {
+      "t": "2026-12-02T18:36:24.785Z",
+      "kind": "playtest_spawn",
+      "p1": {
+        "x": 120,
+        "y": 551.75,
+        "vx": 0,
+        "vy": 285,
+        "form": "CUBE",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 190,
+        "y": 553.9912109375,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:26.250Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 600,
+      "from": {
+        "x": 120,
+        "y": 554
+      },
+      "reached": {
+        "x": 631,
+        "y": 554,
+        "form": "CUBE"
+      },
+      "frames": 40,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:27.600Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 900,
+      "from": {
+        "x": 631,
+        "y": 554
+      },
+      "reached": {
+        "x": 918,
+        "y": 554,
+        "form": "CUBE"
+      },
+      "frames": 24,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:29.782Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 990,
+      "from": {
+        "x": 190,
+        "y": 554
+      },
+      "reached": {
+        "x": 1013,
+        "y": 554,
+        "form": "CUBE"
+      },
+      "frames": 76,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:30.450Z",
+      "kind": "gates",
+      "one": {
+        "is_open": true
+      },
+      "two": {
+        "is_open": true
+      },
+      "p1": {
+        "x": 918.000061035156,
+        "y": 553.9912109375,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 1012.50006103516,
+        "y": 553.9912109375,
+        "vx": 0,
+        "vy": 0,
+        "form": "CUBE",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:31.316Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 1150,
+      "from": {
+        "x": 918,
+        "y": 554
+      },
+      "reached": {
+        "x": 1178,
+        "y": 554,
+        "form": "CUBE"
+      },
+      "frames": 24,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:31.982Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 1150,
+      "from": {
+        "x": 1013,
+        "y": 554
+      },
+      "reached": {
+        "x": 1178,
+        "y": 554,
+        "form": "CUBE"
+      },
+      "frames": 16,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:34.333Z",
+      "kind": "climbed",
+      "p1": {
+        "x": 1796.92529296875,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "SHIP",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 1796.92529296875,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "SHIP",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:34.999Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 1650,
+      "from": {
+        "x": 1797,
+        "y": 362
+      },
+      "reached": {
+        "x": 1609,
+        "y": 362,
+        "form": "SHIP"
+      },
+      "frames": 16,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:35.666Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 1650,
+      "from": {
+        "x": 1797,
+        "y": 362
+      },
+      "reached": {
+        "x": 1609,
+        "y": 362,
+        "form": "SHIP"
+      },
+      "frames": 16,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:35.701Z",
+      "kind": "ship_ready",
+      "p1": {
+        "x": 1609.078125,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "SHIP",
+        "gravity": 1,
+        "locked": false,
+        "face": -1
+      },
+      "p2": {
+        "x": 1609.078125,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "SHIP",
+        "gravity": 1,
+        "locked": false,
+        "face": -1
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:39.033Z",
+      "kind": "portal_dash",
+      "p1": {
+        "x": 2398.92529296875,
+        "y": 361.925170898438,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 2398.92529296875,
+        "y": 361.925170898438,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:39.814Z",
+      "kind": "at_wall",
+      "p1": {
+        "x": 2423.92504882813,
+        "y": 361.925262451172,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 2423.92504882813,
+        "y": 361.925262451172,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "wall": {
+        "visible": true
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:40.615Z",
+      "kind": "wall_after",
+      "wall": {
+        "visible": false
+      },
+      "p1": {
+        "x": 2730.73266601563,
+        "y": 361.925262451172,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 2746.56616210938,
+        "y": 361.925262451172,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:42.118Z",
+      "kind": "after_chasm",
+      "p1": {
+        "x": 3066.732421875,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 3082.56616210938,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:43.848Z",
+      "kind": "buttons",
+      "c": {
+        "is_on": true
+      },
+      "d": {
+        "is_on": true
+      },
+      "gate": {
+        "is_open": true
+      },
+      "p1": {
+        "x": 3206.732421875,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      },
+      "p2": {
+        "x": 3306.56616210938,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": false,
+        "face": 1
+      }
+    },
+    {
+      "t": "2026-12-02T18:36:44.813Z",
+      "kind": "walk",
+      "id": 1,
+      "targetX": 3480,
+      "from": {
+        "x": 3207,
+        "y": 362
+      },
+      "reached": {
+        "x": 3522,
+        "y": 362,
+        "form": "DASH"
+      },
+      "frames": 28,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:45.482Z",
+      "kind": "walk",
+      "id": 2,
+      "targetX": 3480,
+      "from": {
+        "x": 3307,
+        "y": 362
+      },
+      "reached": {
+        "x": 3496,
+        "y": 362,
+        "form": "DASH"
+      },
+      "frames": 16,
+      "jumps": 0,
+      "died": false
+    },
+    {
+      "t": "2026-12-02T18:36:46.312Z",
+      "kind": "at_goal",
+      "p1": {
+        "x": 3521.732421875,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": true,
+        "face": 1
+      },
+      "p2": {
+        "x": 3495.56616210938,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": true,
+        "face": 1
+      },
+      "attempts": 0
+    },
+    {
+      "t": "2026-12-02T18:36:47.895Z",
+      "kind": "finish",
+      "gate": {
+        "_done": true
+      },
+      "p1": {
+        "x": 3521.732421875,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": true,
+        "face": 1
+      },
+      "p2": {
+        "x": 3495.56616210938,
+        "y": 361.924041748047,
+        "vx": 0,
+        "vy": 0,
+        "form": "DASH",
+        "gravity": 1,
+        "locked": true,
+        "face": 1
+      },
+      "attempts": 0
+    }
+  ],
+  "gateDone": true,
+  "attempts": 0,
+  "errors": [],
+  "error": null,
+  "seconds": 39.6,
+  "build": {
+    "errors": [],
+    "objects": 36,
+    "ok": true,
+    "saved": "res://levels/custom/gdxv2_gauntlet.gdx.json",
+    "warnings": []
+  },
+  "p1": {
+    "x": 3521.732421875,
+    "y": 361.924041748047,
+    "vx": 0,
+    "vy": 0,
+    "form": "DASH",
+    "gravity": 1,
+    "locked": true,
+    "face": 1
+  },
+  "p2": {
+    "x": 3495.56616210938,
+    "y": 361.924041748047,
+    "vx": 0,
+    "vy": 0,
+    "form": "DASH",
+    "gravity": 1,
+    "locked": true,
+    "face": 1
+  },
+  "clip": "artifacts\\promo\\custom_gauntlet_2026-12-02T18-36-14-529Z.mp4"
+}

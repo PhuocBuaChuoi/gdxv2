@@ -1,0 +1,559 @@
+{
+	"ascii_map": [
+		"                                                                                ",
+		"                                                                                ",
+		"                                                                                ",
+		"                                                                                ",
+		"                                                                                ",
+		"                                                                                ",
+		"                                                                                ",
+		"                                                                                ",
+		"                               ====             =========    ===================",
+		"                             ==                                                 ",
+		"                           ==                                                   ",
+		"                         ==                                                     ",
+		"=========================================================    ===================",
+		"#########################################################    ###################"
+	],
+	"author": "GDXV2",
+	"background": "FOREST",
+	"dim": 0.55,
+	"format": "gdxv2-level",
+	"grid_cols": 80,
+	"grid_rows": 14,
+	"id": "custom_gauntlet_v1",
+	"name": "TỰ TẠO — Gauntlet 4 tầng",
+	"objects": [
+		{
+			"container": "Root",
+			"pos": [
+				96.0,
+				494.0
+			],
+			"props": {
+				"font_size": 22.0,
+				"text": "TỰ TẠO • 2 NGƯỜI CHƠI"
+			},
+			"type": "ControlSign",
+			"uid": "sign_start"
+		},
+		{
+			"container": "Checkpoints",
+			"pos": [
+				300.0,
+				540.0
+			],
+			"props": {
+				"checkpoint_order": 0,
+				"require_both_players": false
+			},
+			"type": "RestorePoint",
+			"uid": "cp0"
+		},
+		{
+			"container": "Root",
+			"pos": [
+				360.0,
+				466.0
+			],
+			"props": {
+				"font_size": 15.0,
+				"text": "P1 MỞ CỔNG → P2 ĐI TRƯỚC"
+			},
+			"type": "ControlSign",
+			"uid": "sign_lift"
+		},
+		{
+			"container": "Decorations",
+			"pos": [
+				430.0,
+				520.0
+			],
+			"props": {
+				"flip_h": false,
+				"prop_type": 0
+			},
+			"type": "DecoProp",
+			"uid": "deco_pylon"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				600.0,
+				566.0
+			],
+			"props": {
+				"activator": 1,
+				"mode": 1,
+				"pair_window": 0.5,
+				"paired_uid": "",
+				"rotation_deg": 0.0
+			},
+			"type": "PressureButton",
+			"uid": "btn_lift"
+		},
+		{
+			"container": "Decorations",
+			"pos": [
+				744.0,
+				520.0
+			],
+			"props": {
+				"flip_h": false,
+				"prop_type": 2
+			},
+			"type": "DecoProp",
+			"uid": "deco_foliage"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				816.0,
+				312.0
+			],
+			"props": {
+				"gate_size": [
+					2,
+					3
+				],
+				"linked_uids": [
+					"btn_lift"
+				],
+				"open_time": 0.18,
+				"require_all": true
+			},
+			"type": "EnergyGate",
+			"uid": "gate_one"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				990.0,
+				566.0
+			],
+			"props": {
+				"activator": 2,
+				"mode": 1,
+				"pair_window": 0.5,
+				"paired_uid": "",
+				"rotation_deg": 0.0
+			},
+			"type": "PressureButton",
+			"uid": "btn_bridge"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				1120.0,
+				312.0
+			],
+			"props": {
+				"gate_size": [
+					2,
+					3
+				],
+				"linked_uids": [
+					"btn_bridge"
+				],
+				"open_time": 0.18,
+				"require_all": true
+			},
+			"type": "EnergyGate",
+			"uid": "gate_two"
+		},
+		{
+			"container": "Checkpoints",
+			"pos": [
+				1520.0,
+				350.0
+			],
+			"props": {
+				"checkpoint_order": 1,
+				"require_both_players": false
+			},
+			"type": "RestorePoint",
+			"uid": "cp1"
+		},
+		{
+			"container": "Decorations",
+			"pos": [
+				1616.0,
+				300.0
+			],
+			"props": {
+				"flip_h": false,
+				"prop_type": 1
+			},
+			"type": "DecoProp",
+			"uid": "deco_crystals"
+		},
+		{
+			"container": "Portals",
+			"pos": [
+				1640.0,
+				330.0
+			],
+			"props": {
+				"allowed_player": "BOTH",
+				"rotation_deg": 0.0,
+				"target_form": "SHIP"
+			},
+			"type": "FormPortal",
+			"uid": "portal_ship"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				1704.0,
+				552.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_pit_1704"
+		},
+		{
+			"container": "Root",
+			"pos": [
+				1712.0,
+				250.0
+			],
+			"props": {
+				"font_size": 16.0,
+				"text": "BAY QUA BÃI GAI"
+			},
+			"type": "ControlSign",
+			"uid": "sign_fly"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				1800.0,
+				552.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_pit_1800"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				1896.0,
+				552.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_pit_1896"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				1900.0,
+				440.0
+			],
+			"props": {
+				"duty": 0.4,
+				"hazard_type": 0,
+				"period": 2.6,
+				"rotation_deg": 0.0,
+				"start_on": true
+			},
+			"type": "LaserHazard",
+			"uid": "laser_a"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				1992.0,
+				552.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_pit_1992"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				2088.0,
+				552.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_pit_2088"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				2130.0,
+				440.0
+			],
+			"props": {
+				"duty": 0.45,
+				"hazard_type": 2,
+				"period": 2.1,
+				"rotation_deg": 0.0,
+				"start_on": false
+			},
+			"type": "LaserHazard",
+			"uid": "laser_b"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				2184.0,
+				552.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_pit_2184"
+		},
+		{
+			"container": "Root",
+			"pos": [
+				2230.0,
+				246.0
+			],
+			"props": {
+				"font_size": 16.0,
+				"text": "DASH ĐỒNG THỜI!"
+			},
+			"type": "ControlSign",
+			"uid": "sign_dash"
+		},
+		{
+			"container": "Decorations",
+			"pos": [
+				2250.0,
+				344.0
+			],
+			"props": {
+				"flip_h": false,
+				"prop_type": 5
+			},
+			"type": "DecoProp",
+			"uid": "deco_arrow"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				2280.0,
+				552.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_pit_2280"
+		},
+		{
+			"container": "Portals",
+			"pos": [
+				2360.0,
+				330.0
+			],
+			"props": {
+				"allowed_player": "BOTH",
+				"rotation_deg": 0.0,
+				"target_form": "DASH"
+			},
+			"type": "FormPortal",
+			"uid": "portal_dash"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				2470.0,
+				312.0
+			],
+			"props": {
+				"block_size": [
+					1,
+					3
+				]
+			},
+			"type": "BreakableDashBlock",
+			"uid": "dash_wall"
+		},
+		{
+			"container": "Decorations",
+			"pos": [
+				2630.0,
+				344.0
+			],
+			"props": {
+				"flip_h": false,
+				"prop_type": 4
+			},
+			"type": "DecoProp",
+			"uid": "deco_terminal"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				2784.0,
+				640.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_gap_2784"
+		},
+		{
+			"container": "Hazards",
+			"pos": [
+				2880.0,
+				640.0
+			],
+			"props": {
+				"hazard_type": 0,
+				"orientation": 0,
+				"tile_count": 2
+			},
+			"type": "SpikeHazard",
+			"uid": "spike_gap_2880"
+		},
+		{
+			"container": "Decorations",
+			"pos": [
+				2900.0,
+				344.0
+			],
+			"props": {
+				"flip_h": true,
+				"prop_type": 3
+			},
+			"type": "DecoProp",
+			"uid": "deco_vine"
+		},
+		{
+			"container": "Checkpoints",
+			"pos": [
+				3040.0,
+				350.0
+			],
+			"props": {
+				"checkpoint_order": 2,
+				"require_both_players": false
+			},
+			"type": "RestorePoint",
+			"uid": "cp2"
+		},
+		{
+			"container": "Root",
+			"pos": [
+				3076.0,
+				298.0
+			],
+			"props": {
+				"font_size": 14.0,
+				"text": "2 NÚT → CỔNG MỞ"
+			},
+			"type": "ControlSign",
+			"uid": "sign_gate"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				3120.0,
+				374.0
+			],
+			"props": {
+				"activator": 1,
+				"mode": 1,
+				"pair_window": 0.5,
+				"paired_uid": "",
+				"rotation_deg": 0.0
+			},
+			"type": "PressureButton",
+			"uid": "btn_c"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				3220.0,
+				374.0
+			],
+			"props": {
+				"activator": 2,
+				"mode": 1,
+				"pair_window": 0.5,
+				"paired_uid": "",
+				"rotation_deg": 0.0
+			},
+			"type": "PressureButton",
+			"uid": "btn_d"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				3320.0,
+				312.0
+			],
+			"props": {
+				"gate_size": [
+					2,
+					3
+				],
+				"linked_uids": [
+					"btn_c",
+					"btn_d"
+				],
+				"open_time": 0.18,
+				"require_all": true
+			},
+			"type": "EnergyGate",
+			"uid": "gate_exit"
+		},
+		{
+			"container": "Mechanisms",
+			"pos": [
+				3460.0,
+				327.0
+			],
+			"props": {
+				"hold_time": 0.45
+			},
+			"type": "DualExitGate",
+			"uid": "goal"
+		}
+	],
+	"spawn_p1": [
+		120.0,
+		528.0
+	],
+	"spawn_p2": [
+		190.0,
+		528.0
+	],
+	"start_form_p1": "CUBE",
+	"start_form_p2": "CUBE",
+	"version": 1
+}
