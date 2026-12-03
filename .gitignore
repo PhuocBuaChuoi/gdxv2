@@ -85,3 +85,6 @@ resources/eos_credentials.cfg
 *.log
 *.tmp
 addons/epic-online-services-godot/bin/**/*.pdb
+
+# Release zip artifact (build output, khong commit)
+build.zip
