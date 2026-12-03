@@ -279,3 +279,22 @@ func test_encrypted_eos_credentials_vault() -> void:
 	assert_eq(int((vault.stats() as Dictionary).get("text_cache_count", -1)), 0, "decrypted credentials NOT cached in _text_cache")
 	vault.free()
 	DirAccess.remove_absolute(tmp_vpak)
+
+
+func test_optional_extra_vault_overlay() -> void:
+	var core_p := ProjectSettings.globalize_path("user://test_core_%d.vpak" % Time.get_ticks_usec())
+	var extra_p := ProjectSettings.globalize_path("user://test_extra_%d.vpak" % Time.get_ticks_usec())
+	assert_true(bool(VaultScript.build_vault(core_p, {"res://virtual/core.txt": "core_ok".to_utf8_buffer()}).get("ok", false)), "core vault built")
+	assert_true(bool(VaultScript.build_vault(extra_p, {"res://virtual/extra.txt": "extra_ok".to_utf8_buffer()}).get("ok", false)), "extra vault built")
+
+	var vault := VaultScript.new()
+	assert_true(vault.mount_vault(core_p), "core vault mounts")
+	assert_true(not vault.has_extra_vault(), "no extra vault before overlay mount")
+	assert_true(not vault.has_entry("res://virtual/extra.txt"), "extra asset absent before overlay mount")
+	assert_true(vault.mount_extra_vault(extra_p), "extra overlay vault mounts cleanly")
+	assert_true(vault.has_extra_vault(), "has_extra_vault reports true")
+	assert_eq(vault.get_text("res://virtual/core.txt"), "core_ok", "core entry still readable")
+	assert_eq(vault.get_text("res://virtual/extra.txt"), "extra_ok", "extra entry readable via overlay")
+	vault.free()
+	DirAccess.remove_absolute(core_p)
+	DirAccess.remove_absolute(extra_p)

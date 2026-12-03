@@ -23,6 +23,7 @@ var _vault_path: String = ""
 var _vault_key: PackedByteArray = PackedByteArray()
 var _index: Dictionary = {} # res_path -> {offset, comp_size, raw_size, comp_mode, iv_hex, tag_hex}
 var _mounted: bool = false
+var _extra_vaults: Array[Dictionary] = [] # [{path, key, index}]
 
 var _sprite_cache: Dictionary = {}
 var _sprite_lru: Array[String] = []
@@ -33,6 +34,8 @@ var _text_cache: Dictionary = {}
 var _stats: Dictionary = {
 	"mounted": false,
 	"indexed_entries": 0,
+	"extra_vaults_mounted": 0,
+	"extra_entries": 0,
 	"on_demand_loads": 0,
 	"cache_hits": 0,
 	"bytes_read_encrypted": 0,
@@ -211,20 +214,25 @@ func mount_default_vault() -> bool:
 	if exe_dir != "":
 		candidates.append(exe_dir.path_join("game_assets.vpak"))
 	candidates.append("res://game_assets.vpak")
+	var mounted_main := false
 	for cand in candidates:
 		if FileAccess.file_exists(cand):
 			if mount_vault(cand):
-				return true
-	return false
+				mounted_main = true
+				break
+	if exe_dir != "":
+		var extra_cand := exe_dir.path_join("packs").path_join("extra_assets.vpak")
+		if FileAccess.file_exists(extra_cand):
+			mount_extra_vault(extra_cand)
+	return mounted_main
 
 
-func mount_vault(vault_path: String, key: PackedByteArray = PackedByteArray()) -> bool:
-	unmount_vault()
+func _read_vault_index(vault_path: String, use_key: PackedByteArray) -> Dictionary:
 	if not FileAccess.file_exists(vault_path):
-		return false
+		return {}
 	var f := FileAccess.open(vault_path, FileAccess.READ)
 	if f == null or f.get_length() < HEADER_SIZE:
-		return false
+		return {}
 	var magic := f.get_buffer(8).get_string_from_ascii()
 	var ver := f.get_32()
 	var _entry_cnt := f.get_32()
@@ -235,11 +243,10 @@ func mount_vault(vault_path: String, key: PackedByteArray = PackedByteArray()) -
 	var idx_tag24 := f.get_buffer(24)
 	if magic != MAGIC or ver != FORMAT_VERSION:
 		f.close()
-		return false
+		return {}
 	if idx_offset < HEADER_SIZE or idx_offset + idx_enc_size > f.get_length():
 		f.close()
-		return false
-	var use_key := key if key.size() == 32 else derive_default_key()
+		return {}
 	f.seek(idx_offset)
 	var idx_enc := f.get_buffer(idx_enc_size)
 	f.close()
@@ -248,43 +255,95 @@ func mount_vault(vault_path: String, key: PackedByteArray = PackedByteArray()) -
 	if expect_tag != idx_tag24:
 		_stats["tamper_rejections"] = int(_stats["tamper_rejections"]) + 1
 		push_warning("AssetVault: Index integrity check failed for " + vault_path)
-		return false
+		return {}
 
 	var idx_zstd := _aes256_decrypt_cbc(idx_enc, use_key, idx_iv)
 	if idx_zstd.is_empty():
-		return false
+		return {}
 	var idx_json_bytes := idx_zstd.decompress(idx_raw_size, FileAccess.COMPRESSION_ZSTD)
 	if idx_json_bytes.is_empty():
-		return false
+		return {}
 	var parsed: Variant = JSON.parse_string(idx_json_bytes.get_string_from_utf8())
 	if not (parsed is Dictionary):
+		return {}
+	return parsed as Dictionary
+
+
+func mount_vault(vault_path: String, key: PackedByteArray = PackedByteArray()) -> bool:
+	unmount_vault()
+	var use_key := key if key.size() == 32 else derive_default_key()
+	var parsed := _read_vault_index(vault_path, use_key)
+	if parsed.is_empty():
 		return false
 
 	_vault_path = vault_path
 	_vault_key = use_key
-	_index = parsed as Dictionary
+	_index = parsed
 	_mounted = true
 	_stats["mounted"] = true
 	_stats["indexed_entries"] = _index.size()
 	return true
 
 
+## Mount thêm gói tài nguyên mở rộng (ví dụ packs/extra_assets.vpak từ cài đặt Custom).
+func mount_extra_vault(vault_path: String, key: PackedByteArray = PackedByteArray()) -> bool:
+	var use_key := key if key.size() == 32 else derive_default_key()
+	var parsed := _read_vault_index(vault_path, use_key)
+	if parsed.is_empty():
+		return false
+	for existing in _extra_vaults:
+		if str(existing.get("path", "")) == vault_path:
+			existing["key"] = use_key
+			existing["index"] = parsed
+			_refresh_extra_stats()
+			return true
+	_extra_vaults.append({
+		"path": vault_path,
+		"key": use_key,
+		"index": parsed,
+	})
+	_refresh_extra_stats()
+	return true
+
+
+func _refresh_extra_stats() -> void:
+	var total_extra := 0
+	for ev in _extra_vaults:
+		var idx: Dictionary = ev.get("index", {}) as Dictionary
+		total_extra += idx.size()
+	_stats["extra_vaults_mounted"] = _extra_vaults.size()
+	_stats["extra_entries"] = total_extra
+
+
 func unmount_vault() -> void:
 	_vault_path = ""
 	_vault_key = PackedByteArray()
 	_index.clear()
+	_extra_vaults.clear()
 	_mounted = false
 	clear_caches()
 	_stats["mounted"] = false
 	_stats["indexed_entries"] = 0
+	_stats["extra_vaults_mounted"] = 0
+	_stats["extra_entries"] = 0
 
 
 func is_mounted() -> bool:
 	return _mounted
 
 
+func has_extra_vault() -> bool:
+	return not _extra_vaults.is_empty()
+
+
 func has_entry(res_path: String) -> bool:
-	return _mounted and _index.has(res_path)
+	if _mounted and _index.has(res_path):
+		return true
+	for ev in _extra_vaults:
+		var idx: Dictionary = ev.get("index", {}) as Dictionary
+		if idx.has(res_path):
+			return true
+	return false
 
 
 func stats() -> Dictionary:
@@ -311,40 +370,56 @@ func evict_gameplay_caches() -> void:
 	_sprite_lru.clear()
 
 
+func _read_entry_from_vault(vault_path: String, vault_key: PackedByteArray, meta: Dictionary, res_path: String) -> PackedByteArray:
+	var f := FileAccess.open(vault_path, FileAccess.READ)
+	if f == null:
+		return PackedByteArray()
+	var offset := int(meta.get("o", 0))
+	var enc_sz := int(meta.get("c", 0))
+	var raw_sz := int(meta.get("r", 0))
+	var comp_mode := int(meta.get("m", COMP_NONE))
+	var iv := str(meta.get("iv", "")).hex_decode()
+	var tag_expect := str(meta.get("tag", "")).hex_decode()
+	if offset < HEADER_SIZE or offset + enc_sz > f.get_length():
+		f.close()
+		return PackedByteArray()
+	f.seek(offset)
+	var enc := f.get_buffer(enc_sz)
+	f.close()
+	var actual_tag := _compute_tag(vault_key, iv, enc)
+	if actual_tag != tag_expect:
+		_stats["tamper_rejections"] = int(_stats["tamper_rejections"]) + 1
+		push_warning("AssetVault: Tampered chunk rejected: " + res_path)
+		return PackedByteArray()
+	var payload := _aes256_decrypt_cbc(enc, vault_key, iv)
+	if payload.is_empty() and raw_sz > 0:
+		return PackedByteArray()
+	var raw: PackedByteArray = payload
+	if comp_mode == COMP_ZSTD and raw_sz > 0:
+		raw = payload.decompress(raw_sz, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() == raw_sz:
+		_stats["on_demand_loads"] = int(_stats["on_demand_loads"]) + 1
+		_stats["bytes_read_encrypted"] = int(_stats["bytes_read_encrypted"]) + enc_sz
+		_stats["bytes_decompressed_ram"] = int(_stats["bytes_decompressed_ram"]) + raw.size()
+		return raw
+	return PackedByteArray()
+
+
 ## Giải mã AES-256 + giải nén ZSTD đúng 1 tài nguyên theo yêu cầu (không chạm các tài nguyên khác).
 func get_bytes(res_path: String) -> PackedByteArray:
 	if _mounted and _index.has(res_path):
-		var meta: Dictionary = _index[res_path] as Dictionary
-		var f := FileAccess.open(_vault_path, FileAccess.READ)
-		if f != null:
-			var offset := int(meta.get("o", 0))
-			var enc_sz := int(meta.get("c", 0))
-			var raw_sz := int(meta.get("r", 0))
-			var comp_mode := int(meta.get("m", COMP_NONE))
-			var iv := str(meta.get("iv", "")).hex_decode()
-			var tag_expect := str(meta.get("tag", "")).hex_decode()
-			if offset >= HEADER_SIZE and offset + enc_sz <= f.get_length():
-				f.seek(offset)
-				var enc := f.get_buffer(enc_sz)
-				f.close()
-				var actual_tag := _compute_tag(_vault_key, iv, enc)
-				if actual_tag != tag_expect:
-					_stats["tamper_rejections"] = int(_stats["tamper_rejections"]) + 1
-					push_warning("AssetVault: Tampered chunk rejected: " + res_path)
-					return PackedByteArray()
-				var payload := _aes256_decrypt_cbc(enc, _vault_key, iv)
-				if payload.is_empty() and raw_sz > 0:
-					return PackedByteArray()
-				var raw: PackedByteArray = payload
-				if comp_mode == COMP_ZSTD and raw_sz > 0:
-					raw = payload.decompress(raw_sz, FileAccess.COMPRESSION_ZSTD)
-				if raw.size() == raw_sz:
-					_stats["on_demand_loads"] = int(_stats["on_demand_loads"]) + 1
-					_stats["bytes_read_encrypted"] = int(_stats["bytes_read_encrypted"]) + enc_sz
-					_stats["bytes_decompressed_ram"] = int(_stats["bytes_decompressed_ram"]) + raw.size()
-					return raw
-			else:
-				f.close()
+		var main_raw := _read_entry_from_vault(_vault_path, _vault_key, _index[res_path] as Dictionary, res_path)
+		if not main_raw.is_empty():
+			return main_raw
+		# Nếu chunk có trong vault chính nhưng bị tamper/hỏng, không fallback ra đĩa
+		return PackedByteArray()
+	for ev in _extra_vaults:
+		var idx: Dictionary = ev.get("index", {}) as Dictionary
+		if idx.has(res_path):
+			var ev_raw := _read_entry_from_vault(str(ev.get("path", "")), ev.get("key", PackedByteArray()) as PackedByteArray, idx[res_path] as Dictionary, res_path)
+			if not ev_raw.is_empty():
+				return ev_raw
+			return PackedByteArray()
 	if FileAccess.file_exists(res_path):
 		return FileAccess.get_file_as_bytes(res_path)
 	return PackedByteArray()
@@ -382,7 +457,7 @@ func get_texture(res_path: String) -> Texture2D:
 		return _sprite_cache[res_path] as Texture2D
 
 	var tex: Texture2D = null
-	if _mounted and _index.has(res_path):
+	if has_entry(res_path):
 		var img_bytes := get_bytes(res_path)
 		if not img_bytes.is_empty():
 			var img := Image.new()

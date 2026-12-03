@@ -250,11 +250,16 @@ func _run_release_self_check() -> void:
 	var no_plain_cfg_file := not FileAccess.file_exists(exe_dir.path_join("eos_credentials.cfg"))
 	var manifest_res: Dictionary = eos.call("verify_release_manifest") if eos != null and eos.has_method("verify_release_manifest") else {"ok": true, "present": false}
 	var manifest_ok := bool(manifest_res.get("ok", false))
-	var samples_ok := (
-		ResourceLoader.exists("res://levels/custom/sample_crimson_pulse.gdx.json")
-		and ResourceLoader.exists("res://levels/custom/sample_emerald_skies.gdx.json")
-		and ResourceLoader.exists("res://levels/custom/sample_violet_prism.gdx.json")
-	)
+	var bonus_dir := CustomLevelStore.pack_bonus_levels_dir()
+	var bonus_pack_present := (bonus_dir != "" and DirAccess.dir_exists_absolute(bonus_dir))
+	var listed_custom := CustomLevelStore.list_level_files()
+	var sample_count := 0
+	for cp in listed_custom:
+		if cp.get_file().begins_with("sample_"):
+			sample_count += 1
+	var samples_ok := (sample_count >= 3) if (bonus_pack_present or OS.has_feature("editor")) else true
+	var extra_vault_mounted := bool(av.call("has_extra_vault")) if av != null and av.has_method("has_extra_vault") else false
+	var extra_ufo_ok := (av.call("get_texture", "res://assets/sprites/player_ufo_alt.png") != null) if extra_vault_mounted else true
 	var pre_decompressed := int((av.call("stats") as Dictionary).get("bytes_decompressed_ram", -1)) if av != null else -1
 	print("RELEASE_SELF_CHECK=" + JSON.stringify({
 		"app_name": str(ProjectSettings.get_setting("application/config/name", "")),
@@ -265,7 +270,11 @@ func _run_release_self_check() -> void:
 		"terrain_cells_per_level": terrain_cells,
 		"terrain_ok": terrain_ok,
 		"editor_icons_ok": editor_icons_ok,
+		"bonus_levels_installed": bonus_pack_present,
+		"bonus_samples_count": sample_count,
 		"samples_ok": samples_ok,
+		"extra_assets_installed": extra_vault_mounted,
+		"extra_ufo_ok": extra_ufo_ok,
 		"vault_mounted": vault_ok,
 		"vault_ufo_loaded": ufo_ok,
 		"vault_bytes_decompressed_ram": pre_decompressed,
@@ -279,7 +288,7 @@ func _run_release_self_check() -> void:
 	}))
 	var ok := (
 		camp_cnt == 6 and all_loadable and terrain_ok and editor_icons_ok
-		and samples_ok and vault_ok and ufo_ok and eos_ok and manifest_ok
+		and samples_ok and extra_ufo_ok and vault_ok and ufo_ok and eos_ok and manifest_ok
 		and creds_loaded and no_plain_cfg_file and mcp_absent
 		and (OS.has_feature("editor") or creds_src == "encrypted_vault")
 	)

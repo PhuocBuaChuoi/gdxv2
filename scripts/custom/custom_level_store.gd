@@ -89,6 +89,13 @@ static func _scan_dir(dir_path: String) -> Array[String]:
 	return found
 
 
+static func pack_bonus_levels_dir() -> String:
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	if exe_dir == "":
+		return ""
+	return exe_dir.path_join("packs").path_join("bonus_levels")
+
+
 static func list_level_files(dir_override: String = "") -> Array[String]:
 	if dir_override != "":
 		var out_override: Array[String] = []
@@ -100,7 +107,12 @@ static func list_level_files(dir_override: String = "") -> Array[String]:
 		return out_override
 	var files: Array[String] = []
 	var seen_ids := {}
-	for path in _scan_dir(USER_CUSTOM_DIR) + _scan_dir(RES_CUSTOM_DIR):
+	var candidates: Array[String] = _scan_dir(USER_CUSTOM_DIR)
+	var bonus_dir := pack_bonus_levels_dir()
+	if bonus_dir != "" and DirAccess.dir_exists_absolute(bonus_dir):
+		candidates.append_array(_scan_dir(bonus_dir))
+	candidates.append_array(_scan_dir(RES_CUSTOM_DIR))
+	for path in candidates:
 		var data := load_file(path)
 		if data.is_empty():
 			continue

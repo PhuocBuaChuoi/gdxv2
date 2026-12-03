@@ -124,8 +124,19 @@ def collect_entries() -> dict[str, bytes]:
     return entries
 
 
-def pack_vault(out_path: str) -> dict:
-    raw_entries = collect_entries()
+EXTRA_ASSET_PATHS: frozenset[str] = frozenset({
+    "res://assets/sprites/player_ship_alt.png",
+    "res://assets/sprites/player_ship_p2_alt.png",
+    "res://assets/sprites/player_ufo_alt.png",
+    "res://assets/sprites/player_ufo_p2_alt.png",
+    "res://assets/sprites/ui/decor/decor_crimson_synth.png",
+    "res://assets/sprites/ui/decor/decor_cyber_cyan.png",
+    "res://assets/sprites/ui/decor/decor_emerald_matrix.png",
+    "res://assets/sprites/ui/decor/decor_solar_gold.png",
+})
+
+
+def _pack_entries_to_file(out_path: str, raw_entries: dict[str, bytes]) -> dict:
     key = derive_default_key()
     cctx = zstd.ZstdCompressor(level=22)
 
@@ -193,9 +204,22 @@ def pack_vault(out_path: str) -> dict:
     }
 
 
+def pack_vault(out_path: str, extra_out_path: str | None = None) -> dict:
+    raw_entries = collect_entries()
+    if extra_out_path:
+        core_entries = {k: v for k, v in raw_entries.items() if k not in EXTRA_ASSET_PATHS}
+        extra_entries = {k: v for k, v in raw_entries.items() if k in EXTRA_ASSET_PATHS}
+        core_summary = _pack_entries_to_file(out_path, core_entries)
+        extra_summary = _pack_entries_to_file(extra_out_path, extra_entries)
+        core_summary["extra_pack"] = extra_summary
+        return core_summary
+    return _pack_entries_to_file(out_path, raw_entries)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="build/staging_thin/game_assets.vpak")
+    ap.add_argument("--extra-out", default="")
     args = ap.parse_args()
-    summary = pack_vault(args.out)
+    summary = pack_vault(args.out, args.extra_out or None)
     print("VAULT_PACK_V2_RESULT=" + json.dumps(summary))

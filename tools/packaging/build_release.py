@@ -13,6 +13,7 @@ import zipfile
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BUILD_DIR = os.path.join(REPO_ROOT, "build")
 STAGING_THIN = os.path.join(BUILD_DIR, "staging_thin")
+STAGING_PACKS = os.path.join(BUILD_DIR, "staging_packs")
 INSTALLER_OUT = os.path.join(BUILD_DIR, "WanderingDuo_Setup_x64.exe")
 CERT_OUT = os.path.join(BUILD_DIR, "WanderingDuo_CodeSign.cer")
 ISS_FILE = os.path.join(REPO_ROOT, "packaging", "gdxv2_installer.iss")
@@ -206,7 +207,11 @@ def main() -> None:
 
     if os.path.isdir(STAGING_THIN):
         shutil.rmtree(STAGING_THIN)
+    if os.path.isdir(STAGING_PACKS):
+        shutil.rmtree(STAGING_PACKS)
     os.makedirs(STAGING_THIN, exist_ok=True)
+    os.makedirs(os.path.join(STAGING_PACKS, "bonus_levels"), exist_ok=True)
+    os.makedirs(os.path.join(STAGING_PACKS, "extra_assets"), exist_ok=True)
 
     print("[3/7] Export WanderingDuo.pck (dev plugins stripped)")
     pck_out = os.path.join(STAGING_THIN, "WanderingDuo.pck")
@@ -227,10 +232,21 @@ def main() -> None:
         raise RuntimeError(f"Godot --export-pack failed (rc={exp.returncode})")
     print(f"WanderingDuo.pck: {os.path.getsize(pck_out)/1024:.1f} KB")
 
-    print("[4/7] Pack high-compression on-demand game_assets.vpak (ZSTD-22 + WebP + AES-256 incl. encrypted EOS creds)")
+    print("[4/7] Pack core game_assets.vpak + optional extra_assets.vpak & bonus_levels")
     vpak_out = os.path.join(STAGING_THIN, "game_assets.vpak")
-    v_summary = vault_packer_v2.pack_vault(vpak_out)
+    extra_vpak_out = os.path.join(STAGING_PACKS, "extra_assets", "extra_assets.vpak")
+    v_summary = vault_packer_v2.pack_vault(vpak_out, extra_out_path=extra_vpak_out)
     print("VAULT_PACK_V2_RESULT=" + json.dumps(v_summary))
+
+    # Stage optional sample bonus levels into build/staging_packs/bonus_levels/
+    bonus_src_dir = os.path.join(REPO_ROOT, "levels", "custom")
+    staged_bonus_cnt = 0
+    if os.path.isdir(bonus_src_dir):
+        for fn in sorted(os.listdir(bonus_src_dir)):
+            if fn.startswith("sample_") and fn.endswith(".gdx.json"):
+                shutil.copy2(os.path.join(bonus_src_dir, fn), os.path.join(STAGING_PACKS, "bonus_levels", fn))
+                staged_bonus_cnt += 1
+    print(f"Optional packs: {staged_bonus_cnt} bonus sample levels + extra_assets.vpak ({os.path.getsize(extra_vpak_out)/1024:.1f} KB)")
 
     print(f"[5/7] Stage EOS v1.20.1.2, EAC bootstrapper/setup & integrity manifest (no plaintext credentials)")
     protected_files = ["WanderingDuo.pck", "game_assets.vpak"]
@@ -278,6 +294,9 @@ def main() -> None:
         tf.write(bytes.fromhex(GODOT_472_ZIP_TRAILER_HEX))
 
     raw_bytes, file_cnt = dir_size_bytes(STAGING_THIN)
+    pack_bytes, pack_cnt = dir_size_bytes(STAGING_PACKS)
+    raw_bytes += pack_bytes
+    file_cnt += pack_cnt
 
     print(f"[6/7] Compile installer ({iscc})")
     if os.path.isfile(INSTALLER_OUT):
@@ -292,6 +311,7 @@ def main() -> None:
         os.remove(trailer_path)
     if not args.keep_staging:
         shutil.rmtree(STAGING_THIN, ignore_errors=True)
+        shutil.rmtree(STAGING_PACKS, ignore_errors=True)
 
     if not args.no_sign:
         print("[7/7] Authenticode SHA-256 code signing (signtool.exe)")

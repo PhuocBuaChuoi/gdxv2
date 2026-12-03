@@ -472,14 +472,20 @@ func _load_vehicle_texture(res_path: String) -> Texture2D:
 
 func _pick_ship_texture() -> Texture2D:
 	var use_alt := ALT_VEHICLE_SKINS.has(skin.to_lower())
-	var p := (SHIP_P1_ALT_PATH if use_alt else SHIP_P1_PATH) if player_id == 1 else (SHIP_P2_ALT_PATH if use_alt else SHIP_P2_PATH)
-	return _load_vehicle_texture(p)
+	if use_alt:
+		var alt_tex := _load_vehicle_texture(SHIP_P1_ALT_PATH if player_id == 1 else SHIP_P2_ALT_PATH)
+		if alt_tex != null:
+			return alt_tex
+	return _load_vehicle_texture(SHIP_P1_PATH if player_id == 1 else SHIP_P2_PATH)
 
 
 func _pick_ufo_texture() -> Texture2D:
 	var use_alt := ALT_VEHICLE_SKINS.has(skin.to_lower())
-	var p := (UFO_P1_ALT_PATH if use_alt else UFO_P1_PATH) if player_id == 1 else (UFO_P2_ALT_PATH if use_alt else UFO_P2_PATH)
-	return _load_vehicle_texture(p)
+	if use_alt:
+		var alt_tex := _load_vehicle_texture(UFO_P1_ALT_PATH if player_id == 1 else UFO_P2_ALT_PATH)
+		if alt_tex != null:
+			return alt_tex
+	return _load_vehicle_texture(UFO_P1_PATH if player_id == 1 else UFO_P2_PATH)
 
 
 func _setup_ship_visual() -> void:
