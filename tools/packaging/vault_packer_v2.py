@@ -114,6 +114,13 @@ def collect_entries() -> dict[str, bytes]:
     atlas_p = os.path.join(REPO_ROOT, "resources", "neon_tiles_atlas.png")
     if os.path.isfile(atlas_p):
         entries["res://resources/neon_tiles_atlas.png"] = open(atlas_p, "rb").read()
+
+    # Mã hóa cấu hình EOS credentials trực tiếp bên trong vault AES-256-CBC (không để file thuần bên ngoài)
+    eos_cfg_p = os.path.join(REPO_ROOT, "resources", "eos_credentials.cfg")
+    if not os.path.isfile(eos_cfg_p):
+        eos_cfg_p = os.path.join(REPO_ROOT, "resources", "eos_credentials.example.cfg")
+    if os.path.isfile(eos_cfg_p):
+        entries["res://resources/eos_credentials.cfg"] = open(eos_cfg_p, "rb").read()
     return entries
 
 

@@ -125,6 +125,68 @@ def stage_eos_and_eac(eos_sdk_dir: str, staging_dir: str) -> list[str]:
     return staged_rel
 
 
+def strip_dev_plugins_for_export(project_godot_path: str) -> str:
+    """Temporarily strip dev-only GodotMcpRuntime autoload & godot_mcp plugin from project.godot during release export."""
+    original = open(project_godot_path, "r", encoding="utf-8").read()
+    cleaned_lines: list[str] = []
+    for line in original.splitlines(keepends=True):
+        if line.strip().startswith("GodotMcpRuntime="):
+            continue
+        if '"res://addons/godot_mcp/plugin.cfg", ' in line:
+            line = line.replace('"res://addons/godot_mcp/plugin.cfg", ', "")
+        elif ', "res://addons/godot_mcp/plugin.cfg"' in line:
+            line = line.replace(', "res://addons/godot_mcp/plugin.cfg"', "")
+        elif '"res://addons/godot_mcp/plugin.cfg"' in line:
+            line = line.replace('"res://addons/godot_mcp/plugin.cfg"', "")
+        cleaned_lines.append(line)
+    open(project_godot_path, "w", encoding="utf-8", newline="").write("".join(cleaned_lines))
+    return original
+
+
+def audit_release_security(staging_dir: str, pck_path: str, vpak_path: str) -> None:
+    """Hard-fail build if dev plugins (GodotMcpRuntime) or plaintext EOS secrets leak into release artifacts."""
+    errors: list[str] = []
+    # 1. Verify no plaintext eos_credentials.cfg exists anywhere in staging
+    for r, _, fns in os.walk(staging_dir):
+        for fn in fns:
+            if fn.lower() == "eos_credentials.cfg":
+                errors.append(f"Plaintext eos_credentials.cfg found in staging: {os.path.join(r, fn)}")
+
+    # 2. Extract actual secret values from local resources/eos_credentials.cfg (if present) to verify zero plaintext presence
+    secret_needles: list[bytes] = []
+    local_cfg = os.path.join(REPO_ROOT, "resources", "eos_credentials.cfg")
+    if os.path.isfile(local_cfg):
+        for ln in open(local_cfg, "r", encoding="utf-8").read().splitlines():
+            for key_name in ("client_secret", "encryption_key"):
+                if ln.strip().startswith(key_name):
+                    parts = ln.split("=", 1)
+                    if len(parts) == 2:
+                        val = parts[1].strip().strip('"').strip("'")
+                        if len(val) >= 12 and not val.startswith("YOUR_"):
+                            secret_needles.append(val.encode("utf-8"))
+
+    # 3. Scan WanderingDuo.pck for dev plugin leaks & plaintext secrets
+    pck_data = open(pck_path, "rb").read()
+    for forbidden in (b"GodotMcpRuntime", b"addons/godot_mcp", b"eos_credentials.cfg"):
+        if forbidden in pck_data:
+            errors.append(f"Forbidden token {forbidden!r} leaked into WanderingDuo.pck")
+    for needle in secret_needles:
+        if needle in pck_data:
+            errors.append("Plaintext EOS secret leaked into WanderingDuo.pck")
+
+    # 4. Scan game_assets.vpak to prove AES-256-CBC encrypted it completely (zero plaintext secret bytes)
+    vpak_data = open(vpak_path, "rb").read()
+    for needle in secret_needles:
+        if needle in vpak_data:
+            errors.append("Plaintext EOS secret found unencrypted in game_assets.vpak")
+    if b"eos_credentials.cfg" in vpak_data:
+        errors.append("Unencrypted index path 'eos_credentials.cfg' found in game_assets.vpak")
+
+    if errors:
+        raise RuntimeError("RELEASE SECURITY AUDIT FAILED:\n  - " + "\n  - ".join(errors))
+    print(f"Security audit: PASS (0 dev plugin leaks, 0 plaintext EOS secrets in PCK/VPAK/staging)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--keep-staging", action="store_true")
@@ -146,32 +208,35 @@ def main() -> None:
         shutil.rmtree(STAGING_THIN)
     os.makedirs(STAGING_THIN, exist_ok=True)
 
-    print("[3/7] Export WanderingDuo.pck")
+    print("[3/7] Export WanderingDuo.pck (dev plugins stripped)")
     pck_out = os.path.join(STAGING_THIN, "WanderingDuo.pck")
-    exp = subprocess.run(
-        [godot, "--headless", "--path", ".", "--export-pack", "Windows Desktop", "build/staging_thin/WanderingDuo.pck"],
-        capture_output=True,
-        text=True,
-        timeout=240,
-    )
+    proj_file = os.path.join(REPO_ROOT, "project.godot")
+    orig_proj = strip_dev_plugins_for_export(proj_file)
+    try:
+        exp = subprocess.run(
+            [godot, "--headless", "--path", ".", "--export-pack", "Windows Desktop", "build/staging_thin/WanderingDuo.pck"],
+            capture_output=True,
+            text=True,
+            timeout=240,
+        )
+    finally:
+        open(proj_file, "w", encoding="utf-8", newline="").write(orig_proj)
     if exp.returncode != 0 or not os.path.isfile(pck_out):
         print("STDOUT:", exp.stdout)
         print("STDERR:", exp.stderr)
         raise RuntimeError(f"Godot --export-pack failed (rc={exp.returncode})")
     print(f"WanderingDuo.pck: {os.path.getsize(pck_out)/1024:.1f} KB")
 
-    print("[4/7] Pack high-compression on-demand game_assets.vpak (ZSTD-22 + WebP + AES-256)")
-    v_summary = vault_packer_v2.pack_vault(os.path.join(STAGING_THIN, "game_assets.vpak"))
+    print("[4/7] Pack high-compression on-demand game_assets.vpak (ZSTD-22 + WebP + AES-256 incl. encrypted EOS creds)")
+    vpak_out = os.path.join(STAGING_THIN, "game_assets.vpak")
+    v_summary = vault_packer_v2.pack_vault(vpak_out)
     print("VAULT_PACK_V2_RESULT=" + json.dumps(v_summary))
 
-    print(f"[5/7] Stage EOS v1.20.1.2, EAC bootstrapper/setup, credentials & integrity manifest")
+    print(f"[5/7] Stage EOS v1.20.1.2, EAC bootstrapper/setup & integrity manifest (no plaintext credentials)")
     protected_files = ["WanderingDuo.pck", "game_assets.vpak"]
     protected_files += stage_eos_and_eac(eos_sdk_dir, STAGING_THIN)
 
-    eos_cfg_src = os.path.join(REPO_ROOT, "resources", "eos_credentials.cfg")
-    if not os.path.isfile(eos_cfg_src):
-        eos_cfg_src = os.path.join(REPO_ROOT, "resources", "eos_credentials.example.cfg")
-    shutil.copy2(eos_cfg_src, os.path.join(STAGING_THIN, "eos_credentials.cfg"))
+    audit_release_security(STAGING_THIN, pck_out, vpak_out)
 
     with open(os.path.join(STAGING_THIN, "Uninstall_WanderingDuo.bat"), "w", encoding="utf-8", newline="\r\n") as uf:
         uf.write('@echo off\nif exist "%~dp0unins000.exe" start "" "%~dp0unins000.exe"\n')

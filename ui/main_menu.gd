@@ -242,6 +242,12 @@ func _run_release_self_check() -> void:
 	)
 	var eos_ok := Engine.has_singleton("IEOS")
 	var eos_ver := str(eos.get("sdk_version")) if eos != null else ""
+	var eos_cfg: Dictionary = eos.get("config") as Dictionary if eos != null and eos.get("config") is Dictionary else {}
+	var creds_src := str(eos_cfg.get("credentials_source", ""))
+	var creds_loaded := EosConfig.has_portal_credentials(eos_cfg)
+	var mcp_absent := (get_node_or_null("/root/GodotMcpRuntime") == null)
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	var no_plain_cfg_file := not FileAccess.file_exists(exe_dir.path_join("eos_credentials.cfg"))
 	var manifest_res: Dictionary = eos.call("verify_release_manifest") if eos != null and eos.has_method("verify_release_manifest") else {"ok": true, "present": false}
 	var manifest_ok := bool(manifest_res.get("ok", false))
 	var samples_ok := (
@@ -265,9 +271,18 @@ func _run_release_self_check() -> void:
 		"vault_bytes_decompressed_ram": pre_decompressed,
 		"eos_loaded": eos_ok,
 		"eos_version": eos_ver,
+		"eos_creds_source": creds_src,
+		"eos_creds_loaded": creds_loaded,
+		"no_plaintext_cfg_file": no_plain_cfg_file,
+		"mcp_autoload_absent": mcp_absent,
 		"manifest_check": manifest_res,
 	}))
-	var ok := (camp_cnt == 6 and all_loadable and terrain_ok and editor_icons_ok and samples_ok and vault_ok and ufo_ok and eos_ok and manifest_ok)
+	var ok := (
+		camp_cnt == 6 and all_loadable and terrain_ok and editor_icons_ok
+		and samples_ok and vault_ok and ufo_ok and eos_ok and manifest_ok
+		and creds_loaded and no_plain_cfg_file and mcp_absent
+		and (OS.has_feature("editor") or creds_src == "encrypted_vault")
+	)
 	get_tree().quit(0 if ok else 2)
 
 

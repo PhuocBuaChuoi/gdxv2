@@ -1,20 +1,49 @@
 class_name EosConfig
 extends RefCounted
 
-## Cấu hình Epic Online Services (EOS) & Easy Anti-Cheat (EAC) cho gdxv2.
-## Nguồn nạp theo thứ tự ưu tiên:
-##   1. Biến môi trường (EOS_PRODUCT_ID, EOS_SANDBOX_ID, EOS_DEPLOYMENT_ID, EOS_CLIENT_ID, EOS_CLIENT_SECRET, EOS_ENCRYPTION_KEY)
-##   2. Tham số dòng lệnh do EAC Bootstrapper (start_protected_game.exe / start_protected_game_guard.exe) truyền vào
-##   3. Tệp cấu hình ngoài <exe_dir>/eos_credentials.cfg hoặc res://resources/eos_credentials.cfg
+## Cấu hình Epic Online Services (EOS) & Easy Anti-Cheat (EAC) cho Wandering Duo.
+## Nguồn nạp bảo mật (KHÔNG lưu plaintext eos_credentials.cfg trong bản phát hành):
+##   1. Giải mã trực tiếp trên RAM từ AssetVault AES-256-CBC (`res://resources/eos_credentials.cfg` trong game_assets.vpak)
+##   2. Fallback tệp nguồn cục bộ `res://resources/eos_credentials.cfg` khi chạy dev/editor
+##   3. Tham số dòng lệnh EAC Bootstrapper (`start_protected_game.exe`)
+##   4. Ghi đè qua biến môi trường (`EOS_PRODUCT_ID`, `EOS_CLIENT_SECRET`, ...)
 
+const VaultScript = preload("res://autoloads/asset_vault.gd")
 const DEFAULT_CFG_RES := "res://resources/eos_credentials.cfg"
 const DEFAULT_PRODUCT_NAME := "Wandering Duo"
 const DEFAULT_PRODUCT_VERSION := "1.0.0"
-## Khóa mã hóa 64 ký tự hex (32 byte) mặc định cho EOS PlayerDataStorage / TitleStorage
-const DEFAULT_ENCRYPTION_KEY := "47445856324e454f4e434f4f50414553323536454f5353444b4b455932303236"
 
 
-static func load_config() -> Dictionary:
+static func _derive_fallback_encryption_key() -> String:
+	var hc := HashingContext.new()
+	hc.start(HashingContext.HASH_SHA256)
+	hc.update(VaultScript.derive_default_key())
+	hc.update("wandering_duo::eos::storage_key::v1".to_utf8_buffer())
+	return hc.finish().hex_encode()
+
+
+static func _apply_config_file(cf: ConfigFile, cfg_data: Dictionary) -> void:
+	for k in ["product_name", "product_version", "product_id", "sandbox_id", "deployment_id", "client_id", "client_secret", "encryption_key", "anticheat_mode"]:
+		if cf.has_section_key("eos", k):
+			cfg_data[k] = str(cf.get_value("eos", k, cfg_data[k])).strip_edges()
+	if cf.has_section_key("eac", "enforce_eac_in_shipping"):
+		cfg_data["enforce_eac_in_shipping"] = bool(cf.get_value("eac", "enforce_eac_in_shipping", false))
+
+
+static func _load_from_vault(vault_override: Node = null) -> String:
+	var av: Node = vault_override
+	if av == null:
+		var loop := Engine.get_main_loop()
+		if loop is SceneTree:
+			av = (loop as SceneTree).root.get_node_or_null("AssetVault")
+	if av != null and av.has_method("is_mounted") and bool(av.call("is_mounted")):
+		if av.has_method("has_entry") and bool(av.call("has_entry", DEFAULT_CFG_RES)):
+			# cache_result=false để không giữ bản rõ credentials trong _text_cache RAM
+			return str(av.call("get_text", DEFAULT_CFG_RES, false))
+	return ""
+
+
+static func load_config(vault_override: Node = null) -> Dictionary:
 	var cfg_data := {
 		"product_name": DEFAULT_PRODUCT_NAME,
 		"product_version": str(ProjectSettings.get_setting("application/config/version", DEFAULT_PRODUCT_VERSION)),
@@ -23,29 +52,30 @@ static func load_config() -> Dictionary:
 		"deployment_id": "",
 		"client_id": "",
 		"client_secret": "",
-		"encryption_key": DEFAULT_ENCRYPTION_KEY,
+		"encryption_key": _derive_fallback_encryption_key(),
 		"anticheat_mode": "ClientServer", # ClientServer | PeerToPeer
 		"enforce_eac_in_shipping": false,
 		"launched_by_eac_bootstrapper": false,
 		"guard_token_verified": false,
+		"credentials_source": "none",
 	}
 
-	# 1. Nạp từ file cấu hình nếu có
-	var candidates: Array[String] = [DEFAULT_CFG_RES]
-	var exe_dir := OS.get_executable_path().get_base_dir()
-	if exe_dir != "":
-		candidates.append(exe_dir.path_join("eos_credentials.cfg"))
-	for path in candidates:
-		if FileAccess.file_exists(path):
-			var cf := ConfigFile.new()
-			if cf.load(path) == OK:
-				for k in ["product_name", "product_version", "product_id", "sandbox_id", "deployment_id", "client_id", "client_secret", "encryption_key", "anticheat_mode"]:
-					if cf.has_section_key("eos", k):
-						cfg_data[k] = str(cf.get_value("eos", k, cfg_data[k])).strip_edges()
-				if cf.has_section_key("eac", "enforce_eac_in_shipping"):
-					cfg_data["enforce_eac_in_shipping"] = bool(cf.get_value("eac", "enforce_eac_in_shipping", false))
+	# 1. Ưu tiên giải mã trực tiếp từ AssetVault AES-256-CBC trên RAM (bản phát hành)
+	var vault_txt := _load_from_vault(vault_override)
+	if vault_txt != "":
+		var vcf := ConfigFile.new()
+		if vcf.parse(vault_txt) == OK:
+			_apply_config_file(vcf, cfg_data)
+			cfg_data["credentials_source"] = "encrypted_vault"
 
-	# 2. Nạp từ tham số dòng lệnh của EAC Bootstrapper / Epic Launcher / Native Guard
+	# 2. Fallback chỉ dùng trong môi trường phát triển (khi chạy trực tiếp từ mã nguồn chưa đóng gói)
+	if str(cfg_data["credentials_source"]) == "none" and FileAccess.file_exists(DEFAULT_CFG_RES):
+		var cf := ConfigFile.new()
+		if cf.load(DEFAULT_CFG_RES) == OK:
+			_apply_config_file(cf, cfg_data)
+			cfg_data["credentials_source"] = "dev_local_file"
+
+	# 3. Nạp từ tham số dòng lệnh của EAC Bootstrapper / Epic Launcher
 	var all_args := OS.get_cmdline_args()
 	all_args.append_array(OS.get_cmdline_user_args())
 	for raw_arg in all_args:
@@ -68,7 +98,7 @@ static func load_config() -> Dictionary:
 		elif arg == "--enforce-eac":
 			cfg_data["enforce_eac_in_shipping"] = true
 
-	# 3. Ghi đè bằng biến môi trường nếu có
+	# 4. Ghi đè bằng biến môi trường nếu có
 	var env_map := {
 		"EOS_PRODUCT_ID": "product_id",
 		"EOS_SANDBOX_ID": "sandbox_id",

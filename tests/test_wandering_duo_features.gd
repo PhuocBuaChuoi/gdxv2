@@ -3,6 +3,7 @@ extends "res://tests/gdx_test.gd"
 const EacScript = preload("res://autoloads/eos_eac_manager.gd")
 const GuardScript = preload("res://autoloads/anti_cheat_guard.gd")
 const MgrScript = preload("res://autoloads/level_manager.gd")
+const VaultScript = preload("res://autoloads/asset_vault.gd")
 const GdBlockScene = preload("res://components/gd_deco_block.tscn")
 const ColorTriggerScene = preload("res://components/color_trigger.tscn")
 const PlayerScene = preload("res://characters/player.tscn")
@@ -250,3 +251,31 @@ func test_runtime_anticheat_guard() -> void:
 	assert_true(guard.total_violations >= 4, "AntiCheatGuard logged all 4 simulated cheat violations")
 	lvl.free()
 	guard.free()
+
+
+func test_encrypted_eos_credentials_vault() -> void:
+	var tmp_vpak := ProjectSettings.globalize_path("user://test_sec_vault_%d.vpak" % Time.get_ticks_usec())
+	var fake_secret := "SuperSecretTestToken_9988776655"
+	var fake_enc_key := "11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff"
+	var cfg_body := "[eos]\nproduct_id=\"pid123\"\nsandbox_id=\"sid123\"\ndeployment_id=\"did123\"\nclient_id=\"cid123\"\nclient_secret=\"%s\"\nencryption_key=\"%s\"\n" % [fake_secret, fake_enc_key]
+	var build_res: Dictionary = VaultScript.build_vault(tmp_vpak, {
+		"res://resources/eos_credentials.cfg": cfg_body.to_utf8_buffer(),
+	})
+	assert_true(bool(build_res.get("ok", false)), "encrypted vault builds cleanly")
+
+	# Prove ZERO plaintext secret bytes exist on disk inside the .vpak file
+	var disk_bytes := FileAccess.get_file_as_bytes(tmp_vpak)
+	var disk_latin := disk_bytes.get_string_from_ascii()
+	assert_true(not disk_latin.contains(fake_secret), "client_secret is NOT plaintext in .vpak")
+	assert_true(not disk_latin.contains(fake_enc_key), "encryption_key is NOT plaintext in .vpak")
+
+	# Decrypt in RAM via EosConfig.load_config(vault) without leaving plaintext in _text_cache
+	var vault := VaultScript.new()
+	assert_true(vault.mount_vault(tmp_vpak), "vault mounts cleanly")
+	var loaded: Dictionary = EosConfig.load_config(vault)
+	assert_eq(str(loaded.get("credentials_source", "")), "encrypted_vault", "EosConfig loads from encrypted vault")
+	assert_eq(str(loaded.get("client_secret", "")), fake_secret, "decrypted client_secret matches in RAM")
+	assert_eq(str(loaded.get("encryption_key", "")), fake_enc_key, "decrypted encryption_key matches in RAM")
+	assert_eq(int((vault.stats() as Dictionary).get("text_cache_count", -1)), 0, "decrypted credentials NOT cached in _text_cache")
+	vault.free()
+	DirAccess.remove_absolute(tmp_vpak)
