@@ -231,6 +231,54 @@ const PALETTE_ITEMS: Array[Dictionary] = [
 		"label_key": "ed_obj_deco_arrow", "icon": "res://assets/sprites/deco_arrow_sign.png",
 		"default_props": {"prop_type": 5, "flip_h": false},
 	},
+	# --- GD-Style Decorative Blocks ---
+	{
+		"id": "gd_deco_grid", "kind": "object", "tab": 4, "type": "GdDecoBlock", "container": "Decorations",
+		"scene": "res://components/gd_deco_block.tscn",
+		"label_key": "ed_obj_gd_grid", "icon": "res://assets/sprites/gd_deco_grid.png",
+		"default_props": {"block_type": 0, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.0, 0.94, 1.0, 1.0]},
+	},
+	{
+		"id": "gd_deco_chevron", "kind": "object", "tab": 4, "type": "GdDecoBlock", "container": "Decorations",
+		"scene": "res://components/gd_deco_block.tscn",
+		"label_key": "ed_obj_gd_chevron", "icon": "res://assets/sprites/gd_deco_chevron.png",
+		"default_props": {"block_type": 1, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.15, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.0, 0.94, 1.0, 1.0]},
+	},
+	{
+		"id": "gd_deco_diamond", "kind": "object", "tab": 4, "type": "GdDecoBlock", "container": "Decorations",
+		"scene": "res://components/gd_deco_block.tscn",
+		"label_key": "ed_obj_gd_diamond", "icon": "res://assets/sprites/gd_deco_diamond.png",
+		"default_props": {"block_type": 2, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.35, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.0, 0.94, 1.0, 1.0]},
+	},
+	{
+		"id": "gd_deco_pillar", "kind": "object", "tab": 4, "type": "GdDecoBlock", "container": "Decorations",
+		"scene": "res://components/gd_deco_block.tscn",
+		"label_key": "ed_obj_gd_pillar", "icon": "res://assets/sprites/gd_deco_pillar.png",
+		"default_props": {"block_type": 3, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.0, 0.94, 1.0, 1.0]},
+	},
+	{
+		"id": "gd_deco_frame", "kind": "object", "tab": 4, "type": "GdDecoBlock", "container": "Decorations",
+		"scene": "res://components/gd_deco_block.tscn",
+		"label_key": "ed_obj_gd_frame", "icon": "res://assets/sprites/gd_deco_frame.png",
+		"default_props": {"block_type": 4, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.0, 0.94, 1.0, 1.0]},
+	},
+	{
+		"id": "gd_deco_gear", "kind": "object", "tab": 4, "type": "GdDecoBlock", "container": "Decorations",
+		"scene": "res://components/gd_deco_block.tscn",
+		"label_key": "ed_obj_gd_gear", "icon": "res://assets/sprites/gd_deco_gear.png",
+		"default_props": {"block_type": 5, "block_scale": 1.2, "spin_speed": 1.8, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.0, 0.94, 1.0, 1.0]},
+	},
+	{
+		"id": "color_trigger", "kind": "object", "tab": 3, "type": "ColorTrigger", "container": "Mechanisms",
+		"scene": "res://components/color_trigger.tscn",
+		"label_key": "ed_obj_color_trigger", "icon": "res://assets/sprites/color_trigger_icon.png",
+		"default_props": {
+			"condition_type": 0, "target_channel": 2, "target_color": [1.0, 0.25, 0.45, 1.0],
+			"duration": 0.45, "one_shot": true, "revert_on_release": false,
+			"required_player": "BOTH", "required_form": "SHIP", "trigger_time": 3.0,
+			"zone_height": 192.0, "require_all": false, "linked_uids": [],
+		},
+	},
 ]
 
 const TYPE_TO_SCENE := {
@@ -250,6 +298,8 @@ const TYPE_TO_SCENE := {
 	"RestorePoint": "res://components/restore_point.tscn",
 	"DualExitGate": "res://components/dual_exit_gate.tscn",
 	"DecoProp": "res://components/deco_prop.tscn",
+	"GdDecoBlock": "res://components/gd_deco_block.tscn",
+	"ColorTrigger": "res://components/color_trigger.tscn",
 }
 
 const TYPE_TO_CONTAINER := {
@@ -269,6 +319,8 @@ const TYPE_TO_CONTAINER := {
 	"RestorePoint": "Checkpoints",
 	"DualExitGate": "Mechanisms",
 	"DecoProp": "Decorations",
+	"GdDecoBlock": "Decorations",
+	"ColorTrigger": "Mechanisms",
 	"ControlSign": "Root",
 }
 
@@ -368,6 +420,19 @@ static func icon_for_object(obj: Dictionary) -> String:
 				"res://assets/sprites/deco_arrow_sign.png",
 			]
 			return paths[clampi(dp, 0, paths.size() - 1)]
+		"GdDecoBlock":
+			var bt := _as_int(props.get("block_type", 0), 0)
+			var gd_paths := [
+				"res://assets/sprites/gd_deco_grid.png",
+				"res://assets/sprites/gd_deco_chevron.png",
+				"res://assets/sprites/gd_deco_diamond.png",
+				"res://assets/sprites/gd_deco_pillar.png",
+				"res://assets/sprites/gd_deco_frame.png",
+				"res://assets/sprites/gd_deco_gear.png",
+			]
+			return gd_paths[clampi(bt, 0, gd_paths.size() - 1)]
+		"ColorTrigger":
+			return "res://assets/sprites/color_trigger_icon.png"
 	for item in PALETTE_ITEMS:
 		if str(item.get("type", "")) == obj_type:
 			return str(item.get("icon", ""))
@@ -400,6 +465,8 @@ static func default_level_data(level_name: String = "Custom Stage 1", cols: int 
 		"author": "Player",
 		"background": "FOREST",
 		"dim": 0.55,
+		"terrain_color": [0.0, 0.94, 1.0, 1.0],
+		"deco_color": [0.0, 0.94, 1.0, 1.0],
 		"start_form_p1": "CUBE",
 		"start_form_p2": "CUBE",
 		"grid_cols": c,

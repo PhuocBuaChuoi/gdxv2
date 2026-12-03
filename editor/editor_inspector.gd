@@ -280,6 +280,85 @@ func rebuild() -> void:
 				_canvas.rebuild_all()
 				property_changed.emit(true)
 			)
+		"GdDecoBlock":
+			_add_enum_row("GD Block", ["NEON_GRID", "CHEVRON_CORE", "DIAMOND_REACTOR", "CYBER_PILLAR", "HOLO_FRAME", "CYBER_GEAR"], int(props.get("block_type", 0)), func(v: int) -> void:
+				props["block_type"] = v
+				_canvas.rebuild_all()
+				property_changed.emit(true)
+			)
+			_add_spin_row("Scale", 0.25, 4.0, 0.25, float(props.get("block_scale", 1.0)), func(v: float) -> void:
+				props["block_scale"] = v
+				_canvas.rebuild_all()
+				property_changed.emit(true)
+			)
+			_add_spin_row("Spin Speed", -12.0, 12.0, 0.2, float(props.get("spin_speed", 0.0)), func(v: float) -> void:
+				props["spin_speed"] = v
+				property_changed.emit(true)
+			)
+			_add_spin_row("Pulse", 0.0, 2.0, 0.1, float(props.get("pulse_amount", 0.0)), func(v: float) -> void:
+				props["pulse_amount"] = v
+				property_changed.emit(true)
+			)
+			_add_enum_row(LocalePack.tr_key("ed_prop_color_channel"), ["DECO_DEFAULT", "TERRAIN_DEFAULT", "CUSTOM_RGBA"], int(props.get("color_channel", 0)), func(v: int) -> void:
+				props["color_channel"] = v
+				_canvas.rebuild_all()
+				property_changed.emit(true)
+			)
+			var gd_col := LevelColorStyle.color_from_variant(props.get("custom_color", null), LevelColorStyle.DEFAULT_DECO_COLOR)
+			_add_color_row(LocalePack.tr_key("ed_prop_custom_rgba"), gd_col, func(c: Color) -> void:
+				props["custom_color"] = LevelColorStyle.color_to_array(c)
+				props["color_channel"] = 2
+				_canvas.rebuild_all()
+				property_changed.emit(true)
+			)
+		"ColorTrigger":
+			_add_enum_row(LocalePack.tr_key("ed_prop_trigger_cond"), ["ON_TOUCH", "ON_BUTTON", "ON_FORM", "ON_CHECKPOINT", "ON_TIME"], int(props.get("condition_type", 0)), func(v: int) -> void:
+				props["condition_type"] = v
+				_canvas.rebuild_all()
+				property_changed.emit(true)
+			)
+			_add_enum_row(LocalePack.tr_key("ed_prop_color_target"), ["TERRAIN", "DECO", "ALL"], int(props.get("target_channel", 2)), func(v: int) -> void:
+				props["target_channel"] = v
+				property_changed.emit(true)
+			)
+			var tc := LevelColorStyle.color_from_variant(props.get("target_color", null), Color(1.0, 0.25, 0.45, 1.0))
+			_add_color_row(LocalePack.tr_key("ed_prop_target_rgba"), tc, func(c: Color) -> void:
+				props["target_color"] = LevelColorStyle.color_to_array(c)
+				_canvas.rebuild_all()
+				property_changed.emit(true)
+			)
+			_add_spin_row(LocalePack.tr_key("ed_prop_fade_time"), 0.0, 8.0, 0.05, float(props.get("duration", 0.45)), func(v: float) -> void:
+				props["duration"] = v
+				property_changed.emit(true)
+			)
+			_add_check_row(LocalePack.tr_key("ed_prop_one_shot"), bool(props.get("one_shot", true)), func(v: bool) -> void:
+				props["one_shot"] = v
+				property_changed.emit(true)
+			)
+			_add_check_row("Revert on Release", bool(props.get("revert_on_release", false)), func(v: bool) -> void:
+				props["revert_on_release"] = v
+				property_changed.emit(true)
+			)
+			var c_players := ["BOTH", "P1_ONLY", "P2_ONLY"]
+			_add_enum_row(LocalePack.tr_key("ed_prop_allowed_player"), c_players, maxi(0, c_players.find(str(props.get("required_player", "BOTH")))), func(v: int) -> void:
+				props["required_player"] = c_players[v]
+				property_changed.emit(true)
+			)
+			var c_forms := ["CUBE", "SHIP", "UFO", "DASH"]
+			_add_enum_row(LocalePack.tr_key("ed_prop_target_form"), c_forms, maxi(0, c_forms.find(str(props.get("required_form", "SHIP")))), func(v: int) -> void:
+				props["required_form"] = c_forms[v]
+				property_changed.emit(true)
+			)
+			_add_spin_row("Trigger Time (s)", 0.0, 120.0, 0.5, float(props.get("trigger_time", 3.0)), func(v: float) -> void:
+				props["trigger_time"] = v
+				property_changed.emit(true)
+			)
+			_add_spin_row("Zone Height (px)", 48.0, 960.0, 24.0, float(props.get("zone_height", 192.0)), func(v: float) -> void:
+				props["zone_height"] = v
+				_canvas.rebuild_all()
+				property_changed.emit(true)
+			)
+			_add_wire_controls(sid, props)
 		"ControlSign":
 			var l := Label.new()
 			l.text = LocalePack.tr_key("ed_prop_sign_text")
@@ -311,7 +390,7 @@ func rebuild() -> void:
 				property_changed.emit(true)
 			)
 
-	if obj_type in ["PressureButton", "JumpPad", "LaserHazard", "FormPortal", "GravityPortal", "DecoProp"]:
+	if obj_type in ["PressureButton", "JumpPad", "LaserHazard", "FormPortal", "GravityPortal", "DecoProp", "GdDecoBlock"]:
 		var rot_vals := [0, 90, 180, 270]
 		var cur_rot := posmod(int(roundf(float(props.get("rotation_deg", 0.0)))), 360)
 		var r_idx := maxi(0, rot_vals.find(cur_rot))
@@ -323,7 +402,7 @@ func rebuild() -> void:
 
 	var sep := HSeparator.new()
 	add_child(sep)
-	if obj_type in ["SpikeHazard", "DecoProp", "PressureButton", "JumpPad", "LaserHazard", "FormPortal", "GravityPortal"]:
+	if obj_type in ["SpikeHazard", "DecoProp", "GdDecoBlock", "PressureButton", "JumpPad", "LaserHazard", "FormPortal", "GravityPortal"]:
 		var rbtn := Button.new()
 		rbtn.text = LocalePack.tr_key("ed_insp_rotate")
 		rbtn.pressed.connect(func() -> void: request_rotate.emit())
@@ -448,3 +527,22 @@ func _add_check_row(label_text: String, checked: bool, on_change: Callable) -> v
 		if not _building: on_change.call(nv)
 	)
 	add_child(cb)
+
+
+func _add_color_row(label_text: String, val: Color, on_change: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var l := Label.new()
+	l.text = label_text
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_font_size_override("font_size", 14)
+	row.add_child(l)
+	var cpb := ColorPickerButton.new()
+	cpb.edit_alpha = true
+	cpb.color = val
+	cpb.custom_minimum_size = Vector2(68, 28)
+	cpb.color_changed.connect(func(nc: Color) -> void:
+		if not _building: on_change.call(nc)
+	)
+	row.add_child(cpb)
+	add_child(row)

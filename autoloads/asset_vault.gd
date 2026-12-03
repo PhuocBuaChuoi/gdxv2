@@ -303,6 +303,14 @@ func clear_caches() -> void:
 	_text_cache.clear()
 
 
+## Giải phóng bộ nhớ RAM các texture gameplay khi thoát màn (chỉ giải nén lại khi vào game).
+func evict_gameplay_caches() -> void:
+	_bg_cache.clear()
+	_bg_lru.clear()
+	_sprite_cache.clear()
+	_sprite_lru.clear()
+
+
 ## Giải mã AES-256 + giải nén ZSTD đúng 1 tài nguyên theo yêu cầu (không chạm các tài nguyên khác).
 func get_bytes(res_path: String) -> PackedByteArray:
 	if _mounted and _index.has(res_path):
@@ -375,10 +383,16 @@ func get_texture(res_path: String) -> Texture2D:
 
 	var tex: Texture2D = null
 	if _mounted and _index.has(res_path):
-		var png_bytes := get_bytes(res_path)
-		if not png_bytes.is_empty():
+		var img_bytes := get_bytes(res_path)
+		if not img_bytes.is_empty():
 			var img := Image.new()
-			if img.load_png_from_buffer(png_bytes) == OK and not img.is_empty():
+			var load_err := ERR_INVALID_DATA
+			# Nhận diện tự động WebP (RIFF....WEBP) để nén mạnh hơn ~65% hoặc PNG nguyên gốc
+			if img_bytes.size() >= 12 and img_bytes.slice(0, 4).get_string_from_ascii() == "RIFF" and img_bytes.slice(8, 12).get_string_from_ascii() == "WEBP":
+				load_err = img.load_webp_from_buffer(img_bytes)
+			else:
+				load_err = img.load_png_from_buffer(img_bytes)
+			if load_err == OK and not img.is_empty():
 				tex = ImageTexture.create_from_image(img)
 	if tex == null and ResourceLoader.exists(res_path):
 		tex = load(res_path) as Texture2D

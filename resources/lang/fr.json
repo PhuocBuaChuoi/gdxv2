@@ -255,5 +255,18 @@
   "keybind_reset": "Réinitialiser",
   "keybind_reset_done": "Raccourcis par défaut restaurés.",
   "controls_hint_fmt": "P1: %s Déplacer · %s Sauter · %s Action   |   P2: %s Déplacer · %s Sauter · %s Action   |   %s: Point de contrôle",
-  "menu_dance_hint_fmt": "%s: P1 Saut · %s: P2 Saut · Cliquez sur un personnage pour sauter !"
+  "menu_dance_hint_fmt": "%s: P1 Saut · %s: P2 Saut · Cliquez sur un personnage pour sauter !",
+  "ed_obj_gd_grid": "Grille Néon GD",
+  "ed_obj_gd_chevron": "Cœur Chevron GD",
+  "ed_obj_gd_diamond": "Réacteur Diamant GD",
+  "ed_obj_gd_pillar": "Pilier Cyber GD",
+  "ed_obj_gd_frame": "Cadre Holo GD",
+  "ed_obj_gd_gear": "Engrenage Cyber GD",
+  "ed_obj_color_trigger": "Déclencheur Couleur",
+  "ed_prop_color_channel": "Canal couleur",
+  "ed_prop_custom_rgba": "RGBA personnalisé",
+  "ed_prop_trigger_cond": "Condition",
+  "ed_prop_color_target": "Cible couleur",
+  "ed_prop_target_rgba": "Couleur cible (RGBA)",
+  "ed_prop_fade_time": "Durée fondu (s)"
 }

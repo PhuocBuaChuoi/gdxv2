@@ -31,6 +31,25 @@ var running: bool = false
 @export var ceiling_y: float = -48.0
 @export var floor_kill_y: float = 720.0
 @export var enforce_vertical_bounds: bool = true
+@export var terrain_color: Color = Color(0.0, 0.94, 1.0, 1.0):
+	set(value):
+		terrain_color = value
+		_current_terrain_color = value
+		if _terrain_mat != null:
+			LevelColorStyle.update_material_color(_terrain_mat, value)
+@export var deco_color: Color = Color(0.0, 0.94, 1.0, 1.0):
+	set(value):
+		deco_color = value
+		_current_deco_color = value
+		if _deco_mat != null:
+			LevelColorStyle.update_material_color(_deco_mat, value)
+
+var _terrain_mat: ShaderMaterial = null
+var _deco_mat: ShaderMaterial = null
+var _current_terrain_color: Color = Color(0.0, 0.94, 1.0, 1.0)
+var _current_deco_color: Color = Color(0.0, 0.94, 1.0, 1.0)
+var _terrain_color_tween: Tween = null
+var _deco_color_tween: Tween = null
 
 @onready var spawn_p1: Marker2D = $SpawnP1
 @onready var spawn_p2: Marker2D = $SpawnP2
@@ -80,6 +99,7 @@ func _ready() -> void:
 	if not Events.level_completed.is_connected(_on_level_completed):
 		Events.level_completed.connect(_on_level_completed)
 	_apply_background()
+	_setup_color_channels()
 
 
 func _exit_tree() -> void:
@@ -267,3 +287,78 @@ func _apply_background() -> void:
 	if bg != null and bg.has_method("apply_background"):
 		bg.set("background", background)
 		bg.call("apply_background")
+
+
+## Khởi tạo shader đổi màu RGBA bảo toàn độ sáng cho TerrainLayer và Decorations.
+func _setup_color_channels() -> void:
+	_current_terrain_color = terrain_color
+	_current_deco_color = deco_color
+	_terrain_mat = LevelColorStyle.make_recolor_material(_current_terrain_color)
+	_deco_mat = LevelColorStyle.make_recolor_material(_current_deco_color)
+	var tl := get_node_or_null("TerrainLayer") as TileMapLayer
+	if tl != null:
+		tl.material = _terrain_mat
+	var deco_root := get_node_or_null("Decorations")
+	if deco_root != null:
+		for child in deco_root.get_children():
+			if child.has_method("apply_shared_material"):
+				var ch_id := int(child.get("color_channel"))
+				child.call("apply_shared_material", _terrain_mat if ch_id == 1 else _deco_mat)
+			else:
+				var spr := child.get_node_or_null("Sprite2D") as CanvasItem
+				if spr != null:
+					spr.material = _deco_mat
+
+
+func get_channel_color(channel: String) -> Color:
+	return _current_deco_color if channel.to_upper() == "DECO" else _current_terrain_color
+
+
+func transition_channel_color(channel: String, target: Color, duration: float = 0.45) -> void:
+	if _terrain_mat == null or _deco_mat == null:
+		_setup_color_channels()
+	var ch := channel.to_upper()
+	if ch == "TERRAIN" or ch == "ALL":
+		_animate_channel(true, target, duration)
+	if ch == "DECO" or ch == "ALL":
+		_animate_channel(false, target, duration)
+
+
+func restore_default_channel_color(channel: String = "ALL", duration: float = 0.25) -> void:
+	var ch := channel.to_upper()
+	if ch == "TERRAIN" or ch == "ALL":
+		_animate_channel(true, terrain_color, duration)
+	if ch == "DECO" or ch == "ALL":
+		_animate_channel(false, deco_color, duration)
+
+
+func _animate_channel(is_terrain: bool, target: Color, duration: float) -> void:
+	var mat := _terrain_mat if is_terrain else _deco_mat
+	if mat == null:
+		return
+	if is_terrain:
+		if _terrain_color_tween != null and _terrain_color_tween.is_valid():
+			_terrain_color_tween.kill()
+		var start_col := _current_terrain_color
+		if duration <= 0.01 or not is_inside_tree():
+			_current_terrain_color = target
+			LevelColorStyle.update_material_color(mat, target)
+			return
+		_terrain_color_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_terrain_color_tween.tween_method(func(c: Color) -> void:
+			_current_terrain_color = c
+			LevelColorStyle.update_material_color(mat, c)
+		, start_col, target, duration)
+	else:
+		if _deco_color_tween != null and _deco_color_tween.is_valid():
+			_deco_color_tween.kill()
+		var start_d := _current_deco_color
+		if duration <= 0.01 or not is_inside_tree():
+			_current_deco_color = target
+			LevelColorStyle.update_material_color(mat, target)
+			return
+		_deco_color_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_deco_color_tween.tween_method(func(c: Color) -> void:
+			_current_deco_color = c
+			LevelColorStyle.update_material_color(mat, c)
+		, start_d, target, duration)

@@ -255,5 +255,18 @@
   "keybind_reset": "恢复默认按键",
   "keybind_reset_done": "已恢复默认按键设置。",
   "controls_hint_fmt": "P1: %s 移动 · %s 跳跃 · %s 技能   |   P2: %s 移动 · %s 跳跃 · %s 技能   |   %s: 存档点",
-  "menu_dance_hint_fmt": "%s: P1 跳跃 · %s: P2 跳跃 · 点击角色互动跳跃！"
+  "menu_dance_hint_fmt": "%s: P1 跳跃 · %s: P2 跳跃 · 点击角色互动跳跃！",
+  "ed_obj_gd_grid": "GD霓虹网格块",
+  "ed_obj_gd_chevron": "GD箭头核心块",
+  "ed_obj_gd_diamond": "GD钻石反应块",
+  "ed_obj_gd_pillar": "GD赛博光柱",
+  "ed_obj_gd_frame": "GD全息边框",
+  "ed_obj_gd_gear": "GD赛博齿轮",
+  "ed_obj_color_trigger": "颜色触发器(RGBA)",
+  "ed_prop_color_channel": "颜色通道",
+  "ed_prop_custom_rgba": "自定义RGBA",
+  "ed_prop_trigger_cond": "触发条件",
+  "ed_prop_color_target": "目标通道",
+  "ed_prop_target_rgba": "目标颜色(RGBA)",
+  "ed_prop_fade_time": "渐变时长(秒)"
 }

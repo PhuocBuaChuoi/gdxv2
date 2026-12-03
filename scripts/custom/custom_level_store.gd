@@ -200,6 +200,23 @@ static func _sanitize_str_arr(v: Variant) -> Array[String]:
 	return out
 
 
+static func _sanitize_rgba_arr(v: Variant, fallback: Array[float]) -> Array[float]:
+	if v is Array:
+		var arr := v as Array
+		if arr.size() >= 3 and _is_valid_num(arr[0]) and _is_valid_num(arr[1]) and _is_valid_num(arr[2]):
+			var a := clampf(float(arr[3]), 0.0, 1.0) if (arr.size() >= 4 and _is_valid_num(arr[3])) else 1.0
+			return [
+				clampf(float(arr[0]), 0.0, 1.0),
+				clampf(float(arr[1]), 0.0, 1.0),
+				clampf(float(arr[2]), 0.0, 1.0),
+				a,
+			]
+	if v is String and Color.html_is_valid(str(v)):
+		var c := Color.html(str(v))
+		return [c.r, c.g, c.b, c.a]
+	return fallback.duplicate()
+
+
 static func _sanitize_obj_props(obj_type: String, raw_props: Variant) -> Dictionary:
 	var src: Dictionary = raw_props as Dictionary if (raw_props is Dictionary) else {}
 	var clean: Dictionary = {}
@@ -263,6 +280,29 @@ static func _sanitize_obj_props(obj_type: String, raw_props: Variant) -> Diction
 		"DecoProp":
 			clean["prop_type"] = _sanitize_int(src.get("prop_type", null), 0)
 			clean["flip_h"] = _sanitize_bool(src.get("flip_h", null), false)
+		"GdDecoBlock":
+			clean["block_type"] = clampi(_sanitize_int(src.get("block_type", null), 0), 0, 5)
+			clean["block_scale"] = clampf(_sanitize_float(src.get("block_scale", null), 1.0), 0.25, 4.0)
+			clean["spin_speed"] = clampf(_sanitize_float(src.get("spin_speed", null), 0.0), -12.0, 12.0)
+			clean["pulse_amount"] = clampf(_sanitize_float(src.get("pulse_amount", null), 0.0), 0.0, 2.0)
+			clean["rotation_deg"] = _sanitize_float(src.get("rotation_deg", null), 0.0)
+			clean["color_channel"] = clampi(_sanitize_int(src.get("color_channel", null), 0), 0, 2)
+			clean["custom_color"] = _sanitize_rgba_arr(src.get("custom_color", null), [0.0, 0.94, 1.0, 1.0])
+		"ColorTrigger":
+			clean["condition_type"] = clampi(_sanitize_int(src.get("condition_type", null), 0), 0, 4)
+			clean["target_channel"] = clampi(_sanitize_int(src.get("target_channel", null), 2), 0, 2)
+			clean["target_color"] = _sanitize_rgba_arr(src.get("target_color", null), [1.0, 0.25, 0.45, 1.0])
+			clean["duration"] = clampf(_sanitize_float(src.get("duration", null), 0.45), 0.0, 8.0)
+			clean["one_shot"] = _sanitize_bool(src.get("one_shot", null), true)
+			clean["revert_on_release"] = _sanitize_bool(src.get("revert_on_release", null), false)
+			var ct_p := _sanitize_str(src.get("required_player", null), "BOTH").to_upper()
+			clean["required_player"] = ct_p if ct_p in ["BOTH", "P1_ONLY", "P2_ONLY"] else "BOTH"
+			var ct_f := _sanitize_str(src.get("required_form", null), "SHIP").to_upper()
+			clean["required_form"] = ct_f if ct_f in ["CUBE", "SHIP", "UFO", "DASH"] else "SHIP"
+			clean["trigger_time"] = clampf(_sanitize_float(src.get("trigger_time", null), 3.0), 0.0, 300.0)
+			clean["zone_height"] = clampf(_sanitize_float(src.get("zone_height", null), 192.0), 48.0, 960.0)
+			clean["require_all"] = _sanitize_bool(src.get("require_all", null), false)
+			clean["linked_uids"] = _sanitize_str_arr(src.get("linked_uids", null))
 	return clean
 
 
@@ -306,10 +346,12 @@ static func parse_json_data(raw: String) -> Dictionary:
 	d["author"] = _sanitize_str(d.get("author", null), "Player")
 
 	var bg := _sanitize_str(d.get("background", null), "FOREST").to_upper()
-	d["background"] = bg if bg in ["FOREST", "BRIGHT"] else "FOREST"
+	d["background"] = bg if bg in CustomLevelCatalog.STAGE_THEMES else "FOREST"
 
 	var dim_v: Variant = d.get("dim", null)
 	d["dim"] = clampf(float(dim_v), 0.0, 1.0) if _is_valid_num(dim_v) else 0.55
+	d["terrain_color"] = _sanitize_rgba_arr(d.get("terrain_color", null), [0.0, 0.94, 1.0, 1.0])
+	d["deco_color"] = _sanitize_rgba_arr(d.get("deco_color", null), [0.0, 0.94, 1.0, 1.0])
 
 	var valid_forms := ["CUBE", "SHIP", "UFO", "DASH"]
 	var sf1 := _sanitize_str(d.get("start_form_p1", null), "CUBE").to_upper()

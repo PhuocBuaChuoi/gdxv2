@@ -1,0 +1,146 @@
+{
+  "format": "gdxv2-level",
+  "version": 1,
+  "id": "sample_violet_prism",
+  "name": "Sample 3: Violet Prism (Checkpoint & Timed Shift)",
+  "author": "Wandering Duo",
+  "background": "NEON_CITY",
+  "dim": 0.48,
+  "terrain_color": [0.76, 0.24, 1.0, 1.0],
+  "deco_color": [1.0, 0.30, 0.76, 1.0],
+  "start_form_p1": "CUBE",
+  "start_form_p2": "CUBE",
+  "grid_cols": 48,
+  "grid_rows": 12,
+  "ascii_map": [
+    "                                                ",
+    "     .         .         .         .         .  ",
+    "                                                ",
+    "                                                ",
+    "                                                ",
+    "                        ----                    ",
+    "               ----              ----           ",
+    "                                                ",
+    "                                                ",
+    "============        ========        ============",
+    "################################################",
+    "################################################"
+  ],
+  "spawn_p1": [120.0, 384.0],
+  "spawn_p2": [192.0, 384.0],
+  "objects": [
+    {
+      "uid": "sign_vp",
+      "type": "ControlSign",
+      "container": "Root",
+      "pos": [120.0, 144.0],
+      "props": {
+        "text": "VIOLET PRISM — CHECKPOINT & TIMED RGBA COLOR TRIGGERS",
+        "font_size": 15
+      }
+    },
+    {
+      "uid": "gd_pillar_l1",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [432.0, 384.0],
+      "props": {"block_type": 3, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.30, 0.76, 1.0]}
+    },
+    {
+      "uid": "gd_pillar_l2",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [432.0, 336.0],
+      "props": {"block_type": 3, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.30, 0.76, 1.0]}
+    },
+    {
+      "uid": "gd_diamond_top",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [432.0, 288.0],
+      "props": {"block_type": 2, "block_scale": 1.1, "spin_speed": 0.0, "pulse_amount": 0.4, "rotation_deg": 0.0, "color_channel": 2, "custom_color": [0.22, 0.94, 1.0, 1.0]}
+    },
+    {
+      "uid": "pad_pink",
+      "type": "JumpPad",
+      "container": "Mechanisms",
+      "pos": [528.0, 424.0],
+      "props": {"pad_type": 1, "rotation_deg": 0.0}
+    },
+    {
+      "uid": "orb_1",
+      "type": "JumpOrb",
+      "container": "Mechanisms",
+      "pos": [768.0, 312.0],
+      "props": {"orb_type": 0}
+    },
+    {
+      "uid": "cp_prism",
+      "type": "RestorePoint",
+      "container": "Checkpoints",
+      "pos": [1104.0, 396.0],
+      "props": {"checkpoint_order": 1, "require_both_players": false}
+    },
+    {
+      "uid": "col_cp_ice",
+      "type": "ColorTrigger",
+      "container": "Mechanisms",
+      "pos": [1152.0, 288.0],
+      "props": {
+        "condition_type": 3,
+        "target_channel": 0,
+        "target_color": [0.35, 0.85, 1.0, 1.0],
+        "duration": 0.6,
+        "one_shot": true,
+        "revert_on_release": false,
+        "required_player": "BOTH",
+        "required_form": "CUBE",
+        "trigger_time": 0.0,
+        "zone_height": 144.0,
+        "require_all": false,
+        "linked_uids": []
+      }
+    },
+    {
+      "uid": "col_time_gold",
+      "type": "ColorTrigger",
+      "container": "Mechanisms",
+      "pos": [1440.0, 240.0],
+      "props": {
+        "condition_type": 4,
+        "target_channel": 1,
+        "target_color": [1.0, 0.84, 0.22, 1.0],
+        "duration": 0.7,
+        "one_shot": true,
+        "revert_on_release": false,
+        "required_player": "BOTH",
+        "required_form": "CUBE",
+        "trigger_time": 6.0,
+        "zone_height": 96.0,
+        "require_all": false,
+        "linked_uids": []
+      }
+    },
+    {
+      "uid": "gd_grid_r",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [1632.0, 384.0],
+      "props": {"block_type": 0, "block_scale": 1.15, "spin_speed": 0.0, "pulse_amount": 0.15, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.30, 0.76, 1.0]}
+    },
+    {
+      "uid": "gd_chevron_r",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [1728.0, 384.0],
+      "props": {"block_type": 1, "block_scale": 1.15, "spin_speed": 0.0, "pulse_amount": 0.2, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.30, 0.76, 1.0]}
+    },
+    {
+      "uid": "goal_vp",
+      "type": "DualExitGate",
+      "container": "Mechanisms",
+      "pos": [2064.0, 384.0],
+      "props": {"hold_time": 0.5}
+    }
+  ]
+}

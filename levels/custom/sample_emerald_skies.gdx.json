@@ -1,0 +1,139 @@
+{
+  "format": "gdxv2-level",
+  "version": 1,
+  "id": "sample_emerald_skies",
+  "name": "Sample 2: Emerald Skies (Ship & UFO Forms)",
+  "author": "Wandering Duo",
+  "background": "BRIGHT",
+  "dim": 0.35,
+  "terrain_color": [0.14, 0.96, 0.54, 1.0],
+  "deco_color": [0.18, 0.88, 1.0, 1.0],
+  "start_form_p1": "CUBE",
+  "start_form_p2": "CUBE",
+  "grid_cols": 56,
+  "grid_rows": 12,
+  "ascii_map": [
+    "########################################################",
+    "=========                                      =========",
+    "                                                        ",
+    "                                                        ",
+    "                      ###                               ",
+    "                      ###              ###              ",
+    "                                       ###              ",
+    "                                                        ",
+    "                                                        ",
+    "=============                              =============",
+    "########################################################",
+    "########################################################"
+  ],
+  "spawn_p1": [120.0, 384.0],
+  "spawn_p2": [192.0, 384.0],
+  "objects": [
+    {
+      "uid": "sign_sky",
+      "type": "ControlSign",
+      "container": "Root",
+      "pos": [120.0, 144.0],
+      "props": {
+        "text": "EMERALD SKIES — SHIP & UFO PORTALS TRIGGER DYNAMIC COLORS!",
+        "font_size": 15
+      }
+    },
+    {
+      "uid": "portal_ship",
+      "type": "FormPortal",
+      "container": "Portals",
+      "pos": [480.0, 360.0],
+      "props": {"target_form": "SHIP", "allowed_player": "BOTH", "rotation_deg": 0.0}
+    },
+    {
+      "uid": "col_on_ship",
+      "type": "ColorTrigger",
+      "container": "Mechanisms",
+      "pos": [528.0, 264.0],
+      "props": {
+        "condition_type": 2,
+        "target_channel": 2,
+        "target_color": [0.68, 0.28, 1.0, 1.0],
+        "duration": 0.5,
+        "one_shot": false,
+        "revert_on_release": false,
+        "required_player": "BOTH",
+        "required_form": "SHIP",
+        "trigger_time": 0.0,
+        "zone_height": 144.0,
+        "require_all": false,
+        "linked_uids": []
+      }
+    },
+    {
+      "uid": "portal_ufo",
+      "type": "FormPortal",
+      "container": "Portals",
+      "pos": [1344.0, 288.0],
+      "props": {"target_form": "UFO", "allowed_player": "BOTH", "rotation_deg": 0.0}
+    },
+    {
+      "uid": "col_on_ufo",
+      "type": "ColorTrigger",
+      "container": "Mechanisms",
+      "pos": [1392.0, 216.0],
+      "props": {
+        "condition_type": 2,
+        "target_channel": 2,
+        "target_color": [1.0, 0.56, 0.12, 1.0],
+        "duration": 0.5,
+        "one_shot": false,
+        "revert_on_release": false,
+        "required_player": "BOTH",
+        "required_form": "UFO",
+        "trigger_time": 0.0,
+        "zone_height": 144.0,
+        "require_all": false,
+        "linked_uids": []
+      }
+    },
+    {
+      "uid": "portal_cube_end",
+      "type": "FormPortal",
+      "container": "Portals",
+      "pos": [2160.0, 360.0],
+      "props": {"target_form": "CUBE", "allowed_player": "BOTH", "rotation_deg": 0.0}
+    },
+    {
+      "uid": "gd_gear_a",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [864.0, 216.0],
+      "props": {"block_type": 5, "block_scale": 1.6, "spin_speed": 2.6, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.18, 0.88, 1.0, 1.0]}
+    },
+    {
+      "uid": "gd_gear_b",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [1632.0, 192.0],
+      "props": {"block_type": 5, "block_scale": 1.6, "spin_speed": -2.4, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.18, 0.88, 1.0, 1.0]}
+    },
+    {
+      "uid": "gd_frame_a",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [1104.0, 336.0],
+      "props": {"block_type": 4, "block_scale": 1.5, "spin_speed": 0.0, "pulse_amount": 0.3, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [0.18, 0.88, 1.0, 1.0]}
+    },
+    {
+      "uid": "gd_diamond_sky",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [1920.0, 264.0],
+      "props": {"block_type": 2, "block_scale": 1.35, "spin_speed": 0.0, "pulse_amount": 0.4, "rotation_deg": 0.0, "color_channel": 1, "custom_color": [0.14, 0.96, 0.54, 1.0]}
+    },
+    {
+      "uid": "goal_sky",
+      "type": "DualExitGate",
+      "container": "Mechanisms",
+      "pos": [2448.0, 384.0],
+      "props": {"hold_time": 0.5}
+    }
+  ]
+}

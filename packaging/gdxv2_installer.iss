@@ -1,9 +1,10 @@
-; GDXv2 Windows Installer (Inno Setup 7)
+; Wandering Duo Windows Installer (Inno Setup 7)
 
-#define MyAppName "GDXv2"
+#define MyAppName "Wandering Duo"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "GDXv2"
-#define MyAppExeName "gdxv2.exe"
+#define MyAppPublisher "Wandering Duo Studio"
+#define MyAppExeName "WanderingDuo.exe"
+#define MyEacExeName "start_protected_game.exe"
 
 [Setup]
 AppId={{8F4C2A1E-9B7D-46E3-A2C8-5D1F47E9B206}
@@ -11,18 +12,20 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\gdxv2
+DefaultDirName={autopf}\Wandering Duo
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\build
-OutputBaseFilename=gdxv2_Setup_x64
+OutputBaseFilename=WanderingDuo_Setup_x64
 SetupIconFile=..\assets\sprites\app_icon.ico
 UninstallDisplayIcon={app}\app_icon.ico
 UninstallDisplayName={#MyAppName}
 Compression=lzma2/ultra64
 SolidCompression=yes
+LZMADictionarySize=131072
+LZMANumFastBytes=273
 LZMAUseSeparateProcess=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -32,7 +35,7 @@ VersionInfoVersion=1.0.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion=1.0.0.0
-VersionInfoDescription=GDXv2 Setup
+VersionInfoDescription=Wandering Duo Setup
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -41,13 +44,13 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 
 [Types]
-Name: "full"; Description: "Full installation (Game + EOS SDK & Easy Anti-Cheat)"
-Name: "minimal"; Description: "Core game only (Offline, without EOS / Anti-Cheat)"
+Name: "full"; Description: "Full installation (Wandering Duo + EOS v1.20 & Easy Anti-Cheat)"
+Name: "minimal"; Description: "Core game only (Offline, without EAC kernel service)"
 Name: "custom"; Description: "Custom installation"; Flags: iscustom
 
 [Components]
-Name: "core"; Description: "GDXv2 Core Game & Runtime"; Types: full minimal custom; Flags: fixed
-Name: "eos_eac"; Description: "Epic Online Services SDK & Easy Anti-Cheat (x64)"; Types: full
+Name: "core"; Description: "Wandering Duo Core Game, Encrypted Vault & EOS v1.20 Runtime"; Types: full minimal custom; Flags: fixed
+Name: "eos_eac"; Description: "Easy Anti-Cheat Bootstrapper & Kernel Service (x64)"; Types: full
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -58,20 +61,25 @@ Source: "..\assets\sprites\app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\runtime_trailer.bin"; Flags: dontcopy
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyEacExeName}"; IconFilename: "{app}\app_icon.ico"; Components: eos_eac
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"; Components: not eos_eac
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"; IconFilename: "{app}\app_icon.ico"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyEacExeName}"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon; Components: eos_eac
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon; Components: not eos_eac
 
 [UninstallDelete]
-Type: files; Name: "{app}\gdxv2.exe"
+Type: files; Name: "{app}\WanderingDuo.exe"
+Type: files; Name: "{app}\start_protected_game.exe"
 Type: files; Name: "{app}\EOSSDK-Win64-Shipping.dll"
 Type: files; Name: "{app}\libeosg.windows.template_release.x86_64.dll"
 Type: files; Name: "{app}\xaudio2_9redist.dll"
+Type: files; Name: "{app}\integrity.sig"
 Type: filesandordirs; Name: "{app}\EasyAntiCheat"
 
 [Run]
 Filename: "{app}\EasyAntiCheat\EasyAntiCheat_EOS_Setup.exe"; Parameters: "install fa9ef3b2340e411cb99136cb2bb586a4"; Flags: runhidden waituntilterminated; Components: eos_eac; Check: FileExists(ExpandConstant('{app}\EasyAntiCheat\EasyAntiCheat_EOS_Setup.exe'))
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyEacExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent; Components: eos_eac; Check: FileExists(ExpandConstant('{app}\{#MyEacExeName}'))
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent; Components: not eos_eac
 
 [UninstallRun]
 Filename: "{app}\EasyAntiCheat\EasyAntiCheat_EOS_Setup.exe"; Parameters: "uninstall fa9ef3b2340e411cb99136cb2bb586a4"; Flags: runhidden waituntilterminated; RunOnceId: "UninstallEAC"; Check: FileExists(ExpandConstant('{app}\EasyAntiCheat\EasyAntiCheat_EOS_Setup.exe'))
@@ -98,7 +106,7 @@ begin
   if not IsWin64 then
   begin
     if not WizardSilent then
-      MsgBox('GDXv2 requires a 64-bit version of Windows 10 (1803+) or Windows 11.', mbCriticalError, MB_OK);
+      MsgBox('Wandering Duo requires a 64-bit version of Windows 10 (1803+) or Windows 11.', mbCriticalError, MB_OK);
     Result := False;
     Exit;
   end;
@@ -107,7 +115,7 @@ begin
   if (Ver.Major < 10) or ((Ver.Major = 10) and (Ver.Build < 17063)) then
   begin
     if not WizardSilent then
-      MsgBox('GDXv2 requires Windows 10 build 17063 (version 1803) or newer.', mbCriticalError, MB_OK);
+      MsgBox('Wandering Duo requires Windows 10 build 17063 (version 1803) or newer.', mbCriticalError, MB_OK);
     Result := False;
     Exit;
   end;
@@ -134,14 +142,14 @@ begin
     WizardForm.WelcomeLabel2.Caption :=
       WizardForm.WelcomeLabel2.Caption + #13#10#13#10 +
       'Detected OS: ' + DetectedOsSummary + #13#10 +
-      'Recommended mode: Core Game (EOS/EAC x64 disabled by default on ARM64).';
+      'Recommended mode: Core Game (EAC kernel service disabled by default on ARM64).';
   end
   else
   begin
     WizardForm.WelcomeLabel2.Caption :=
       WizardForm.WelcomeLabel2.Caption + #13#10#13#10 +
       'Detected OS: ' + DetectedOsSummary + #13#10 +
-      'Recommended mode: Full installation (Game + EOS SDK & Easy Anti-Cheat).';
+      'Recommended mode: Full installation (Wandering Duo + EOS v1.20 & Easy Anti-Cheat).';
   end;
 end;
 
@@ -188,41 +196,49 @@ begin
   if (not FileExists(RtExe)) or (CompareText(GetSHA256OfFile(RtExe), GODOT_EXE_SHA256) <> 0) then
     RaiseException('SHA-256 verification failed for Godot 4.7.2 runtime.');
 
-  if not FileCopy(RtExe, AppDir + '\gdxv2.exe', False) then
-    RaiseException('Failed to copy gdxv2.exe to installation directory.');
+  if not FileCopy(RtExe, AppDir + '\WanderingDuo.exe', False) then
+    RaiseException('Failed to copy WanderingDuo.exe to installation directory.');
 
-  // 2. Download & SHA-256 verify EOSG native runtime DLLs (required by eosg.gdextension)
-  WizardForm.StatusLabel.Caption := 'Downloading EOS runtime libraries (12 MB)...';
+  // 2. Download & SHA-256 verify EOSG GDExtension bridge DLL (keep bundled EOS SDK v1.20.1.2 DLL!)
+  WizardForm.StatusLabel.Caption := 'Downloading EOSG bridge libraries...';
   EosZip := TmpDir + '\eosg_win.zip';
   EosOutDir := TmpDir + '\eos_out';
   ForceDirectories(EosOutDir);
 
   if not Exec(SysDir + '\curl.exe', '-sSL --fail --retry 3 -o "' + EosZip + '" "' + EOSG_ZIP_URL + '"', TmpDir, SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
-    RaiseException('Failed to download EOS runtime (exit code ' + IntToStr(ResultCode) + ').');
+    RaiseException('Failed to download EOSG bridge (exit code ' + IntToStr(ResultCode) + ').');
 
   if CompareText(GetSHA256OfFile(EosZip), EOSG_ZIP_SHA256) <> 0 then
-    RaiseException('SHA-256 verification failed for EOS runtime archive.');
+    RaiseException('SHA-256 verification failed for EOSG bridge archive.');
 
   if not Exec(SysDir + '\tar.exe', '-xf "' + EosZip + '" -C "' + EosOutDir + '"', TmpDir, SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
-    RaiseException('Failed to extract EOS runtime (exit code ' + IntToStr(ResultCode) + ').');
+    RaiseException('Failed to extract EOSG bridge (exit code ' + IntToStr(ResultCode) + ').');
 
   EosBinDir := EosOutDir + '\epic-online-services-godot\addons\epic-online-services-godot\bin\windows';
-  FileCopy(EosBinDir + '\EOSSDK-Win64-Shipping.dll', AppDir + '\EOSSDK-Win64-Shipping.dll', False);
+  // Only copy fallback EOSSDK DLL if v1.20.1.2 wasn't already bundled
+  if not FileExists(AppDir + '\EOSSDK-Win64-Shipping.dll') then
+    FileCopy(EosBinDir + '\EOSSDK-Win64-Shipping.dll', AppDir + '\EOSSDK-Win64-Shipping.dll', False);
   FileCopy(EosBinDir + '\libeosg.windows.template_release.x86_64.dll', AppDir + '\libeosg.windows.template_release.x86_64.dll', False);
   FileCopy(EosBinDir + '\x64\xaudio2_9redist.dll', AppDir + '\xaudio2_9redist.dll', False);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  SaveDir: String;
+  SaveDir, LegacyDir: String;
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    SaveDir := ExpandConstant('{userappdata}\Godot\app_userdata\gdxv2');
-    if DirExists(SaveDir) and (not UninstallSilent) then
+    SaveDir := ExpandConstant('{userappdata}\Godot\app_userdata\Wandering Duo');
+    LegacyDir := ExpandConstant('{userappdata}\Godot\app_userdata\gdxv2');
+    if (DirExists(SaveDir) or DirExists(LegacyDir)) and (not UninstallSilent) then
     begin
       if MsgBox('Remove saved progress, settings, and cache from:' + #13#10 + SaveDir + '?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
-        DelTree(SaveDir, True, True, True);
+      begin
+        if DirExists(SaveDir) then
+          DelTree(SaveDir, True, True, True);
+        if DirExists(LegacyDir) then
+          DelTree(LegacyDir, True, True, True);
+      end;
     end;
   end;
 end;

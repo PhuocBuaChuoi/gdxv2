@@ -16,11 +16,15 @@ const CORE_CAMPAIGN_LEVELS := [
 const EDITOR_SCENE := "res://ui/level_editor.tscn"
 const HUB_SCENE := "res://ui/custom_levels_hub.tscn"
 const Skins = preload("res://resources/character_skins.gd")
+const EacCrypto = preload("res://autoloads/eos_eac_manager.gd")
 
 signal coins_changed(new_total: int)
 signal skins_changed()
+signal save_tamper_detected(reason: String)
 
 var save_path: String = "user://save_data.cfg"
+var save_integrity_ok: bool = true
+var last_save_tamper_reason: String = ""
 var levels: Array[String] = []
 var campaign_total: int = 0
 var custom_meta: Dictionary = {}
@@ -289,6 +293,15 @@ func reload_current_level() -> bool:
 func record_result(index: int, time_taken: float, death_count: int) -> void:
 	if index < 0:
 		return
+	var eac := get_node_or_null("/root/EosEacManager")
+	if eac != null and eac.has_method("validate_level_clear"):
+		var check: Dictionary = eac.call("validate_level_clear", time_taken, death_count, is_custom_index(index))
+		if not bool(check.get("ok", true)):
+			last_coins_earned = 0
+			last_first_clear_bonus = false
+			return
+	elif is_nan(time_taken) or is_inf(time_taken) or time_taken < 0.0 or death_count < 0:
+		return
 	if not is_custom_index(index):
 		unlocked = mini(maxi(unlocked, index + 2), maxi(campaign_total, 1))
 	var key := str(index)
@@ -394,6 +407,33 @@ func best_record_for(index: int) -> Dictionary:
 	return {}
 
 
+func _compute_save_hmac(cfg: ConfigFile) -> String:
+	var payload := JSON.stringify({
+		"unlocked": int(cfg.get_value("progress", "unlocked", 1)),
+		"best": cfg.get_value("progress", "best", {}),
+		"coins": int(cfg.get_value("economy", "coins", 0)),
+		"claimed_first_clear": cfg.get_value("economy", "claimed_first_clear", {}),
+		"owned": cfg.get_value("skins", "owned", ["bird", "frog"]),
+		"p1": str(cfg.get_value("skins", "p1", "bird")),
+		"p2": str(cfg.get_value("skins", "p2", "frog")),
+	})
+	return EacCrypto.compute_hmac_sha256(EacCrypto.derive_integrity_key("save_data"), payload.to_utf8_buffer())
+
+
+func verify_save_integrity(path_override: String = "") -> Dictionary:
+	var target := path_override if path_override != "" else save_path
+	var cfg := ConfigFile.new()
+	if cfg.load(target) != OK:
+		return {"ok": true, "signed": false, "reason": "missing_file"}
+	if not cfg.has_section_key("security", "hmac"):
+		return {"ok": true, "signed": false, "reason": "legacy_unsigned"}
+	var stored := str(cfg.get_value("security", "hmac", "")).strip_edges().to_lower()
+	var expect := _compute_save_hmac(cfg)
+	if stored != expect:
+		return {"ok": false, "signed": true, "reason": "hmac_mismatch"}
+	return {"ok": true, "signed": true, "reason": "verified"}
+
+
 func save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(save_path)
@@ -404,6 +444,8 @@ func save_progress() -> void:
 	cfg.set_value("skins", "owned", owned_skins)
 	cfg.set_value("skins", "p1", equipped_skin_p1)
 	cfg.set_value("skins", "p2", equipped_skin_p2)
+	cfg.set_value("security", "version", 1)
+	cfg.set_value("security", "hmac", _compute_save_hmac(cfg))
 	cfg.save(save_path)
 
 
@@ -411,6 +453,25 @@ func load_progress() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path) != OK:
 		return
+	var check := verify_save_integrity(save_path)
+	if not bool(check.get("ok", true)):
+		save_integrity_ok = false
+		last_save_tamper_reason = str(check.get("reason", "hmac_mismatch"))
+		# Từ chối dữ liệu bị sửa đổi trái phép, khôi phục trạng thái an toàn
+		unlocked = 1
+		best = {}
+		coins = 100
+		claimed_first_clear = {}
+		owned_skins = ["bird", "frog"]
+		equipped_skin_p1 = "bird"
+		equipped_skin_p2 = "frog"
+		save_tamper_detected.emit(last_save_tamper_reason)
+		var eac := get_node_or_null("/root/EosEacManager")
+		if eac != null and eac.has_method("report_local_tamper"):
+			eac.call("report_local_tamper", EacCrypto.VIOLATION_LOCAL_SAVE_TAMPER, "Phát hiện chỉnh sửa trái phép tệp lưu save_data.cfg (" + last_save_tamper_reason + ")")
+		return
+	save_integrity_ok = true
+	last_save_tamper_reason = ""
 	unlocked = int(cfg.get_value("progress", "unlocked", 1))
 	unlocked = clampi(unlocked, 1, maxi(campaign_total if campaign_total > 0 else level_count(), 1))
 	best = cfg.get_value("progress", "best", {}) as Dictionary

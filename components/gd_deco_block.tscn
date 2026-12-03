@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://components/gd_deco_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gd_deco_grid.png" id="2"]
+
+[node name="GdDecoBlock" type="Node2D"]
+z_index = -1
+script = ExtResource("1")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2")

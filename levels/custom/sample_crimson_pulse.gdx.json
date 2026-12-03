@@ -1,0 +1,167 @@
+{
+  "format": "gdxv2-level",
+  "version": 1,
+  "id": "sample_crimson_pulse",
+  "name": "Sample 1: Crimson Pulse (GD Deco & Triggers)",
+  "author": "Wandering Duo",
+  "background": "VOLCANO",
+  "dim": 0.52,
+  "terrain_color": [1.0, 0.22, 0.34, 1.0],
+  "deco_color": [1.0, 0.78, 0.18, 1.0],
+  "start_form_p1": "CUBE",
+  "start_form_p2": "CUBE",
+  "grid_cols": 48,
+  "grid_rows": 12,
+  "ascii_map": [
+    "############                                    ",
+    "############    .       .       .       .       ",
+    "                                                ",
+    "                                                ",
+    "                                                ",
+    "                                                ",
+    "                   ---         ---      ########",
+    "                                        ########",
+    "                                        ########",
+    "=========    ========    ========    ===========",
+    "################################################",
+    "################################################"
+  ],
+  "spawn_p1": [120.0, 384.0],
+  "spawn_p2": [192.0, 384.0],
+  "objects": [
+    {
+      "uid": "sign_1",
+      "type": "ControlSign",
+      "container": "Root",
+      "pos": [120.0, 144.0],
+      "props": {
+        "text": "CRIMSON PULSE — TOUCH & BUTTON COLOR TRIGGERS + GD DECO",
+        "font_size": 15
+      }
+    },
+    {
+      "uid": "gd_grid_1",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [312.0, 384.0],
+      "props": {"block_type": 0, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.78, 0.18, 1.0]}
+    },
+    {
+      "uid": "gd_pillar_1",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [312.0, 336.0],
+      "props": {"block_type": 3, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.78, 0.18, 1.0]}
+    },
+    {
+      "uid": "gd_gear_1",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [552.0, 240.0],
+      "props": {"block_type": 5, "block_scale": 1.4, "spin_speed": 2.2, "pulse_amount": 0.0, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.78, 0.18, 1.0]}
+    },
+    {
+      "uid": "gd_chevron_1",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [768.0, 384.0],
+      "props": {"block_type": 1, "block_scale": 1.0, "spin_speed": 0.0, "pulse_amount": 0.25, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.78, 0.18, 1.0]}
+    },
+    {
+      "uid": "gd_diamond_1",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [1200.0, 264.0],
+      "props": {"block_type": 2, "block_scale": 1.25, "spin_speed": 0.0, "pulse_amount": 0.45, "rotation_deg": 0.0, "color_channel": 1, "custom_color": [1.0, 0.22, 0.34, 1.0]}
+    },
+    {
+      "uid": "gd_frame_1",
+      "type": "GdDecoBlock",
+      "container": "Decorations",
+      "pos": [1680.0, 360.0],
+      "props": {"block_type": 4, "block_scale": 1.5, "spin_speed": 0.0, "pulse_amount": 0.2, "rotation_deg": 0.0, "color_channel": 0, "custom_color": [1.0, 0.78, 0.18, 1.0]}
+    },
+    {
+      "uid": "pad_1",
+      "type": "JumpPad",
+      "container": "Mechanisms",
+      "pos": [384.0, 424.0],
+      "props": {"pad_type": 0, "rotation_deg": 0.0}
+    },
+    {
+      "uid": "spike_pit_1",
+      "type": "SpikeHazard",
+      "container": "Hazards",
+      "pos": [528.0, 468.0],
+      "props": {"hazard_type": 0, "tile_count": 3, "orientation": 0}
+    },
+    {
+      "uid": "col_touch_gold",
+      "type": "ColorTrigger",
+      "container": "Mechanisms",
+      "pos": [912.0, 336.0],
+      "props": {
+        "condition_type": 0,
+        "target_channel": 0,
+        "target_color": [1.0, 0.68, 0.12, 1.0],
+        "duration": 0.5,
+        "one_shot": true,
+        "revert_on_release": false,
+        "required_player": "BOTH",
+        "required_form": "CUBE",
+        "trigger_time": 0.0,
+        "zone_height": 240.0,
+        "require_all": false,
+        "linked_uids": []
+      }
+    },
+    {
+      "uid": "btn_gate",
+      "type": "PressureButton",
+      "container": "Mechanisms",
+      "pos": [1104.0, 428.0],
+      "props": {"mode": 1, "activator": 0, "pair_window": 0.5, "paired_uid": "", "rotation_deg": 0.0}
+    },
+    {
+      "uid": "col_btn_emerald",
+      "type": "ColorTrigger",
+      "container": "Mechanisms",
+      "pos": [1152.0, 312.0],
+      "props": {
+        "condition_type": 1,
+        "target_channel": 2,
+        "target_color": [0.16, 0.96, 0.56, 1.0],
+        "duration": 0.4,
+        "one_shot": false,
+        "revert_on_release": true,
+        "required_player": "BOTH",
+        "required_form": "CUBE",
+        "trigger_time": 0.0,
+        "zone_height": 96.0,
+        "require_all": false,
+        "linked_uids": ["btn_gate"]
+      }
+    },
+    {
+      "uid": "gate_mid",
+      "type": "EnergyGate",
+      "container": "Mechanisms",
+      "pos": [1464.0, 360.0],
+      "props": {"gate_size": [2, 3], "require_all": false, "open_time": 0.18, "linked_uids": ["btn_gate"]}
+    },
+    {
+      "uid": "cp_1",
+      "type": "RestorePoint",
+      "container": "Checkpoints",
+      "pos": [1008.0, 396.0],
+      "props": {"checkpoint_order": 1, "require_both_players": false}
+    },
+    {
+      "uid": "goal_1",
+      "type": "DualExitGate",
+      "container": "Mechanisms",
+      "pos": [1824.0, 384.0],
+      "props": {"hold_time": 0.5}
+    }
+  ]
+}

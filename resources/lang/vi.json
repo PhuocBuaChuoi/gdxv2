@@ -255,5 +255,18 @@
   "keybind_reset": "Khôi Phục Mặc Định",
   "keybind_reset_done": "Đã khôi phục phím mặc định.",
   "controls_hint_fmt": "P1: %s Di chuyển · %s Nhảy · %s Kỹ năng   |   P2: %s Di chuyển · %s Nhảy · %s Kỹ năng   |   %s: Checkpoint",
-  "menu_dance_hint_fmt": "%s: P1 Nhảy · %s: P2 Nhảy · Bấm nhân vật để tương tác!"
+  "menu_dance_hint_fmt": "%s: P1 Nhảy · %s: P2 Nhảy · Bấm nhân vật để tương tác!",
+  "ed_obj_gd_grid": "Khối Lưới GD",
+  "ed_obj_gd_chevron": "Khối Mũi Tên GD",
+  "ed_obj_gd_diamond": "Lõi Kim Cương GD",
+  "ed_obj_gd_pillar": "Cột Năng Lượng GD",
+  "ed_obj_gd_frame": "Khung Holo GD",
+  "ed_obj_gd_gear": "Bánh Răng Neon GD",
+  "ed_obj_color_trigger": "Bộ Đổi Màu (RGBA)",
+  "ed_prop_color_channel": "Kênh màu",
+  "ed_prop_custom_rgba": "Màu RGBA riêng",
+  "ed_prop_trigger_cond": "Điều kiện đổi màu",
+  "ed_prop_color_target": "Đích đổi màu",
+  "ed_prop_target_rgba": "Màu đích (RGBA)",
+  "ed_prop_fade_time": "Thời gian chuyển (s)"
 }

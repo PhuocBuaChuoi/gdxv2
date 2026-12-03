@@ -64,6 +64,11 @@ var _syncing_ui: bool = false
 @onready var _zoom_lbl: Label = $RootVBox/StatusBar/ZoomLabel
 @onready var _coords_lbl: Label = $RootVBox/StatusBar/CoordsLabel
 
+var _terrain_color_btn: ColorPickerButton = null
+var _deco_color_btn: ColorPickerButton = null
+var _terrain_color_lbl: Label = null
+var _deco_color_lbl: Label = null
+
 
 func _ready() -> void:
 	var mgr := get_node_or_null("/root/LevelManager")
@@ -77,6 +82,7 @@ func _ready() -> void:
 		source_path = ""
 
 	_setup_toolbar_options()
+	_setup_color_toolbar()
 	_populate_palette()
 	_bind_signals()
 
@@ -117,6 +123,55 @@ func _setup_toolbar_options() -> void:
 	for f: String in FORMS:
 		_p1_opt.add_item("P1: " + f)
 		_p2_opt.add_item("P2: " + f)
+
+
+func _setup_color_toolbar() -> void:
+	var action_row := get_node_or_null("RootVBox/TopBar/TopVBox/ActionRow") as HBoxContainer
+	if action_row == null or _terrain_color_btn != null:
+		return
+	var sep := VSeparator.new()
+	action_row.add_child(sep)
+	_terrain_color_lbl = Label.new()
+	_terrain_color_lbl.text = "Block:"
+	_terrain_color_lbl.add_theme_font_size_override("font_size", 13)
+	action_row.add_child(_terrain_color_lbl)
+	_terrain_color_btn = ColorPickerButton.new()
+	_terrain_color_btn.name = "TerrainColorBtn"
+	_terrain_color_btn.edit_alpha = true
+	_terrain_color_btn.custom_minimum_size = Vector2(36, 28)
+	_terrain_color_btn.color = LevelColorStyle.DEFAULT_TERRAIN_COLOR
+	_terrain_color_btn.color_changed.connect(func(c: Color) -> void:
+		if _syncing_ui:
+			return
+		level_data["terrain_color"] = LevelColorStyle.color_to_array(c)
+		_canvas.rebuild_all()
+	)
+	_terrain_color_btn.popup_closed.connect(func() -> void:
+		if not _syncing_ui:
+			_push_snapshot(level_data)
+	)
+	action_row.add_child(_terrain_color_btn)
+
+	_deco_color_lbl = Label.new()
+	_deco_color_lbl.text = "Deco:"
+	_deco_color_lbl.add_theme_font_size_override("font_size", 13)
+	action_row.add_child(_deco_color_lbl)
+	_deco_color_btn = ColorPickerButton.new()
+	_deco_color_btn.name = "DecoColorBtn"
+	_deco_color_btn.edit_alpha = true
+	_deco_color_btn.custom_minimum_size = Vector2(36, 28)
+	_deco_color_btn.color = LevelColorStyle.DEFAULT_DECO_COLOR
+	_deco_color_btn.color_changed.connect(func(c: Color) -> void:
+		if _syncing_ui:
+			return
+		level_data["deco_color"] = LevelColorStyle.color_to_array(c)
+		_canvas.rebuild_all()
+	)
+	_deco_color_btn.popup_closed.connect(func() -> void:
+		if not _syncing_ui:
+			_push_snapshot(level_data)
+	)
+	action_row.add_child(_deco_color_btn)
 
 
 func _refresh_template_options() -> void:
@@ -195,6 +250,10 @@ func _sync_toolbar_from_data() -> void:
 	_dim_committed = dv
 	_p1_opt.selected = maxi(0, FORMS.find(str(level_data.get("start_form_p1", "CUBE"))))
 	_p2_opt.selected = maxi(0, FORMS.find(str(level_data.get("start_form_p2", "CUBE"))))
+	if _terrain_color_btn != null:
+		_terrain_color_btn.color = LevelColorStyle.color_from_variant(level_data.get("terrain_color", null), LevelColorStyle.DEFAULT_TERRAIN_COLOR)
+	if _deco_color_btn != null:
+		_deco_color_btn.color = LevelColorStyle.color_from_variant(level_data.get("deco_color", null), LevelColorStyle.DEFAULT_DECO_COLOR)
 	_update_toggle_buttons()
 	_update_telemetry()
 	_syncing_ui = false

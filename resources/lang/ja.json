@@ -255,5 +255,18 @@
   "keybind_reset": "初期設定に戻す",
   "keybind_reset_done": "キー設定を初期値に戻しました。",
   "controls_hint_fmt": "P1: %s 移動 · %s ジャンプ · %s アクション   |   P2: %s 移動 · %s ジャンプ · %s アクション   |   %s: チェックポイント",
-  "menu_dance_hint_fmt": "%s: P1 ジャンプ · %s: P2 ジャンプ · キャラをクリックしてジャンプ！"
+  "menu_dance_hint_fmt": "%s: P1 ジャンプ · %s: P2 ジャンプ · キャラをクリックしてジャンプ！",
+  "ed_obj_gd_grid": "GDネオングリッド",
+  "ed_obj_gd_chevron": "GDシェブロンコア",
+  "ed_obj_gd_diamond": "GDダイヤコア",
+  "ed_obj_gd_pillar": "GDサイバー柱",
+  "ed_obj_gd_frame": "GDホロフレーム",
+  "ed_obj_gd_gear": "GDサイバーギア",
+  "ed_obj_color_trigger": "カラートリガー",
+  "ed_prop_color_channel": "カラーチャンネル",
+  "ed_prop_custom_rgba": "カスタムRGBA",
+  "ed_prop_trigger_cond": "発動条件",
+  "ed_prop_color_target": "対象チャンネル",
+  "ed_prop_target_rgba": "目標RGBA",
+  "ed_prop_fade_time": "遷移時間(秒)"
 }

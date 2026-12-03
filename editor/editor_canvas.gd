@@ -34,6 +34,8 @@ var _terrain: TileMapLayer
 var _objects_layer: Node2D
 var _overlay: _CanvasOverlay
 var _camera: Camera2D
+var _terrain_mat: ShaderMaterial = null
+var _deco_mat: ShaderMaterial = null
 
 var _painting_tile: bool = false
 var _erasing_drag: bool = false
@@ -232,10 +234,26 @@ func rebuild_all() -> void:
 		_bg.set("dim", float(level_data.get("dim", 0.55)))
 		if _bg.has_method("apply_background"):
 			_bg.call("apply_background")
+	_sync_color_materials()
 	_repaint_terrain()
 	_rebuild_object_previews()
 	if _overlay != null:
 		_overlay.queue_redraw()
+
+
+func _sync_color_materials() -> void:
+	var tcol := LevelColorStyle.color_from_variant(level_data.get("terrain_color", null), LevelColorStyle.DEFAULT_TERRAIN_COLOR)
+	var dcol := LevelColorStyle.color_from_variant(level_data.get("deco_color", null), LevelColorStyle.DEFAULT_DECO_COLOR)
+	if _terrain_mat == null:
+		_terrain_mat = LevelColorStyle.make_recolor_material(tcol)
+	else:
+		LevelColorStyle.update_material_color(_terrain_mat, tcol)
+	if _deco_mat == null:
+		_deco_mat = LevelColorStyle.make_recolor_material(dcol)
+	else:
+		LevelColorStyle.update_material_color(_deco_mat, dcol)
+	if _terrain != null:
+		_terrain.material = _terrain_mat
 
 
 func _repaint_terrain() -> void:
@@ -425,6 +443,34 @@ func _populate_preview_visual(holder: Node2D, obj: Dictionary) -> void:
 			var offsets := {0: Vector2(0, -48), 1: Vector2(0, -24), 2: Vector2(0, -16), 3: Vector2(0, 32), 4: Vector2(0, -32), 5: Vector2(0, -24)}
 			spr.position = offsets.get(pt, Vector2.ZERO)
 			spr.flip_h = bool(props.get("flip_h", false))
+			spr.material = _deco_mat
+		elif obj_type == "GdDecoBlock":
+			var sc := clampf(float(props.get("block_scale", 1.0)), 0.25, 4.0)
+			spr.scale = Vector2(sc, sc)
+			spr.rotation_degrees = float(props.get("rotation_deg", 0.0))
+			var ch := int(props.get("color_channel", 0))
+			if ch == 2:
+				var ccol := LevelColorStyle.color_from_variant(props.get("custom_color", null), LevelColorStyle.DEFAULT_DECO_COLOR)
+				spr.material = LevelColorStyle.make_recolor_material(ccol)
+			elif ch == 1:
+				spr.material = _terrain_mat
+			else:
+				spr.material = _deco_mat
+		elif obj_type == "ColorTrigger":
+			var tcol := LevelColorStyle.color_from_variant(props.get("target_color", null), Color(1.0, 0.25, 0.45, 1.0))
+			var zh := clampf(float(props.get("zone_height", 192.0)), 48.0, 960.0)
+			var zone := ColorRect.new()
+			zone.position = Vector2(-24.0, -zh * 0.5)
+			zone.size = Vector2(48.0, zh)
+			zone.color = Color(tcol.r, tcol.g, tcol.b, 0.16)
+			zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder.add_child(zone)
+			var badge := ColorRect.new()
+			badge.position = Vector2(12.0, -22.0)
+			badge.size = Vector2(14.0, 14.0)
+			badge.color = tcol
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder.add_child(badge)
 		holder.add_child(spr)
 
 

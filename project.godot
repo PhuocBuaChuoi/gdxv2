@@ -10,9 +10,9 @@ config_version=5
 
 [application]
 
-config/name="gdxv2"
-config/description="2D Game built with Godot 4.7.2"
-config/version="0.1.0"
+config/name="Wandering Duo"
+config/description="Wandering Duo — 2D Neon Co-op Platformer built with Godot 4.7.2"
+config/version="1.0.0"
 run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/sprites/app_icon.png"

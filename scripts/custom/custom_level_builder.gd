@@ -94,6 +94,8 @@ static func build_scene(data: Dictionary, level_index: int = 0, source_path: Str
 	if not (bg_theme in CustomLevelCatalog.STAGE_THEMES):
 		bg_theme = "FOREST"
 	root.set("background", bg_theme)
+	root.set("terrain_color", LevelColorStyle.color_from_variant(data.get("terrain_color", null), LevelColorStyle.DEFAULT_TERRAIN_COLOR))
+	root.set("deco_color", LevelColorStyle.color_from_variant(data.get("deco_color", null), LevelColorStyle.DEFAULT_DECO_COLOR))
 	root.set("start_form_p1", StringName(_safe_str(data.get("start_form_p1", "CUBE"), "CUBE")))
 	root.set("start_form_p2", StringName(_safe_str(data.get("start_form_p2", "CUBE"), "CUBE")))
 
@@ -182,7 +184,7 @@ static func build_scene(data: Dictionary, level_index: int = 0, source_path: Str
 			else:
 				uid_map[uid] = node
 
-		if obj_type == "MechanizedPlatform" or obj_type == "EnergyGate":
+		if obj_type == "MechanizedPlatform" or obj_type == "EnergyGate" or obj_type == "ColorTrigger":
 			var uids_v: Variant = props.get("linked_uids", [])
 			if uids_v is Array:
 				pending_links.append({"node": node, "type": obj_type, "uids": uids_v})
@@ -194,7 +196,7 @@ static func build_scene(data: Dictionary, level_index: int = 0, source_path: Str
 	for entry in pending_links:
 		var node := entry["node"] as Node
 		var entry_type := str(entry["type"])
-		if entry_type == "MechanizedPlatform" or entry_type == "EnergyGate":
+		if entry_type == "MechanizedPlatform" or entry_type == "EnergyGate" or entry_type == "ColorTrigger":
 			var paths: Array[NodePath] = []
 			var seen_targets: Dictionary = {}
 			var uid_list := entry.get("uids", []) as Array
@@ -279,3 +281,23 @@ static func apply_object_props(node: Node2D, obj_type: String, props: Dictionary
 			node.set("prop_type", _safe_int(props.get("prop_type", 0), 0))
 			node.set("flip_h", _safe_bool(props.get("flip_h", false), false))
 			node.rotation_degrees = _safe_float(props.get("rotation_deg", 0.0), 0.0)
+		"GdDecoBlock":
+			node.set("block_type", _safe_int(props.get("block_type", 0), 0))
+			node.set("block_scale", _safe_float(props.get("block_scale", 1.0), 1.0))
+			node.set("spin_speed", _safe_float(props.get("spin_speed", 0.0), 0.0))
+			node.set("pulse_amount", _safe_float(props.get("pulse_amount", 0.0), 0.0))
+			node.set("rotation_step_deg", _safe_float(props.get("rotation_deg", 0.0), 0.0))
+			node.set("color_channel", _safe_int(props.get("color_channel", 0), 0))
+			node.set("custom_color", LevelColorStyle.color_from_variant(props.get("custom_color", null), LevelColorStyle.DEFAULT_DECO_COLOR))
+		"ColorTrigger":
+			node.set("condition_type", _safe_int(props.get("condition_type", 0), 0))
+			node.set("target_channel", _safe_int(props.get("target_channel", 2), 2))
+			node.set("target_color", LevelColorStyle.color_from_variant(props.get("target_color", null), Color(1.0, 0.25, 0.45, 1.0)))
+			node.set("duration", _safe_float(props.get("duration", 0.45), 0.45))
+			node.set("one_shot", _safe_bool(props.get("one_shot", true), true))
+			node.set("revert_on_release", _safe_bool(props.get("revert_on_release", false), false))
+			node.set("required_player", StringName(_safe_str(props.get("required_player", "BOTH"), "BOTH")))
+			node.set("required_form", StringName(_safe_str(props.get("required_form", "SHIP"), "SHIP")))
+			node.set("trigger_time", _safe_float(props.get("trigger_time", 3.0), 3.0))
+			node.set("zone_height", _safe_float(props.get("zone_height", 192.0), 192.0))
+			node.set("require_all", _safe_bool(props.get("require_all", false), false))

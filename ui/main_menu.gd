@@ -47,6 +47,9 @@ var _keybind_cb: Callable
 
 
 func _ready() -> void:
+	var av := get_node_or_null("/root/AssetVault")
+	if av != null and av.has_method("evict_gameplay_caches"):
+		av.call("evict_gameplay_caches")
 	if manager == null:
 		manager = get_node_or_null("/root/LevelManager")
 	KeybindMgr.apply_saved_bindings()
@@ -141,7 +144,16 @@ func _run_release_self_check() -> void:
 	)
 	var eos_ok := Engine.has_singleton("IEOS")
 	var eos_ver := str(eos.get("sdk_version")) if eos != null else ""
+	var manifest_res: Dictionary = eos.call("verify_release_manifest") if eos != null and eos.has_method("verify_release_manifest") else {"ok": true, "present": false}
+	var manifest_ok := bool(manifest_res.get("ok", false))
+	var samples_ok := (
+		ResourceLoader.exists("res://levels/custom/sample_crimson_pulse.gdx.json")
+		and ResourceLoader.exists("res://levels/custom/sample_emerald_skies.gdx.json")
+		and ResourceLoader.exists("res://levels/custom/sample_violet_prism.gdx.json")
+	)
+	var pre_decompressed := int((av.call("stats") as Dictionary).get("bytes_decompressed_ram", -1)) if av != null else -1
 	print("RELEASE_SELF_CHECK=" + JSON.stringify({
+		"app_name": str(ProjectSettings.get_setting("application/config/name", "")),
 		"scene": "MainMenu",
 		"campaign_total": camp_cnt,
 		"levels_head": lvls.slice(0, 6),
@@ -149,12 +161,15 @@ func _run_release_self_check() -> void:
 		"terrain_cells_per_level": terrain_cells,
 		"terrain_ok": terrain_ok,
 		"editor_icons_ok": editor_icons_ok,
+		"samples_ok": samples_ok,
 		"vault_mounted": vault_ok,
 		"vault_ufo_loaded": ufo_ok,
+		"vault_bytes_decompressed_ram": pre_decompressed,
 		"eos_loaded": eos_ok,
 		"eos_version": eos_ver,
+		"manifest_check": manifest_res,
 	}))
-	var ok := (camp_cnt == 6 and all_loadable and terrain_ok and editor_icons_ok and vault_ok and ufo_ok and eos_ok)
+	var ok := (camp_cnt == 6 and all_loadable and terrain_ok and editor_icons_ok and samples_ok and vault_ok and ufo_ok and eos_ok and manifest_ok)
 	get_tree().quit(0 if ok else 2)
 
 

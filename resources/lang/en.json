@@ -255,5 +255,18 @@
   "keybind_reset": "Reset Defaults",
   "keybind_reset_done": "Default keybinds restored.",
   "controls_hint_fmt": "P1: %s Move · %s Jump · %s Action   |   P2: %s Move · %s Jump · %s Action   |   %s: Checkpoint",
-  "menu_dance_hint_fmt": "%s: P1 Jump · %s: P2 Jump · Click character to bounce!"
+  "menu_dance_hint_fmt": "%s: P1 Jump · %s: P2 Jump · Click character to bounce!",
+  "ed_obj_gd_grid": "GD Neon Grid",
+  "ed_obj_gd_chevron": "GD Chevron Core",
+  "ed_obj_gd_diamond": "GD Diamond Core",
+  "ed_obj_gd_pillar": "GD Cyber Pillar",
+  "ed_obj_gd_frame": "GD Holo Frame",
+  "ed_obj_gd_gear": "GD Cyber Gear",
+  "ed_obj_color_trigger": "Color Trigger (RGBA)",
+  "ed_prop_color_channel": "Color Channel",
+  "ed_prop_custom_rgba": "Custom RGBA",
+  "ed_prop_trigger_cond": "Trigger Condition",
+  "ed_prop_color_target": "Target Channel",
+  "ed_prop_target_rgba": "Target RGBA",
+  "ed_prop_fade_time": "Fade Time (s)"
 }

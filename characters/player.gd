@@ -10,10 +10,15 @@ signal death_requested(player_id: int, death_pos: Vector2)
 const Shapes = preload("res://scripts/procedural_shapes.gd")
 const Palette = preload("res://resources/color_palette.gd")
 const Skins = preload("res://resources/character_skins.gd")
-const TEX_SHIP_P1 := preload("res://assets/sprites/player_ship.png")
-const TEX_SHIP_P2 := preload("res://assets/sprites/player_ship_p2.png")
-const TEX_UFO_P1 := preload("res://assets/sprites/player_ufo.png")
-const TEX_UFO_P2 := preload("res://assets/sprites/player_ufo_p2.png")
+const SHIP_P1_PATH := "res://assets/sprites/player_ship.png"
+const SHIP_P2_PATH := "res://assets/sprites/player_ship_p2.png"
+const SHIP_P1_ALT_PATH := "res://assets/sprites/player_ship_alt.png"
+const SHIP_P2_ALT_PATH := "res://assets/sprites/player_ship_p2_alt.png"
+const UFO_P1_PATH := "res://assets/sprites/player_ufo.png"
+const UFO_P2_PATH := "res://assets/sprites/player_ufo_p2.png"
+const UFO_P1_ALT_PATH := "res://assets/sprites/player_ufo_alt.png"
+const UFO_P2_ALT_PATH := "res://assets/sprites/player_ufo_p2_alt.png"
+const ALT_VEHICLE_SKINS := ["cyber_cat", "astro_bot", "plasma_fox", "shadow_ninja", "solar_dragon"]
 const BASE_GRAVITY: float = 1800.0
 const MOVE_SPEED: float = 420.0
 const MOVE_ACCEL: float = 4000.0
@@ -454,6 +459,29 @@ func _get_dash_state() -> DashState:
 	return null
 
 
+func _load_vehicle_texture(res_path: String) -> Texture2D:
+	var av := get_node_or_null("/root/AssetVault")
+	if av != null and av.has_method("get_texture"):
+		var vt: Texture2D = av.call("get_texture", res_path) as Texture2D
+		if vt != null:
+			return vt
+	if ResourceLoader.exists(res_path):
+		return load(res_path) as Texture2D
+	return null
+
+
+func _pick_ship_texture() -> Texture2D:
+	var use_alt := ALT_VEHICLE_SKINS.has(skin.to_lower())
+	var p := (SHIP_P1_ALT_PATH if use_alt else SHIP_P1_PATH) if player_id == 1 else (SHIP_P2_ALT_PATH if use_alt else SHIP_P2_PATH)
+	return _load_vehicle_texture(p)
+
+
+func _pick_ufo_texture() -> Texture2D:
+	var use_alt := ALT_VEHICLE_SKINS.has(skin.to_lower())
+	var p := (UFO_P1_ALT_PATH if use_alt else UFO_P1_PATH) if player_id == 1 else (UFO_P2_ALT_PATH if use_alt else UFO_P2_PATH)
+	return _load_vehicle_texture(p)
+
+
 func _setup_ship_visual() -> void:
 	var ship_container := visual_root.get_node_or_null("FormVisuals/ShipVisual") as Node2D
 	if ship_container == null:
@@ -463,7 +491,7 @@ func _setup_ship_visual() -> void:
 		c.queue_free()
 	_ship_sprite = Sprite2D.new()
 	_ship_sprite.name = "ShipSprite"
-	_ship_sprite.texture = TEX_SHIP_P1 if player_id == 1 else TEX_SHIP_P2
+	_ship_sprite.texture = _pick_ship_texture()
 	_ship_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ship_sprite.centered = true
 	_ship_sprite.z_index = 2
@@ -479,7 +507,7 @@ func _setup_ufo_visual() -> void:
 		c.queue_free()
 	_ufo_sprite = Sprite2D.new()
 	_ufo_sprite.name = "UfoSprite"
-	_ufo_sprite.texture = TEX_UFO_P1 if player_id == 1 else TEX_UFO_P2
+	_ufo_sprite.texture = _pick_ufo_texture()
 	_ufo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ufo_sprite.centered = true
 	_ufo_sprite.z_index = 2
@@ -519,6 +547,10 @@ func set_skin(new_skin: String) -> void:
 	_skin_animation = ""
 	if is_inside_tree() and visual_root != null:
 		_setup_skin_visual()
+		if _ship_sprite != null:
+			_ship_sprite.texture = _pick_ship_texture()
+		if _ufo_sprite != null:
+			_ufo_sprite.texture = _pick_ufo_texture()
 		_update_visual()
 		_sync_skin_rotation()
 
